@@ -170,3 +170,30 @@ A content filter interrupted hosted preview verification. The remote
 Studio and link checks, noindex and all 176 motion responses remain
 unverified. Keep the launch on hold until those pass. See the local
 .artifacts/mount-status.md for the frozen package manifest and baseline.
+
+## December 12 • isolated launch attempt
+
+Both reviewers accepted the frozen package and all 436 hashes still match. Use the requested isolated /timeline/ mount for remote verification since the separate preview check could not run. Check production paths against the baseline, then Studio, links, noindex and media. Roll back the isolated routes if the mount breaks existing pages.
+
+Cloudflare deployed version 4505d676-7dab-44f2-a8bd-430a557bd1fd on both requested routes. Live checks pending.
+
+Live verification passed. Eight non-mount paths matched status, redirect,
+body hash and canonical baseline. Venom returned noindex. Studio exported
+4K PNG and 1080p MP4. Five title checks passed and all 176 media URLs
+returned successfully (165 MP4, 11 animated WebP).
+
+A separate data revision uses distributor dates for The New Mutants,
+Holiday Special and VisionQuest. Keep existing regional differences for
+review. Check this revision against the original snapshot before rollout.
+
+Data-only rollout started after exact three-record diff, source checks, sort inspection and 226 route checks. No visual code, configuration, media or unrelated assets changed.
+
+Version d807553d-945c-426b-b633-9d02e4782937 deployed. The public data
+matched the corrected catalog byte for byte and each of the three title
+pages returned its corrected date. Use /timeline/ with the trailing slash
+for campaign links. Query strings on /timeline without that slash reach
+the old origin redirect. Keep the route boundary narrow.
+
+The December 12 catalog audit records remaining regional and evidence
+gaps. See docs/research for the search priorities, outreach sources and
+storage comparison. The mount is a snapshot. Rebuild for future updates.

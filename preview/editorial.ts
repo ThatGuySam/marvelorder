@@ -8,6 +8,29 @@ const disney =
 export function enrich(rows) {
     const byId = (id: number) => rows.find((r) => r.url.endsWith("-" + id));
     const changes = [
+        // U.S. theatrical opening and Disney+ premieres, checked against
+        // the distributor and the day-of-release announcement for VisionQuest.
+        [
+            340102,
+            {
+                date: "2020-08-28",
+                source: "https://www.20thcenturystudios.com/movies/the-new-mutants",
+            },
+        ],
+        [
+            774752,
+            {
+                date: "2022-11-25",
+                source: "https://thewaltdisneycompany.com/news/marvel-studios-unwraps-the-guardians-of-the-galaxy-holiday-special-trailer/",
+            },
+        ],
+        [
+            213375,
+            {
+                date: "2026-10-13",
+                source: "https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/",
+            },
+        ],
         [
             1293690,
             {
