@@ -116,3 +116,12 @@
 98. [YouTube · copyright myths](https://support.google.com/youtube/answer/2797449) — partial — Credit alone doesn’t confer rights.
 99. [FTC · Disclosures 101 · Nov 2019](https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers) — partial — Influencer guidance centers the relationship with the brand.
 100. [US Copyright Office · fair use index](https://www.copyright.gov/fair-use/) — partial — Section 107 four-factor inquiry.
+
+## Check the proposed comparison against release records
+
+101. [Disney · Civil War](https://movies.disney.com/captain-america-civil-war) — partial — Studio page lists May 6, 2016.
+102. [The Numbers · Iron Man](https://www.the-numbers.com/movie/Iron-Man) — partial — Domestic wide opening May 2, 2008.
+103. [The Numbers · Civil War](https://www.the-numbers.com/movie/Captain-America-Civil-War) — partial — Domestic wide opening May 6, 2016.
+104. [The Numbers · Homecoming](https://www.the-numbers.com/movie/Spider-Man-Homecoming) — partial — Domestic wide opening July 7, 2017.
+105. [Box Office Mojo · Iron Man](https://www.boxofficemojo.com/title/tt0371746/) — partial — Original release spans multiple territories starting in April 2008.
+106. [Box Office Mojo · Civil War](https://www.boxofficemojo.com/title/tt3498820/) — partial — Original release across 48 areas spans April 27 to May 6, 2016.
