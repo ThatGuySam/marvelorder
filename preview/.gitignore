@@ -1,3 +1,7 @@
 /site/logos/
 /site/data.json
 /site/dust*.webp
+
+/dist/
+/.astro/
+/.wrangler/
