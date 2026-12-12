@@ -23,10 +23,10 @@
 14. [YouTube · inquiry emails](https://support.google.com/youtube/answer/57955?hl=en) — partial — Owner must supply the address.
 15. [Discord · guidelines §13](https://discord.com/guidelines) — partial — Unsolicited bulk messages barred.
 16. [YouTube · spam](https://support.google.com/youtube/answer/2801973?hl=en) — partial — Repetitive promotional comments covered.
-17. [X · authenticity](https://help.x.com/en/rules-and-policies/platform-manipulation) — partial — Mass unsolicited mentions and DMs restricted.
+17. [X · authenticity](https://help.x.com/en/rules-and-policies/authenticity) — partial — Mass unsolicited mentions and DMs restricted.
 18. [GamesRadar+ · staff](https://www.gamesradar.com/about-gamesradar/) — partial — Entertainment editing role distinct from general games coverage.
 19. [Rotten Tomatoes · critics](https://www.rottentomatoes.com/critics/criteria) — partial — Review approval application has its own purpose.
-20. [Muck Rack · panel FAQ revised Apr 16 2026](https://muckrack.com/blog/2025/07/09/state-of-journalism-2025-webinar-faqs) — partial — A practitioner describes reporters checking social video claims directly with the brand.
+20. [Muck Rack · panel FAQ revised Apr 16 2026](https://muckrack.com/blog/state-of-journalism-2026-webinar-faqs) — partial — A practitioner describes reporters checking social video claims directly with the brand.
 21. [Nieman Lab · Aug 18 2026](https://www.niemanlab.org/2026/08/facing-a-deluge-from-ai-this-publication-will-only-take-pitches-by-phone/) — partial — The Food Section moved writer pitches to phone.
 22. [Laura Hazard Owen · Jun 7 2017](https://www.niemanlab.org/2017/06/pr-pitches-are-the-worst-this-agency-is-trying-to-make-them-better-and-i-i-like-it/) — partial — Firsthand example of targeted PR earning coverage.
 23. [Open Notebook · 2017 questionnaire](https://www.theopennotebook.com/wp-content/uploads/2017/02/Pitching-habits-survey-final.pdf#page=2) — partial — Asks science writers about simultaneous pitches. No outcome evidence.
@@ -125,3 +125,20 @@
 104. [The Numbers · Homecoming](https://www.the-numbers.com/movie/Spider-Man-Homecoming) — partial — Domestic wide opening July 7, 2017.
 105. [Box Office Mojo · Iron Man](https://www.boxofficemojo.com/title/tt0371746/) — partial — Original release spans multiple territories starting in April 2008.
 106. [Box Office Mojo · Civil War](https://www.boxofficemojo.com/title/tt3498820/) — partial — Original release across 48 areas spans April 27 to May 6, 2016.
+
+## Editorial judgment and outlet-specific checks
+
+107. [Reuters · standards](https://reutersagency.com/about/standards-values/) — partial — Avoid even perceived conflicts and payment for information.
+108. [Guardian · Mar 4 2026 update](https://www.theguardian.com/help/insideguardian/2023/jun/16/the-guardians-approach-to-generative-ai) — partial — Substantial generated work needs justification and oversight.
+109. [ONA · reliable sources](https://ethics.journalists.org/topics/sources-reliability-and-attribution/) — partial — State affiliation, motivations and conditions.
+110. [ONA · attribution](https://ethics.journalists.org/topics/plagiarism-and-attribution/) — partial — Newsrooms vary in linking and credit practices.
+111. [ONA · photos and video](https://ethics.journalists.org/topics/photos-and-video/) — partial — Caption disclosure can flag staged material. Analogy for asset provenance.
+112. [Open Notebook · Mar 10 2015](https://www.theopennotebook.com/2015/03/10/ask-ton-using-pios-to-hunt-stories/) — partial — Information officers describe facilitating access to researchers.
+113. [PRsay · Feb 28 2023](https://prsay.prsa.org/2023/02/28/local-reporters-give-advice-on-how-pr-pros-can-build-media-relationships/) — partial — Thrasher and Jacobs explain relevance, automation cues and deadline assistance.
+114. [Cision · 2025 survey commentary](https://www.cision.com/resources/articles/what-to-know-when-following-up-on-a-pitch/) — partial — Reports 30% wanted zero reminders. Vendor account of its own survey.
+115. [Prowly · Jan 29 2024](https://prowly.com/magazine/how-to-pitch-a-story/) — partial — Firsthand criticism of vague subjects and attachment-only introductions.
+116. [Journo Resources · May 5 2019](https://www.journoresources.org.uk/pitch-freelance-editor-what-i-want/) — partial — Editor highlights familiarity and capacity to turn around news.
+117. [Journo Resources · commissioning status](https://www.journoresources.org.uk/pitch-us/) — partial — Budget and staffing closed freelance submissions.
+118. [ScreenCrush · Jul 24 2022](https://screencrush.com/marvels-phase-four-five-six-lineups/) — partial — Historical film and TV slate in release order. Dates stale for current use.
+119. [ScreenCrush · Apr 26 2019](https://screencrush.com/avengers-endgame-our-favorite-reference-to-each-of-the-21-previous-marvel-cinematic-universe-movies/) — partial — Matt Singer uses release sequence to organize callbacks.
+120. [Radio Times · Jul 5 2019](https://www.radiotimes.com/news/commercial-links-on-radiotimes-com/) — partial — Outlet explains possible commissions from commercial links.
