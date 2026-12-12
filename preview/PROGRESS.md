@@ -34,3 +34,10 @@ observations. Chromium checked adjacent navigation, still fallback, phone
 layout, reduced motion and a simulated midpoint player. The real embed loaded
 but playback was unconfirmed. Deploy only the stellar preview, then check its
 catalog, assets and title navigation.
+
+Cloudflare preview version f4e5d27e-dfbb-4892-8bc9-758553669504 deployed
+from 49e256f. Daily schedule confirmed. Live HTTP and Chromium checks passed,
+including the old X-Men redirect, a separate typed Stark Expo Shorts, no
+untitled listings, matching UI bundles and detached sheet navigation. Verify
+autoplay on physical iOS and check the first hosted two-day art cycle later.
+Production remains unchanged.
