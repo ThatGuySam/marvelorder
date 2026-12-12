@@ -154,3 +154,19 @@ Deploy only preview/mount/wrangler.jsonc after approval. Verify the two
 patterns and compare production with the baseline. To roll back, remove
 only those two newly created route IDs after verifying their script and
 patterns, then repeat the baseline probes. Leave DNS and Netlify untouched.
+
+Sonnet q9183 and Astra q9188 independently accepted the mount at
+e62ef4a20a813cc85de5369169baa6761bbae337. q9176 passed local workerd
+Chromium with preview MP4 fixtures, including six renders at 1486 × 952
+and 390 × 844. q9199 confirmed 3840 × 2160 PNG and 180 H.264 frames at
+1920 × 1080. q9191 passed phase and title reloads, dismissal, request
+isolation and the JavaScript-disabled directory. q9192 passed Wrangler
+dry run with ASSETS and MEDIA. No production changes.
+
+The existing slashless 302 comes from the 404 sitemap substring lookup.
+The slash path returned 404. Check query strings separately on the exact
+route because they may still reach Netlify. Never widen the wildcard.
+A content filter interrupted hosted preview verification. The remote
+Studio and link checks, noindex and all 176 motion responses remain
+unverified. Keep the launch on hold until those pass. See the local
+.artifacts/mount-status.md for the frozen package manifest and baseline.
