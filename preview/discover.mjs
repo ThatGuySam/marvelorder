@@ -53,7 +53,7 @@ for (const r of rows) {
         r.season,
         unavailable
     );
-    if (trailer) entry[r.season || "trailer"] = trailer;
+    if (trailer && !entry[field]?.reviewed) entry[field] = trailer;
     if (
         !entry.art?.reviewed &&
         (!r.logo || r.artKey || ["movie/758025", "tv/69088"].includes(k))

@@ -32,3 +32,10 @@ export function locationIndex(rows, path) {
     if (p >= 0) return rows.findIndex((r) => r.phase === p);
     return rows.findIndex((r) => titlePath(r) === path);
 }
+
+export function trailerURL(row) {
+    const id = row.trailer?.id;
+    return typeof id === "string" && /^[\w-]{11}$/.test(id)
+        ? "https://www.youtube.com/watch?v=" + id
+        : null;
+}

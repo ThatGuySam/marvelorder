@@ -1,3 +1,4 @@
+import { trailerURL } from "./routes.js";
 function picture(src, cls) {
     const img = new Image();
     img.className = cls;
@@ -8,7 +9,17 @@ function picture(src, cls) {
     return img;
 }
 export function cinema(row, article, motion) {
-    const hero = document.createElement("div");
+    const href = trailerURL(row);
+    const hero = document.createElement(href ? "a" : "div");
+    if (href) {
+        hero.href = href;
+        hero.target = "_blank";
+        hero.rel = "noopener";
+        hero.setAttribute(
+            "aria-label",
+            "Watch " + row.title + " on YouTube (new tab)"
+        );
+    }
     hero.className = "still";
     if (/^\/[a-zA-Z0-9]+\.jpg$/.test(row.backdrop)) {
         const src = "https://image.tmdb.org/t/p/w1280" + row.backdrop;
@@ -94,7 +105,7 @@ export function cinema(row, article, motion) {
         hero.append(canvas);
         hero.classList.add("playing");
     }
-    if (motion && !navigator.connection?.saveData && id)
+    if (motion && !navigator.connection?.saveData && href)
         preview().catch(() => hero.classList.remove("playing"));
     return () => {
         controller.abort();

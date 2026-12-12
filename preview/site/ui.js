@@ -1,3 +1,4 @@
+import { trailerURL } from "./routes.js";
 import { cinema } from "./cinema.js";
 import {
     phases,
@@ -189,11 +190,12 @@ export function installUI(api) {
                 "small",
                 "Mutant Saga is our label for the post–Secret Wars era. Inclusion here doesn’t establish story continuity."
             );
-        if (r.trailer)
-            link(
-                "Watch on YouTube ↗",
-                "https://www.youtube.com/watch?v=" + r.trailer.id
-            ).target = "_blank";
+        const youtube = trailerURL(r);
+        if (youtube) {
+            const watch = link("Watch on YouTube ↗", youtube);
+            watch.target = "_blank";
+            watch.rel = "noopener";
+        }
         if (r.amazon) {
             const a = link("Watch on Prime Video ↗", r.amazon);
             a.target = "_blank";

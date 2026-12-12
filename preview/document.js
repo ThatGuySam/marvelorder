@@ -1,4 +1,5 @@
 import {
+    trailerURL,
     phases,
     phasePath,
     titlePath,
@@ -43,6 +44,7 @@ export function page(rows, path) {
           escape(item.description || "") +
           "</p>"
         : "<p>" + escape(description) + "</p>";
+    const youtube = item && trailerURL(item);
     const entries = item
         ? ""
         : "<ol>" +
@@ -62,6 +64,7 @@ export function page(rows, path) {
         escape(heading) +
         "</h1>" +
         intro +
+        (youtube ? link(youtube, "Watch on YouTube") : "") +
         entries +
         "<h2>Explore eras</h2>" +
         phases.map((label, p) => link(phasePath(p), label)).join(" ") +

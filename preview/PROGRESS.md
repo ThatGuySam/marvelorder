@@ -83,3 +83,12 @@ playback, navigation, dismissal and mobile reduced-motion checks. All 24 MP4s
 matched local bytes. Remote KV contained all 148 catalog trailer IDs, 124
 animated WebPs and 24 MP4s with no expiry. No production change. New URLs
 can still require offline preparation if YouTube declines Worker requests.
+
+## Trailer expansion and migration review
+
+The sitemap comparison in docs/research/search-migration-2026-12-12.md
+blocks a direct replacement of production. Preview only. The entire preview
+image now links to the original YouTube video, with a separate text action
+and a server-rendered link. Reviewed matches survive rediscovery. The motion
+and catalog tests and the corner checks passed. Next verify the local clip
+backfill, add available new trailers and test on the preview.

@@ -711,6 +711,15 @@ dialog.details {
     font-size: clamp(23px, 2vw, 29px);
     margin: 0;
 }
+a.still {
+    padding: 0;
+    border: 0;
+    justify-content: stretch;
+}
+a.still:focus-visible {
+    outline: 3px solid #d1c1ff;
+    outline-offset: 2px;
+}
 .still {
     position: relative;
     display: grid;

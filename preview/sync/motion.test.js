@@ -79,3 +79,16 @@ test("WASM crops and assembles a looping six-frame thumbnail", async () => {
         [160, 90, 6, 0]
     );
 });
+
+import { page } from "../document.js";
+import { trailerURL } from "../site/routes.js";
+test("a title has a crawlable YouTube link only for a valid trailer", () => {
+    const row = { title: "Test", slug: "test", phase: 1, trailer: { id } };
+    const html = () => page([row], "/title/test/").content;
+    assert.ok(html().includes('href="' + trailerURL(row) + '"'));
+    for (const bad of ["bad&extra", undefined, "12345678901/"]) {
+        row.trailer.id = bad;
+        assert.equal(trailerURL(row), null);
+        assert.ok(!html().includes("youtube.com"));
+    }
+});
