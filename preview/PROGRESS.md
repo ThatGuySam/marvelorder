@@ -114,3 +114,13 @@ dismissal and mobile reduced motion. All 176 live endpoints passed. 106 MP4
 responses matched local files byte for byte and 70 WebPs contained animation
 frames. KV confirmed every key without expiry. A paced conversion job is
 checking further upgrades. Current coverage survives failures.
+
+q8999 validated 11 additional MP4 upgrades and stopped after repeated encoder failures. Rebuild and deploy the preview only with 117 clips, then verify all 176 responses and cache metadata.
+
+Preview 61b7ce1c-03d5-4a64-a7fa-cc6b624cd303 passed 16 tests and the
+static link audit. Chromium passed playback and navigation. All 176 hosted
+responses passed verification, with 117 matching MP4s and 59 animated
+WebPs. All 176 KV entries have no expiry. The remaining 40 titles use
+still or logo fallbacks. No production switch or outreach. Next, preserve
+the existing routes using the plan in ../docs/research/search-migration-2026-12-12.md
+and check market-specific dates before offering any graphic.

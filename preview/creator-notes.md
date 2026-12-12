@@ -1,5 +1,7 @@
 # Creator exports and public-source research
 
+**December 12 update.** Use the [checked outreach guide](../docs/research/outreach-2026-12-12.md) before pitching. The draft below is on hold. The preview mixes release markets and formats, and a single export cannot show both Iron Man and Civil War.
+
 Researched 2026-12-12. No outreach, contact collection, copied footage, or private sources. These are editorial-fit suggestions, not endorsements or confirmed interest. Existing timeline order is release order; exports must not be described as an official in-universe chronology.
 
 ## Specific outlets and channels
