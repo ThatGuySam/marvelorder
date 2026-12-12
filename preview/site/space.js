@@ -23,7 +23,8 @@ export function space(canvas, invalidate = () => {}) {
         lastView = "",
         nebula,
         layers,
-        shade;
+        shade,
+        sparks;
     function surface(w, h) {
         const tile = document.createElement("canvas");
         tile.width = Math.max(1, Math.ceil(w));
@@ -52,6 +53,7 @@ export function space(canvas, invalidate = () => {}) {
                 n.drawImage(im, -l * 0.64, -s * 0.77, l * 1.28, s * 1.54);
                 n.restore();
             });
+        sparks = [[], [], []];
         layers = Array.from({ length: 3 }, (_, depth) => {
             const tile = surface(w, h),
                 ctx = tile.getContext("2d");
@@ -65,6 +67,7 @@ export function space(canvas, invalidate = () => {}) {
                 ctx.fillStyle = i % 3 ? "#dce6ff" : "#fff0ec";
                 ctx.fillRect(x, y, size, size);
                 if (r > 0.956) {
+                    sparks[depth].push([x + 1, y + 1, stars[i][3]]);
                     ctx.globalAlpha *= 0.48;
                     ctx.fillRect(x - 3, y + 0.6, 8, 0.65);
                     ctx.fillRect(x + 0.6, y - 3, 0.65, 8);
@@ -133,6 +136,23 @@ export function space(canvas, invalidate = () => {}) {
                 vertical ? 0 : offset - w,
                 vertical ? offset - h : 0
             );
+            if (!animate) return;
+            // A few independent, slow pulses centered on the cached star sprites.
+            c.fillStyle = "#e6ebff";
+            for (const [x, y, phase] of sparks[depth]) {
+                const pulse =
+                    Math.max(0, Math.sin(t * (0.7 + phase * 0.09) + phase)) **
+                    6;
+                if (pulse < 0.03) continue;
+                const px = vertical ? x : (x + offset) % w;
+                const py = vertical ? (y + offset) % h : y;
+                c.globalAlpha = pulse * 0.52;
+                c.fillRect(px - 1, py - 1, 2, 2);
+                c.globalAlpha *= 0.52;
+                const r = 2 + pulse * 3;
+                c.fillRect(px - r, py - 0.4, r * 2, 0.8);
+                c.fillRect(px - 0.4, py - r, 0.8, r * 2);
+            }
         });
         c.globalAlpha = 1;
         c.fillStyle = shade;

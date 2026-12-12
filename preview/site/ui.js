@@ -54,8 +54,7 @@ const fold = (s) =>
 export function installUI(api) {
     document.body.classList.add("ready");
     let active = null,
-        returnPath = "",
-        busy = false;
+        returnPath = "";
     const titleFor = (p) => phases[p] + " — Marvel Order";
     let dispose;
     const pager = node("div", "", dialog, "pager");
@@ -66,7 +65,7 @@ export function installUI(api) {
         if (!active) return;
         const rows = api.getRows().includes(active) ? api.getRows() : data;
         const index = rows.indexOf(active);
-        if (index >= 0 && rows[index + delta]) details(rows[index + delta]);
+        if (index >= 0 && rows[index + delta]) details(rows[index + delta], false, delta);
     }
     dialog.addEventListener("keydown", (e) => {
         if (!active || e.metaKey || e.altKey || e.ctrlKey) return;
@@ -76,7 +75,6 @@ export function installUI(api) {
         }
     });
     function close() {
-        if (busy) return;
         dispose?.();
         dispose = null;
         api.highlight(null);
@@ -138,7 +136,7 @@ export function installUI(api) {
     grip.onclick = (e) => {
         if (!e.detail) close();
     };
-    function details(r, fromRoute = false) {
+    function details(r, fromRoute = false, direction = 0) {
         if (!active)
             returnPath = fromRoute
                 ? phasePath(api.getRows()[api.getIndex()]?.phase ?? r.phase)
@@ -163,7 +161,12 @@ export function installUI(api) {
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
             article.animate(
                 [
-                    { opacity: 0.4, transform: "translateY(6px)" },
+                    {
+                        opacity: 0.4,
+                        transform: direction
+                            ? "translateX(" + direction * 12 + "px)"
+                            : "translateY(6px)",
+                    },
                     { opacity: 1, transform: "none" },
                 ],
                 { duration: 220, easing: "ease-out" }
@@ -184,6 +187,13 @@ export function installUI(api) {
             !["scheduled", "announced"].includes(r.status.toLowerCase())
         )
             meta.append(" · " + r.status);
+        if (r.originalTitle && r.originalTitle !== r.title)
+            node("p", "Original title: " + r.originalTitle, article, "meta");
+        if (/^\d{4}-\d{2}-\d{2}$/.test(r.date)) {
+            const days = Math.ceil((Date.parse(r.date + "T00:00:00Z") - Date.now()) / 86400000);
+            if (days > 0)
+                node("p", "Releases in " + days + (days === 1 ? " day" : " days"), article, "meta");
+        }
         if (r.description) node("p", r.description);
         if (r.phase === 8)
             node(
@@ -196,12 +206,16 @@ export function installUI(api) {
             watch.target = "_blank";
             watch.rel = "noopener";
         }
-        if (r.amazon) {
+        if (/^https:\/\/(?:www\.amazon\.com|amzn\.to)\//.test(r.amazon || "")) {
             const a = link("Watch on Prime Video ↗", r.amazon);
             a.target = "_blank";
             a.rel = "sponsored noopener";
         }
-        if (r.source) link("Release source ↗", r.source).target = "_blank";
+        if (r.source) {
+            const source = link("Release source ↗", r.source);
+            source.target = "_blank";
+            source.rel = "noopener";
+        }
         const url = link(
             r.url.includes("marvelorder.com/")
                 ? "Original listing ↗"
@@ -209,6 +223,12 @@ export function installUI(api) {
             r.url
         );
         url.target = "_blank";
+        url.rel = "noopener";
+        if (r.editUrl) {
+            const edit = link("Edit on GitHub ↗", r.editUrl);
+            edit.target = "_blank";
+            edit.rel = "noopener";
+        }
         if (!r.archived)
             action(
                 "Locate on timeline",
@@ -418,49 +438,16 @@ export function installUI(api) {
         directory
     );
     directory.prepend(back);
-    $("#share").onclick = () => {
-        panel("menu", "Export timeline");
-        const field = node("label", "Format"),
-            format = node("select", "", field);
-        format.add(new Option("Landscape · 16:9", "wide"));
-        format.add(new Option("Portrait · 9:16", "tall"));
-        node(
-            "p",
-            "Save the releases around your current position with a MarvelOrder.com watermark."
-        );
-        const progress = node("p", "");
-        progress.setAttribute("role", "status");
-        for (const video of [false, true])
-            action(
-                video ? "Save animated clip" : "Save PNG",
-                async () => {
-                    if (busy) return;
-                    busy = true;
-                    dialog
-                        .querySelectorAll("button,select")
-                        .forEach((b) => (b.disabled = true));
-                    progress.textContent = "Preparing artwork…";
-                    try {
-                        const { exportTimeline } = await import("./export.js");
-                        await exportTimeline({
-                            rows: api.getRows(),
-                            index: api.getIndex(),
-                            video,
-                            portrait: format.value === "tall",
-                            onProgress: (s) => (progress.textContent = s),
-                        });
-                    } catch (err) {
-                        progress.textContent = err.message;
-                    } finally {
-                        busy = false;
-                        dialog
-                            .querySelectorAll("button,select")
-                            .forEach((b) => (b.disabled = false));
-                    }
-                },
-                article,
-                video ? "" : "primary"
-            );
+    $("#share").onclick = async () => {
+        panel("studio", "Timeline studio");
+        const cancel = new AbortController();
+        dispose = () => cancel.abort();
+        try {
+            const { studio } = await import("./studio.js");
+            if (!cancel.signal.aborted) studio(article, api, data, cancel.signal);
+        } catch {
+            if (!cancel.signal.aborted) node("p", "Couldn’t load the studio. Close and try again.");
+        }
     };
     return { sync, details };
 }

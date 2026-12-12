@@ -32,7 +32,8 @@ export function cinema(row, article, motion) {
     article.prepend(hero);
     const controller = new AbortController();
     const { signal } = controller;
-    let blobURL, video, raf;
+    let blobURL, video;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const id = row.trailer?.id;
     async function preview() {
         const response = await fetch(
@@ -42,74 +43,37 @@ export function cinema(row, article, motion) {
         if (!response.ok) return;
         const blob = await response.blob();
         if (signal.aborted) return;
+        // Storyboards are not video backgrounds: retain the still unless an
+        // actual clip is available from the existing motion cache.
+        if (blob.type.split(";")[0] !== "video/mp4" || reduced.matches) return;
         blobURL = URL.createObjectURL(blob);
-        if (blob.type === "video/mp4") {
-            video = document.createElement("video");
-            video.muted = true;
-            video.loop = true;
-            video.playsInline = true;
-            video.disablePictureInPicture = true;
-            video.setAttribute("aria-hidden", "true");
-            video.onplaying = () => hero.classList.add("playing");
-            video.onerror = () => hero.classList.remove("playing");
-            video.src = blobURL;
-            hero.append(video);
-            await video.play();
-            return;
-        }
-        if (blob.type === "image/webp") {
-            const animation = picture(blobURL, "motion-image");
-            await animation.decode();
-            if (signal.aborted) return;
-            hero.append(animation);
-            hero.classList.add("playing");
-            return;
-        }
-        const frames = response.headers.get("X-Frames");
-        if (!frames) return;
-        const [cols, rows, start, count] = frames.split(",").map(Number);
-        const sprite = new Image();
-        sprite.src = blobURL;
-        await sprite.decode();
-        if (signal.aborted) return;
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-        const width = (canvas.width = 640),
-            height = (canvas.height = 360);
-        const sw = sprite.width / cols,
-            sh = sprite.height / rows;
-        const begin = performance.now();
-        function paint(time) {
-            const t = (time - begin) / 1150;
-            const i = Math.floor(t) % count;
-            function draw(n, opacity) {
-                const k = start + n;
-                ctx.globalAlpha = opacity;
-                ctx.drawImage(
-                    sprite,
-                    (k % cols) * sw,
-                    Math.floor(k / cols) * sh,
-                    sw,
-                    sh,
-                    0,
-                    0,
-                    width,
-                    height
-                );
-            }
-            draw(i, 1);
-            draw((i + 1) % count, Math.max(0, ((t % 1) - 0.68) / 0.32));
-            raf = requestAnimationFrame(paint);
-        }
-        paint(begin);
-        hero.append(canvas);
-        hero.classList.add("playing");
+        video = document.createElement("video");
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.disablePictureInPicture = true;
+        video.tabIndex = -1;
+        video.setAttribute("aria-hidden", "true");
+        video.onplaying = () => {
+            if (!signal.aborted && !reduced.matches) hero.classList.add("playing");
+            else video.pause();
+        };
+        video.onerror = () => hero.classList.remove("playing");
+        video.src = blobURL;
+        hero.append(video);
+        await video.play();
     }
-    if (motion && !navigator.connection?.saveData && href)
+    function stopMotion() {
+        controller.abort();
+        video?.pause();
+        hero.classList.remove("playing");
+    }
+    reduced.addEventListener("change", stopMotion);
+    if (motion && !reduced.matches && !navigator.connection?.saveData && href)
         preview().catch(() => hero.classList.remove("playing"));
     return () => {
         controller.abort();
-        cancelAnimationFrame(raf);
+        reduced.removeEventListener("change", stopMotion);
         if (video) {
             video.pause();
             video.removeAttribute("src");

@@ -24,7 +24,8 @@ const doc=page(rows,path)
         type="font/ttf"
         crossorigin
     />
-    <link rel="stylesheet" href="/style.css" /></head>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/studio.css" /></head>
     <body>
         <canvas id="sky" aria-hidden="true"></canvas>
         <canvas
@@ -95,6 +96,10 @@ const doc=page(rows,path)
         </dialog>
         <output aria-live="polite"></output>
         <main id="directory" set:html={doc.content}></main>
+        <script>
+            import { installEncoder } from '../encoder'
+            installEncoder()
+        </script>
         <script is:inline type="module" src="/main.js"></script>
     </body>
 </html>

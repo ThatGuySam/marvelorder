@@ -681,7 +681,7 @@ dialog.details {
     max-height: none;
     border-radius: 34px;
     corner-shape: squircle;
-    background: #10111bef;
+    background: #10111b;
 }
 .details .pager {
     display: flex;
@@ -699,6 +699,18 @@ dialog.details {
 }
 .pager button:enabled:hover {
     background: #ffffff20;
+}
+.details .pager button {
+    transition: transform 180ms cubic-bezier(.23, 1, .32, 1), background 180ms;
+}
+.details .pager button:first-child:enabled:hover {
+    transform: translateX(-2px);
+}
+.details .pager button:last-child:enabled:hover {
+    transform: translateX(2px);
+}
+.details .pager button:enabled:active {
+    transform: scale(.96);
 }
 .details article {
     padding: 0 24px 22px;
@@ -725,13 +737,21 @@ a.still:focus-visible {
     display: grid;
     place-items: center;
     aspect-ratio: 16/9;
-    min-height: 200px;
+    min-height: 230px;
     overflow: hidden;
-    background: radial-gradient(ellipse at center, #292542, #0c0a19);
-    width: calc(100% + 20px);
-    margin: 0 -10px 23px;
-    border-radius: 22px;
-    corner-shape: squircle;
+    isolation: isolate;
+    background: radial-gradient(ellipse at center, #292542, #10111b);
+    width: calc(100% + 48px);
+    margin: 0 -24px 12px;
+    border-radius: 0;
+}
+.still::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(180deg, #10111b0d 20%, #10111b55 58%, #10111b 100%);
 }
 .still.empty:not(.playing) {
     display: none;
@@ -745,8 +765,6 @@ a.still:focus-visible {
     opacity: 1;
 }
 .still video,
-.still .motion-image,
-.still canvas,
 .scene {
     position: absolute;
     inset: 0;
@@ -762,21 +780,19 @@ a.still:focus-visible {
 }
 .still .small-mark {
     position: relative;
-    width: 71%;
+    z-index: 2;
+    width: 75%;
     height: 58%;
     object-fit: contain;
     filter: drop-shadow(0 3px 12px #000);
 }
-.still :is(canvas, video) {
+.still video {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s;
 }
-.still.playing :is(canvas, video) {
+.still.playing video {
     opacity: 1;
-}
-.still.playing img:not(.motion-image) {
-    opacity: 0;
 }
 @media (min-width: 741px) {
     .details::backdrop {
@@ -809,8 +825,9 @@ a.still:focus-visible {
         min-height: 26px;
     }
     .still {
-        width: calc(100% + 12px);
-        margin: 0 -6px 18px;
+        width: calc(100% + 38px);
+        margin: 0 -19px 12px;
+        min-height: 200px;
     }
     .details #close {
         top: 13px;
@@ -819,7 +836,10 @@ a.still:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .still img,
     .still video,
-    .still canvas {
+    .details .pager button {
         transition: none;
+    }
+    .details .pager button:enabled:is(:hover, :active) {
+        transform: none;
     }
 }

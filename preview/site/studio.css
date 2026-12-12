@@ -1,0 +1,229 @@
+dialog.studio[open] {
+    width: min(1220px, 96vw);
+    max-height: 94dvh;
+    background: #11121e;
+    color-scheme: dark;
+}
+.studio article {
+    padding: 22px 24px 24px;
+}
+.studio h2 {
+    margin: 0 48px 22px 0;
+}
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 30%);
+    gap: 24px;
+}
+.stage,
+.library {
+    min-width: 0;
+}
+.monitor {
+    display: grid;
+    place-items: center;
+    background: #06060d;
+    border-radius: 16px;
+    corner-shape: squircle;
+    overflow: hidden;
+    aspect-ratio: 16/9;
+    max-height: 49dvh;
+    margin: auto;
+    width: 100%;
+}
+.monitor canvas {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    pointer-events: none;
+}
+.monitor {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+}
+.workspace :is(button, input, select) {
+    font: 600 14px system-ui;
+    min-width: 0;
+    margin: 0;
+    min-height: 40px;
+}
+.workspace button {
+    width: auto;
+    justify-content: center;
+    background: #ffffff0b;
+    padding: 8px 12px;
+}
+.workspace button:is(:hover, :focus-visible):enabled {
+    background: #ffffff20;
+}
+.workspace button:is(.primary, [aria-pressed="true"]) {
+    background: #d1c1ff;
+    color: #100f1c;
+    margin: 0;
+}
+.workspace button:is(.primary, [aria-pressed="true"]):hover:enabled {
+    background: #e6ddff;
+}
+.workspace input,
+.workspace select {
+    padding: 8px 10px;
+    background: #1c1d2b;
+    color: white;
+    border-color: #ffffff24;
+    accent-color: #cebaff;
+}
+.workspace :disabled {
+    opacity: 0.52;
+    cursor: default;
+}
+.workspace .transport,
+.workspace .filters,
+.workspace .tools,
+.workspace .saves,
+.workspace .settings {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.transport {
+    margin: 10px 0 20px;
+}
+.transport .play {
+    min-width: 108px;
+}
+.transport select {
+    width: 78px;
+}
+.transport input {
+    flex: 1;
+    cursor: pointer;
+    padding: 0;
+    touch-action: pan-y;
+}
+.settings label {
+    display: grid;
+    gap: 6px;
+    font: 550 13px system-ui;
+    color: #c8c6de;
+    flex: 1;
+    min-width: 0;
+}
+.settings label:first-child {
+    flex: 1.55;
+}
+.workspace input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    min-height: 0;
+    flex: none;
+    padding: 0;
+    cursor: pointer;
+}
+.dates,
+.choices label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font: 500 14px/1.35 system-ui;
+    min-height: 46px;
+}
+.saves button {
+    flex: 1;
+}
+.workspace [role="status"] {
+    font: 13px/1.4 system-ui;
+    color: #b3aecb;
+    margin-top: 10px;
+}
+.library {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    border-left: 1px solid #ffffff18;
+    padding-left: 21px;
+}
+.tools strong {
+    margin-right: auto;
+    font: 650 18px system-ui;
+}
+.workspace .apply {
+    color: #d1c1ff;
+}
+.workspace [hidden] {
+    display: none;
+}
+.choices {
+    flex: 1 1 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    min-height: 154px;
+    color: #dfdeec;
+}
+.choices label {
+    padding: 7px 5px;
+    border-bottom: 1px solid #ffffff12;
+}
+.choices label:hover {
+    background: #ffffff08;
+}
+.choices label:has(:checked) {
+    color: white;
+}
+.choices small {
+    margin-left: auto;
+    color: #aba5c3;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 860px) {
+    .workspace {
+        grid-template-columns: 100%;
+        gap: 12px;
+    }
+    .library {
+        border: 0;
+        padding: 0;
+    }
+    .choices {
+        flex-basis: 36dvh;
+    }
+    .studio article {
+        padding: 14px;
+    }
+    .studio h2 {
+        margin-bottom: 15px;
+    }
+    .settings {
+        flex-wrap: wrap;
+    }
+    .settings label:first-child {
+        flex-basis: 100%;
+    }
+    .workspace input:not([type="checkbox"]),
+    .workspace select {
+        font-size: 16px;
+    }
+    dialog.studio[open] {
+        width: 100%;
+        max-width: 100%;
+        max-height: 96dvh;
+    }
+    .workspace button {
+        padding: 8px;
+    }
+    .transport {
+        margin: 6px 0 12px;
+    }
+}
+.monitor:has(canvas[height="1280"]) {
+    aspect-ratio: 9/16;
+    width: auto;
+    height: 49dvh;
+    max-width: 100%;
+}

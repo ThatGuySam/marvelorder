@@ -30,12 +30,14 @@ const rows = (await getHomepageListings())
         return {
             tmdb,
             backdrop: r.backdrop_path || undefined,
-            amazon: /^https:\/\/www\.amazon\.com\//.test(
+            amazon: /^https:\/\/(?:www\.amazon\.com|amzn\.to)\//.test(
                 r.watchLinks?.amazon || ""
             )
                 ? r.watchLinks.amazon
                 : undefined,
             title: r.title,
+            originalTitle: r.original_title !== r.title ? r.original_title : undefined,
+            editUrl: m.githubEditUrl,
             description: r.overview || r.description || "",
             type,
             date: date,

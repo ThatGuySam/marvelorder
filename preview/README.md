@@ -62,3 +62,17 @@ After the catalog build, export the current preview KV inventory and inspect the
     node preview/backfill.mjs .artifacts/inventory.json
 
 Run the second command through mq2 with `--apply` appended to generate the missing MP4s. The planner skips IDs already on disk or stored as MP4 in preview KV, including after a fresh checkout. A WebP remains available until the Worker serves a prepared MP4. The player and the HTML link both point to the original YouTube video. A reviewed trailer in media.json takes precedence over new automatic matches.
+
+## Timeline studio
+
+Use the share button on a phase to start with up to 24 titles. Filters narrow
+the library. Check titles individually across phases or replace the selection
+with the filtered results. Play or scrub the reveal before saving. PNG uses the
+finished layout at 4K. MP4 uses the same renderer at 1080p and 30 fps, silent
+H.264, and requires browser AVC encoding support in a secure context.
+
+After building with local clips, run `node preview/verify-studio.cjs` from
+the repository root with playwright-core available, Chromium at CHROMIUM_PATH
+(default /usr/bin/chromium), Python 3 and port 8252 free. Pass a preview origin
+to exercise the deployed Worker instead. Screenshots and downloads go to
+.artifacts. Check the saved video with ffprobe and a full FFmpeg decode.
