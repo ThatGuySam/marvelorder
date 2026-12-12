@@ -27,6 +27,14 @@ async function load(path) {
     seen.set(path, html);
     return html;
 }
+// Private, removed or age-gated YouTube sources observed 2026-12-12.
+const unavailable = new Set([
+    "uRTPGNlf2T0",
+    "DHyGrsoAUVM",
+    "MuNk8x9piIU",
+    "cW1fKV3TfNo",
+    "FyKWUTwSYAs",
+]);
 for (const r of rows) {
     const k =
         r.tmdb ||
@@ -38,12 +46,22 @@ for (const r of rows) {
                 .pop();
     if (!/^(movie|tv)\/\d+$/.test(k) || k === "movie/1474568") continue;
     const entry = media[k] || {};
-    const trailer = trailerFrom(await load(k + "/videos"), r.season);
+    const field = r.season || "trailer";
+    if (unavailable.has(entry[field]?.id)) delete entry[field];
+    const trailer = trailerFrom(
+        await load(k + "/videos"),
+        r.season,
+        unavailable
+    );
     if (trailer) entry[r.season || "trailer"] = trailer;
-    if (!entry.art?.reviewed && (!r.logo || r.artKey || ["movie/758025", "tv/69088"].includes(k))) {
+    if (
+        !entry.art?.reviewed &&
+        (!r.logo || r.artKey || ["movie/758025", "tv/69088"].includes(k))
+    ) {
         const art = logoFrom(await load(k + "/images/logos"));
         if (art) entry.art = art;
     }
     if (Object.keys(entry).length) media[k] = entry;
+    else delete media[k];
 }
 await writeFile(file, JSON.stringify(media, null, 2) + "\n");

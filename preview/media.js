@@ -29,7 +29,7 @@ export function logoFrom(html) {
     }
     return choices.sort((a, b) => b.score - a.score)[0];
 }
-export function trailerFrom(html, season) {
+export function trailerFrom(html, season, unavailable = new Set()) {
     const clips = [];
     for (const segment of html.split('data-site="YouTube"').slice(1)) {
         const id = segment.match(/^ data-id="([\w-]{11})"/)?.[1];
@@ -40,6 +40,7 @@ export function trailerFrom(html, season) {
         const seconds = Number(time?.[1] || 0) * 60 + Number(time?.[2] || 0);
         if (
             !id ||
+            unavailable.has(id) ||
             seconds < 16 ||
             seconds > 360 ||
             /fan.?made|concept|reaction|breakdown/i.test(title)

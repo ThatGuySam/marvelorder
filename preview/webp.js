@@ -35,7 +35,7 @@ export function animate(
             !Number.isInteger(h) ||
             w < 40 ||
             h < 20 ||
-            w > 400 ||
+            w > 640 ||
             h > 240 ||
             count !== 6 ||
             start < 0 ||

@@ -65,3 +65,15 @@ The single Iron Man sheet was uploaded. Local workerd generated a six-frame
 animated WebP and Chromium rendered it. All 16 tests, 226 pages and 211
 logo references passed. Deploy the Photon-enabled preview and verify the
 same conversion on Cloudflare. Backfill missing motion entries afterward.
+
+Version 5da94e29-3a14-4630-bca1-46f55c7fc918 converted Iron Man in hosted
+WASM to a 320 by 180 animated WebP. Chromium confirmed playback and navigation.
+The backfill exceeded the initial width ceiling on wide trailers. Raising it
+to 640 yielded 123 validated six-frame files. Populate those missing keys
+with four preview-only bulk writes. Remove unavailable trailer links and
+prefer a general audience trailer for Deadpool before the final build.
+
+All four bulk writes succeeded, giving 124 WebPs including Iron Man.
+The final build has 24 clips including Deadpool and X-Men Apocalypse.
+Four unavailable links were removed. All 16 tests passed, with 148 trailers
+across 216 titles. Deploy to preview only, warm the clips and verify KV.

@@ -28,10 +28,6 @@
     }
   },
   "tv/69088": {
-    "trailer": {
-      "id": "cW1fKV3TfNo",
-      "start": 94
-    },
     "art": {
       "key": "rcESYqizNQICKsdN59YUbo96YaS",
       "score": 1
@@ -309,18 +305,6 @@
     "trailer": {
       "id": "yeU4UlDWfKI",
       "start": 45
-    }
-  },
-  "movie/26881": {
-    "trailer": {
-      "id": "DHyGrsoAUVM",
-      "start": 38
-    }
-  },
-  "movie/26883": {
-    "trailer": {
-      "id": "MuNk8x9piIU",
-      "start": 38
     }
   },
   "movie/8867": {
@@ -679,8 +663,8 @@
   },
   "movie/293660": {
     "trailer": {
-      "id": "FyKWUTwSYAs",
-      "start": 87
+      "id": "ONHBaC-pfsk",
+      "start": 80
     }
   },
   "movie/271110": {
@@ -933,12 +917,6 @@
     "trailer": {
       "id": "vKu2V7pEVas",
       "start": 15
-    }
-  },
-  "movie/166890": {
-    "trailer": {
-      "id": "uRTPGNlf2T0",
-      "start": 21
     }
   }
 }
