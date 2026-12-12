@@ -37,3 +37,30 @@
 28. [WIRED · contacts](https://www.wired.com/about/feedback/) — partial — Advertising and corporate press are separate.
 29. [PR Daily · Jul 24 2025](https://www.prdaily.com/the-top-frustrations-pr-pros-have-with-journalists-and-what-they-do-about-it/?hss_channel=fbp-173826082649918) — partial — Anecdotes include ignoring indiscriminate releases and sometimes answering follow-ups.
 30. [PR Daily · Jan 21 2026](https://www.prdaily.com/craft-pitches-this-way-to-make-a-journalists-job-easier/) — partial — Strong describes inbox pressure and dislikes emotional reminders.
+
+## AI, authorship and professional standards
+
+31. [Nakano et al. · Jan 22 2026 revision](https://arxiv.org/abs/2510.24011) — partial — 990 responses across six acts. Social impressions varied with AI literacy.
+32. [Co-Writing with AI · 2025](https://arxiv.org/pdf/2504.12488) — partial — Review of 109 papers plus 15 interviews exposes differing writer control needs.
+33. [Presenting the augmented self · Jul 9 2026](https://academic.oup.com/anncom/advance-article/doi/10.1093/anncom/wlag029/8729171) — partial — Theory distinguishes selective self-presentation from receiver effects.
+34. [Testing detection tools · Jul 10 2023](https://arxiv.org/abs/2306.15666) — partial — Academic evaluation of 14 systems found reliability problems.
+35. [GPT detector bias · Jul 10 2023](https://arxiv.org/abs/2304.02819) — partial — Non-native writers suffered false positives.
+36. [AP · Jul 23 2026 update](https://www.ap.org/the-definitive-source/announcements/ap-updates-newsroom-standards-for-artificial-intelligence/) — partial — Material AI in published reporting triggers disclosure standards.
+37. [AP · May 8 2024 update](https://www.ap.org/the-definitive-source/behind-the-news/updates-to-generative-ai-standards/) — partial — Historical example of a specific allowed translation workflow with human editing.
+38. [AP data journalism · Mar 31 2026](https://www.ap.org/insights/ai-and-data-journalism-why-verification-matters-more-than-ever/) — partial — Practitioner stresses reproducibility and variable outputs.
+39. [AP · 2023 baseline](https://www.ap.org/the-definitive-source/behind-the-news/standards-around-generative-ai/) — partial — Treat output as unverified and protect sensitive information.
+40. [PRSA · ethics code scope](https://www.prsa.org/professional-development/prsa-resources/ethics) — partial — Professional member obligations, distinct from legislation.
+41. [PRSA · Oct 2025 AI guide](https://www.prsa.org/docs/default-source/about/ethics/ethicaluseofai_v2-2025.pdf) — partial — Page 11 ties disclosure to significance and individual media assets.
+42. [CIPR · AI ethics guide](https://cipr.co.uk/common/Uploaded%20files/Policy/AI/AIinPR_Ethics_Guide_UK.pdf) — partial — Practitioner responsibility includes avoiding harm in choices delegated to tools.
+43. [AI-generated email drafts · Sep 22 2026](https://arxiv.org/abs/2609.26403) — partial — Within-person workplace task shows drift toward supplied tone.
+44. [Perceived politeness in email · Dec 24 2019](https://arxiv.org/abs/1908.11752) — partial — Changed wording affected reader perceptions. Indirect evidence about tone edits.
+45. [Incentives and co-creation · Oct 28 2026](https://arxiv.org/abs/2604.03529) — partial — Two creative tasks show diversity varies with incentives and verbatim reuse.
+46. [Human roles in creative writing · Oct 30 2026](https://arxiv.org/abs/2610.37916) — partial — Human planning improved diversity in story chains. Workflow analogy only.
+47. [Who Owns the Text · Jan 15 2026](https://arxiv.org/abs/2601.10236) — partial — Personalized style partially restored perceived ownership.
+48. [AI Ghostwriter Effect · Nov 7 2023](https://arxiv.org/abs/2303.03283) — partial — Felt ownership can diverge from public authorship claims.
+49. [Human heuristics · Mar 14 2023](https://arxiv.org/abs/2206.07271) — partial — Contractions and self-reference can mislead readers about origin.
+50. [Stochastic empathy · Jan 23 2026](https://arxiv.org/abs/2410.01675) — partial — Study four separates empathy from perceived humanness.
+51. [AI attribution bias · Dec 24 2024](https://arxiv.org/abs/2412.18647) — partial — Applicant judgments illustrate stereotype risk in perceived authorship.
+52. [Learning detection · May 7 2025](https://arxiv.org/abs/2505.01877) — partial — Immediate feedback improved text discrimination under study conditions.
+53. [Understanding sycophancy · May 10 2025](https://arxiv.org/abs/2310.13548) — partial — User agreement can win preference over accuracy.
+54. [AI political outreach · Mar 28 2026](https://arxiv.org/abs/2603.27413) — partial — Respondents penalized automation in a different, persuasive setting. No pitch conversion inference.
