@@ -142,3 +142,18 @@
 118. [ScreenCrush · Jul 24 2022](https://screencrush.com/marvels-phase-four-five-six-lineups/) — partial — Historical film and TV slate in release order. Dates stale for current use.
 119. [ScreenCrush · Apr 26 2019](https://screencrush.com/avengers-endgame-our-favorite-reference-to-each-of-the-21-previous-marvel-cinematic-universe-movies/) — partial — Matt Singer uses release sequence to organize callbacks.
 120. [Radio Times · Jul 5 2019](https://www.radiotimes.com/news/commercial-links-on-radiotimes-com/) — partial — Outlet explains possible commissions from commercial links.
+
+## Access gaps outside the 120
+
+These leads do not establish a claim. The access labels describe this browser-free investigation only.
+
+- unavailable · [A bit of Everything channel](https://www.youtube.com/@AbitofEverything4U), [timeline book video](https://www.youtube.com/watch?v=0VT2GAI3sBY) and [New Rockstars branches video](https://www.youtube.com/watch?v=BnvEccaC29A). Shells or retrieval failures prevented content review. No claim about dialogue, viewing or visible business addresses.
+- unavailable · Additional Sneak Peek listings for [VisionQuest](https://podcasts.apple.com/nz/podcast/visionquest-x-men-childrens-crusade-sneak-peek/id1460168984?i=1000789344119), [anticipated films](https://podcasts.apple.com/ca/podcast/our-most-hyped-movies-in-2026-are/id1460168984?i=1000775501546) and [trailers](https://podcasts.apple.com/ca/podcast/heres-when-every-big-trailer-will-come-in-2026-sneak-peek/id1460168984?i=1000752290101). Entry 7 establishes a past published route only.
+- unavailable · Marvel pages for [Iron Man](https://www.marvel.com/movies/iron-man), [Civil War](https://www.marvel.com/movies/captain-america-civil-war), [Homecoming](https://www.marvel.com/movies/spider-man-homecoming) and [Disney’s Iron Man page](https://movies.disney.com/iron-man). The comparison uses the domestic rows above, with a studio cross-check for Civil War.
+- unavailable · [ICO overview](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/electronic-and-telephone-marketing/electronic-mail-marketing/) returned maintenance content. Entries 83–85 cover the specific issues.
+- unavailable · [AI communication experiment](https://www.nature.com/articles/s41598-023-30938-9), [trust-building paper](https://pubmed.ncbi.nlm.nih.gov/41492389/) and [feeling heard paper](https://pubmed.ncbi.nlm.nih.gov/38551835/?dopt=Abstract) returned errors or challenge pages. No findings inferred from titles.
+- unavailable · Open Notebook on [choosing a publication](https://www.theopennotebook.com/2022/11/15/picking-a-publication-to-pitch/), [submissions](https://www.theopennotebook.com/submissions-guidelines/) and [conflicts](https://www.theopennotebook.com/2018/02/27/navigating-conflicts-of-interest/). Other editor accounts are cited separately.
+
+## How to weigh the log
+
+Count one document per distinct work. The 120 include methods and counterexamples. An abstract supports only the reported finding. The survey questionnaire at 23 illustrates a different population and question, and the interview series and policy updates have shared origins. Neither repeated commentary nor separate chapters of one PDF increase the count. Historical examples establish past practice only. Direct outlet instructions, current regulator guidance and the export code take priority over analogies.
