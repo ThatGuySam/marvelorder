@@ -102,3 +102,15 @@ Added 28 researched YouTube entries across the 68 open slots, including
 Agents of S.H.I.E.L.D. seasons 3 and 4). Confirmed 176 distinct HTML
 watch links, 226 canonical pages and 211 artwork references in build q8992.
 Keep still art for the remaining 40 until a matching source is verified.
+
+q8990 produced 22 MP4s from the 28 new links. q8995 encoded six verified
+animated WebPs for the rest. Write only those six new keys to preview KV,
+then rebuild and deploy the expanded preview. Further MP4s can replace
+WebPs through the same endpoint. No production change.
+
+The six preview-only WebPs were saved. Worker 30bbee8a-7f45-4dd2-8833-87ccd5be41c9
+passed Chromium checks for linked images, the separate YouTube action, paging,
+dismissal and mobile reduced motion. All 176 live endpoints passed. 106 MP4
+responses matched local files byte for byte and 70 WebPs contained animation
+frames. KV confirmed every key without expiry. A paced conversion job is
+checking further upgrades. Current coverage survives failures.
