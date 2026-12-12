@@ -53,3 +53,12 @@ file. Do not glob old uploads. The encoder verifies the six frames before
 upload. A cached source sheet is also supported for on-demand WASM conversion.
 See Vumbnail docs/research/anim-worker/learnings.md for the yt-dlp isolate
 limitations and the distinction between URL resolution and WASM encoding.
+
+### Refresh full-motion coverage
+
+After the catalog build, export the current preview KV inventory and inspect the plan.
+
+    wrangler kv key list --remote --binding CATALOG --config preview/wrangler.jsonc --prefix motion-v1: > .artifacts/inventory.json
+    node preview/backfill.mjs .artifacts/inventory.json
+
+Run the second command through mq2 with `--apply` appended to generate the missing MP4s. The planner skips IDs already on disk or stored as MP4 in preview KV, including after a fresh checkout. A WebP remains available until the Worker serves a prepared MP4. The player and the HTML link both point to the original YouTube video. A reviewed trailer in media.json takes precedence over new automatic matches.

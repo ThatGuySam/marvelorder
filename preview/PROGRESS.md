@@ -92,3 +92,7 @@ image now links to the original YouTube video, with a separate text action
 and a server-rendered link. Reviewed matches survive rediscovery. The motion
 and catalog tests and the corner checks passed. Next verify the local clip
 backfill, add available new trailers and test on the preview.
+
+A new dry-run planner skips prepared local clips and remote MP4s. First
+backfill pass confirmed 84 valid local clips including 60 newly produced.
+Discovery identified 28 further candidates to check for playable media.
