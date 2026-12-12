@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta
+        name="viewport"
+        content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Marvel Order — Release Timeline</title>
+    <link
+        rel="preload"
+        href="bebas.ttf"
+        as="font"
+        type="font/ttf"
+        crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <body>
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <canvas
+            id="rail"
+            aria-label="Release timeline. Use arrows to move, Enter for details or slash to search."
+        ></canvas>
+        <header>
+            <h1><b>Marvel</b>Order</h1>
+            <section>
+                <button id="catalog">
+                    <span>Marvel Studios</span
+                    ><svg><path d="m7 10 5 5 5-5" /></svg>
+                </button>
+                <button
+                    id="find"
+                    aria-label="Search titles"
+                    title="Search titles (/)"
+                >
+                    <svg>
+                        <circle cx="10" cy="10" r="6.8" />
+                        <path d="m15 15 6 6" />
+                    </svg>
+                </button>
+                <button
+                    id="settings"
+                    aria-label="Display settings"
+                    title="Display settings"
+                >
+                    <svg>
+                        <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+                        <circle cx="9" cy="7" r="3" />
+                        <circle cx="15" cy="17" r="3" />
+                    </svg>
+                </button>
+            </section>
+        </header>
+        <button id="prev" aria-label="Previous title">
+            <svg><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button id="next" aria-label="Next title">
+            <svg><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <footer>
+            <button id="overview">
+                <svg>
+                    <path
+                        d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
+                    /></svg
+                ><span>Overview</span>
+            </button>
+            <nav aria-label="Jump to phase"></nav>
+            <section id="zoom">
+                <button id="out" aria-label="Zoom out">
+                    <svg><path d="M5 12h14" /></svg></button
+                ><button id="reset" title="Reset zoom">100%</button
+                ><button id="in" aria-label="Zoom in">
+                    <svg><path d="M5 12h14M12 5v14" /></svg>
+                </button>
+            </section>
+        </footer>
+        <dialog>
+            <button id="close" aria-label="Close">
+                <svg><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+            <article></article>
+        </dialog>
+        <output aria-live="polite"></output>
+        <script type="module" src="main.js"></script>
+    </body>
+</html>
