@@ -35,14 +35,6 @@ export function enrich(rows) {
         ],
         [1738010, { phase: 8, source: disney, status: "2028 window" }],
         [1386618, { phase: 8, source: disney }],
-        [
-            1474568,
-            {
-                status: "Unconfirmed",
-                description:
-                    "This working title has no confirmed release date.",
-            },
-        ],
     ] as const;
     for (const [id, fields] of changes) {
         const r = byId(id);
@@ -78,6 +70,7 @@ export function enrich(rows) {
         r.slug =
             new URL(r.url).pathname.split("/").pop() +
             (r.season ? "-" + r.season.toLowerCase().replaceAll(" ", "-") : "");
+        if (r.tmdb === "movie/1293690") r.slug = "x-men-1293690";
         if (r.logo) r.logo = "/" + r.logo;
     }
     return rows.sort((a, b) => (a.date || "z").localeCompare(b.date || "z"));

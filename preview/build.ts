@@ -1,3 +1,5 @@
+import media from "./media.json";
+import { distinctArt, publishable } from "./policy.js";
 import { atlas } from "./atlas";
 import { enrich } from "./editorial";
 import { bounds } from "./bounds";
@@ -21,16 +23,31 @@ const rows = (await getHomepageListings())
             "2025-07",
         ].filter((d) => date >= d).length;
         console.log(date, isMCU(m) ? "+" : "-", r.title, m.endpoint);
+        const type =
+            r.media_type || r.type || (r.first_air_date ? "tv" : "movie");
+        const tmdb = type + "/" + r.id;
+        const item = media[tmdb] || {};
         return {
+            tmdb,
+            backdrop: r.backdrop_path || undefined,
+            amazon: /^https:\/\/www\.amazon\.com\//.test(
+                r.watchLinks?.amazon || ""
+            )
+                ? r.watchLinks.amazon
+                : undefined,
             title: r.title,
             description: r.overview || r.description || "",
-            type: r.media_type || r.type || (r.first_air_date ? "tv" : "movie"),
+            type,
             date: date,
             phase: date && date < "2028" ? phase : 7,
             mcu: isMCU(m),
             season: r.homepageSeasonLabel,
             url: new URL(m.endpoint, "https://marvelorder.com").href,
-            src: r.logo_on_black,
+            src: item.art
+                ? "https://image.tmdb.org/t/p/w500/" + item.art.key + ".png"
+                : r.logo_on_black,
+            artKey: item.art?.key,
+            artScore: item.art?.score,
             logo: "",
         };
     })
@@ -49,7 +66,7 @@ async function download() {
             ".webp";
         if (!(await Bun.file(root + file).exists())) {
             const url = new URL(r.src, "https://marvelorder.com");
-            url.searchParams.set("width", "550");
+            if (!r.artKey) url.searchParams.set("width", "550");
             try {
                 const res = await fetch(url, {
                     signal: AbortSignal.timeout(15000),
@@ -69,9 +86,8 @@ async function download() {
     }
 }
 await Promise.all(Array.from({ length: 4 }, download));
-await Bun.write(
-    root + "data.json",
-    JSON.stringify(
-        await atlas(root, enrich(rows.map(({ src, ...row }) => row)))
-    )
+const entries = distinctArt(
+    enrich(rows.map(({ src, ...row }) => row)).filter(publishable)
 );
+for (const r of entries) r.trailer = media[r.tmdb]?.[r.season || "trailer"];
+await Bun.write(root + "data.json", JSON.stringify(await atlas(root, entries)));

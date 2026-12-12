@@ -1,3 +1,4 @@
+import { publishable } from "../policy.js";
 /** Scheduled-only catalog sync. No request/admin handler and no dependencies. */
 export const KEY = "marvelorder:sync:v1";
 export const SOURCES = [
@@ -377,6 +378,7 @@ export async function refresh(env, now = Date.now()) {
         }
         const result = current.map((r) => ({ ...r }));
         for (const o of observations) {
+            if (!publishable(o)) continue;
             const fingerprint = `${o.id}|${o.title}|${o.date}`;
             const old = previous?.candidates?.[o.id];
             const same = old?.fingerprint === fingerprint;

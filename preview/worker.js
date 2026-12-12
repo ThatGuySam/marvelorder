@@ -1,3 +1,5 @@
+import { applyArt, refreshArt, serveArt } from "./sync/art.js";
+import { publishable, distinctArt } from "./policy.js";
 import { catalog, refresh } from "./sync/index.js";
 import { paths, page, sitemap } from "./document.js";
 
@@ -5,7 +7,9 @@ export async function releases(env) {
     const baseline = await (
         await env.ASSETS.fetch(new Request("https://local/data.json"))
     ).json();
-    const updates = await catalog(env, baseline);
+    const updates = distinctArt(
+        await applyArt(env, (await catalog(env, baseline)).filter(publishable))
+    );
     return updates
         .map((r) => {
             if (!r.syncIdentity) return r;
@@ -24,7 +28,13 @@ export async function releases(env) {
 
 export default {
     async scheduled(event, env) {
-        const report = await refresh(env, event.scheduledTime);
+        const [report, art] = await Promise.all([
+            refresh(env, event.scheduledTime),
+            refreshArt(env, event.scheduledTime).catch(() => ({
+                retained: true,
+            })),
+        ]);
+        console.log(JSON.stringify({ art }));
         console.log(JSON.stringify(report));
         if (!report.ok) throw new Error("Refresh retained last good catalog");
     },
@@ -33,6 +43,9 @@ export default {
         const path = url.pathname;
         if (!["GET", "HEAD"].includes(request.method))
             return new Response(null, { status: 405 });
+        if (path.startsWith("/auto/")) return serveArt(env, path);
+        if (path === "/title/untitled-x-men-film-1293690/")
+            return Response.redirect(url.origin + "/title/x-men-1293690/", 301);
         if (
             path !== "/catalog.json" &&
             path !== "/sitemap.xml" &&

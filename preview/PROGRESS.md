@@ -19,3 +19,9 @@ Cloudflare deployed b83117603478476448d7c77723d93135db111f1e as version 906fe0c2
 Roles were coordinator-selected. Three Sol jobs on Codex handled source review and sync, motion, and press/channel research with exports. Astra on Codex reviewed the actual reference and renders (q8833), Sonnet 4.6 on Claude reviewed the Worker fix (q8834). Both accepted b831176. Firefox q8835 also passed phase, search, sheet and overview navigation. The local scheduled test exercised public sources. The first hosted cron and live AI repair have not been observed. Production is unchanged.
 
 Live Chromium q8839 passed All Marvel landing on Doomsday, 125% back to 100%, Phase Three reload, search, title reload, mobile overview and archived Blade. A horizontal touch drag left scrollX, scrollY and viewport scale unchanged. Pinch reached 125%, reversed to 50% and reset to 100%. Both downloads completed. PNG measures 3840 × 2160. The portrait H.264 clip measures 1080 × 1920 and runs 5.72 seconds.
+
+## Detached title browser
+
+The March 2010 record is Stark Expo Shorts. Both source markdown files contained the identical cropped poster URL. Double Agent shared its parent series artwork too. Suppress cross-title reuse while preserving seasons. Exclude speculative untitled entries from baseline, scheduled imports and cached reads. Recheck the desktop and mobile title sheet before updating only the existing preview.
+
+Media import reads public TMDB title logo and video pages by matching media type and ID. Run node preview/discover.mjs after snapshot generation, then rebuild the snapshot and Astro assets. Supplying a directory of captures named movie_7220_videos or tv_69088_images_logos skips network access. The daily Worker rotates through six known IDs at a time, requiring repeat observations before serving new transparent artwork. Catalog entries without TMDB IDs still need a match before artwork can be discovered.
