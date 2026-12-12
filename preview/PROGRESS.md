@@ -96,3 +96,9 @@ backfill, add available new trailers and test on the preview.
 A new dry-run planner skips prepared local clips and remote MP4s. First
 backfill pass confirmed 84 valid local clips including 60 newly produced.
 Discovery identified 28 further candidates to check for playable media.
+
+Added 28 researched YouTube entries across the 68 open slots, including
+25 season matches. Three use Japanese trailers (Agent Carter season 2,
+Agents of S.H.I.E.L.D. seasons 3 and 4). Confirmed 176 distinct HTML
+watch links, 226 canonical pages and 211 artwork references in build q8992.
+Keep still art for the remaining 40 until a matching source is verified.
