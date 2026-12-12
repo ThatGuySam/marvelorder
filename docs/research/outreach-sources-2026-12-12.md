@@ -92,3 +92,27 @@
 77. [W3C · complex images](https://www.w3.org/WAI/tutorials/images/complex/) — partial — Short alternative plus longer equivalent for data graphics.
 78. [W3C · text images](https://www.w3.org/WAI/tutorials/images/textual/) — partial — Supply the same words when text is baked in.
 79. [W3C · visual description](https://www.w3.org/WAI/media/av/description/) — partial — Describe essential on-screen text for listeners.
+
+## Promotion, rights and permission
+
+80. [UK ASA · Oct 10 2024](https://www.asa.org.uk/news/get-yourself-affiliated-with-the-rules-on-affiliate-marketing.html) — partial — Affiliate links can create ad responsibilities even without editorial control.
+81. [UK ASA · Aug 28 2025](https://www.asa.org.uk/news/like-follow-and-subscribe-to-our-influencer-marketing-advice.html) — partial — Prominent ad labeling doesn’t exhaust CAP obligations.
+82. [ASA monitoring · May 2025](https://www.asa.org.uk/static/3f7df70c-ca5c-499c-8aaa56e8b3e9572e/ASA-influencer-ad-disclosure-report.pdf) — partial — 2024 social sample distinguishes adequate labels from attempts like gifted.
+83. [ICO · data protection in detail](https://ico.org.uk/for-organisations/advice-for-small-organisations/direct-marketing-and-data-protection/marketing-and-data-protection-in-detail/) — partial — Named B2B contacts can be personal data.
+84. [ICO · electronic mail concepts](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-direct-marketing-using-electronic-mail/key-concepts-for-direct-marketing-using-electronic-mail/) — partial — Promotion can include aims. Private social messages fall within scope.
+85. [ICO · small business marketing](https://ico.org.uk/for-organisations/advice-for-small-organisations/direct-marketing-and-data-protection/making-marketing-work-for-you-and-your-customers) — partial — Sole traders and some partnerships treated as individual customers.
+86. [FTC · Jun 2023 revision announcement](https://www.ftc.gov/news-events/news/press-releases/2023/06/federal-trade-commission-announces-updated-advertising-guides-combat-deceptive-reviews-endorsements) — partial — Built-in disclosure mechanisms may be inadequate.
+87. [FTC · Apr 2017 influencer letters](https://www.ftc.gov/business-guidance/blog/2017/04/influencers-are-your-materialconnection-disclosures-clearandconspicuous) — partial — Both brands and endorsers have responsibilities.
+88. [FTC · Endorsement Guides Q&A · 2023 revision context](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking) — partial — Value received may affect the credibility of a recommendation.
+89. [FTC · CAN-SPAM business guide](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business) — partial — Primary purpose, B2B coverage, headers, address and opt-out timing.
+90. [FTC · Aug 2015 CAN-SPAM Q&A](https://www.ftc.gov/business-guidance/blog/2015/08/candid-answers-can-spam-questions) — partial — Consent doesn’t waive all message obligations.
+91. [US Copyright Office · fair use FAQ](https://www.copyright.gov/help/faq/faq-fairuse.html) — partial — No fixed permitted quantity.
+92. [US Copyright Office · protected works](https://www.copyright.gov/help/faq/faq-protect.html) — partial — Titles and expressive logo art differ.
+93. [US Copyright Office · permission circular](https://www.copyright.gov/circs/m10.pdf) — partial — Different exclusive rights can require authorization.
+94. [USPTO · likelihood of confusion](https://www.uspto.gov/trademarks/search/likelihood-confusion) — partial — Similar branding and related offerings can confuse source. Registration context.
+95. [Disney · contact](https://thewaltdisneycompany.com/contact-us/) — partial — Legal permissions and image licensing distinct from media relations.
+96. [YouTube · copyright](https://support.google.com/youtube/answer/2797466) — partial — Permission is one possible basis for using other works.
+97. [YouTube · fair use](https://support.google.com/youtube/answer/9783148) — partial — US courts evaluate individual circumstances.
+98. [YouTube · copyright myths](https://support.google.com/youtube/answer/2797449) — partial — Credit alone doesn’t confer rights.
+99. [FTC · Disclosures 101 · Nov 2019](https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers) — partial — Influencer guidance centers the relationship with the brand.
+100. [US Copyright Office · fair use index](https://www.copyright.gov/fair-use/) — partial — Section 107 four-factor inquiry.
