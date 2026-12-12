@@ -1,16 +1,34 @@
-export const phases=['Before the MCU','Phase One','Phase Two','Phase Three','Phase Four','Phase Five','Phase Six','Upcoming','Mutant Saga']
-export const phasePath=p=>'/'+phases[p].toLowerCase().replaceAll(' ','-')+'/'
-export const titlePath=r=>'/title/'+r.slug+'/'
-export const name=r=>[r.title,r.season].filter(Boolean).join(' · ')
-export function when(r){
- if(!r.date)return r.status||'Unscheduled'
- if(r.date.length===4)return r.date
- const date=new Date(r.date+(r.date.length===7?'-01':'')+'T00:00:00Z')
- return date.toLocaleDateString('en-US',{month:'long',year:'numeric',day:r.date.length>7?'numeric':undefined,timeZone:'UTC'})
+export const phases = [
+    "Before the MCU",
+    "Phase One",
+    "Phase Two",
+    "Phase Three",
+    "Phase Four",
+    "Phase Five",
+    "Phase Six",
+    "Upcoming",
+    "Mutant Saga",
+];
+export const phasePath = (p) =>
+    "/" + phases[p].toLowerCase().replaceAll(" ", "-") + "/";
+export const titlePath = (r) => "/title/" + r.slug + "/";
+export const name = (r) => [r.title, r.season].filter(Boolean).join(" · ");
+export function when(r) {
+    if (!r.date) return r.status || "Unscheduled";
+    if (r.date.length === 4) return r.date;
+    const date = new Date(
+        r.date + (r.date.length === 7 ? "-01" : "") + "T00:00:00Z"
+    );
+    return date.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        day: r.date.length > 7 ? "numeric" : undefined,
+        timeZone: "UTC",
+    });
 }
-export const liveRows=rows=>rows.filter(r=>!r.archived)
-export function locationIndex(rows,path){
- const p=phases.findIndex((_,j)=>phasePath(j)===path)
- if(p>=0)return rows.findIndex(r=>r.phase===p)
- return rows.findIndex(r=>titlePath(r)===path)
+export const liveRows = (rows) => rows.filter((r) => !r.archived);
+export function locationIndex(rows, path) {
+    const p = phases.findIndex((_, j) => phasePath(j) === path);
+    if (p >= 0) return rows.findIndex((r) => r.phase === p);
+    return rows.findIndex((r) => titlePath(r) === path);
 }

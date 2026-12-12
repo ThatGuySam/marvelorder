@@ -1,9 +1,18 @@
 # Marvel Order timeline preview
 
-From the repo root, install locked dependencies with Bun and run `bun preview/build.ts` and `bun preview/sky.ts`. Serve preview/site. The first step caches the existing image URLs and snapshots homepage records, season labels and canonical links. The second bakes two procedural dust textures for independent movement on Canvas. Generated assets stay out of Git.
+From the repository root install the locked dependencies, then run the following through the machine queue.
 
-Progress for Dec 12 — Data and sky generators in place. Next verify artwork, rail gestures, overview and preview deployment. Production remains separate.
+```sh
+bun preview/build.ts
+bun preview/sky.ts
+node_modules/.bin/astro build --root preview
+node --test preview/sync/index.test.js
+```
 
-Canvas rail and layered star field implemented. Chrome desktop, portrait, landscape and overview reviewed. Retesting alpha-based fitting, gestures and edge fades before deploying only the named preview Worker. The release eras begin in April 2008, April 2013, April 2016, January 2021, January 2023 and July 2025. After 2027 and undated entries appear under Upcoming. The broader catalog includes non-MCU releases alongside the corresponding era.
+The first command snapshots the existing records, copies available artwork and packs the overview sheet. The second bakes the two dust textures for the moving sky. Serve preview/dist at the origin root for the static experience. The preview Worker adds the daily [catalog sync](sync/README.md) and renders updates into the same Astro shell. Regenerate assets before deploying from a clean checkout. Generated files stay out of Git.
 
-Cloudflare deployed the isolated Worker on Dec 12, version d5a06e94-c071-4d98-9b4b-21a16f2264a6. Wrangler reported 193 uploaded assets. The snapshot includes 215 releases with 209 logo references, all present. Six records use text. Local Chromium exercised desktop, portrait, landscape, simulated swipe and pinch, phase selection, search and opening the canonical link in the details panel. The last spacing and pinch-settling adjustments passed syntax and corner checks. Next verify the live preview in mobile Safari.
+The release eras begin in April 2008, April 2013, April 2016, January 2021, January 2023 and July 2025. All Marvel includes parallel continuities alongside the corresponding era. Mutant Saga is an editorial label. Undated projects have a separate Upcoming section. See editorial.ts for dated sources and exceptions.
+
+Only deploy preview/wrangler.jsonc to the preview Worker. Preview responses request no indexing. Production would need the same routes and assets on the canonical domain before search engines can use them.
+
+[Creator research](creator-notes.md) · [Verification log](PROGRESS.md)

@@ -1,4 +1,5 @@
-import {enrich} from "./editorial";
+import { atlas } from "./atlas";
+import { enrich } from "./editorial";
 import { bounds } from "./bounds";
 import { getHomepageListings } from "../src/helpers/node/homepage-listings";
 import { ensureMappedListing } from "../src/helpers/node/listing";
@@ -23,7 +24,7 @@ const rows = (await getHomepageListings())
         return {
             title: r.title,
             description: r.overview || r.description || "",
-            type: r.media_type || r.type || (r.first_air_date ? "tv":"movie"),
+            type: r.media_type || r.type || (r.first_air_date ? "tv" : "movie"),
             date: date,
             phase: date && date < "2028" ? phase : 7,
             mcu: isMCU(m),
@@ -70,5 +71,7 @@ async function download() {
 await Promise.all(Array.from({ length: 4 }, download));
 await Bun.write(
     root + "data.json",
-    JSON.stringify(enrich(rows.map(({ src, ...row }) => row)))
+    JSON.stringify(
+        await atlas(root, enrich(rows.map(({ src, ...row }) => row)))
+    )
 );

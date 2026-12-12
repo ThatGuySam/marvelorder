@@ -1,11 +1,9 @@
 import { space } from "./space.js";
+import { data, installUI } from "./ui.js";
 const $ = (s) => document.querySelector(s),
     rail = $("#rail"),
     c = rail.getContext("2d"),
-    sky = space($("#sky")),
-    dialog = $("dialog"),
-    article = $("article");
-const data = await (await fetch("data.json")).json();
+    dialog = $("dialog");
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     mix = (a, b, t) => a + (b - a) * t;
 const names = [
@@ -17,11 +15,12 @@ const names = [
     "Phase Five",
     "Phase Six",
     "Upcoming",
+    "Mutant Saga",
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let moving = !reduced.matches,
     mode = "Nebula",
-    all = false,
+    all = true,
     rows,
     groups,
     w,
@@ -32,32 +31,72 @@ let moving = !reduced.matches,
 let pos = 0,
     z = 1,
     target = 1,
-    cross = 0,
     velocity = 0,
     dirty = true,
     hover = -1,
     hits = [],
     phase = -1,
     changed = 0,
-    focus = -1;
+    focus = -1,
+    previousPhase = -1,
+    direction = 1,
+    previousPos = 0;
 const pointers = new Map();
-const phaseName = (p) => names[p];
+const sky = space($("#sky"), () => {
+    dirty = true;
+});
+const phaseName = (p) => names[p] ?? "Marvel";
+const canHover = matchMedia("(hover: hover) and (pointer: fine)");
+const artwork = new WeakMap();
+const reveals = new WeakMap();
+const hoverStates = new Map();
+const dateLabels = new WeakMap();
+const zoomStops = [0.12, 0.5, 0.75, 1, 1.25];
+// Sam/Emil entrance: cubic-bezier(0.23, 1, 0.32, 1).
+function easeOut(t) {
+    t = clamp(t, 0, 1);
+    let low = 0,
+        high = 1,
+        u = t;
+    for (let i = 0; i < 12; i++) {
+        const x =
+            3 * (1 - u) ** 2 * u * 0.23 + 3 * (1 - u) * u * u * 0.32 + u ** 3;
+        if (x < t) low = u;
+        else high = u;
+        u = (low + high) / 2;
+    }
+    return t === 0 || t === 1 ? t : 1 - (1 - u) ** 3;
+}
 const fit = 0.12;
 const mapAmount = () => clamp((0.46 - z) / (0.46 - fit), 0, 1);
-function setup(p = 5) {
+function setup(p) {
+    const selected = rows?.[Math.round(pos)];
     rows = data.filter((r) => all || r.mcu);
+    // Keep actual row indices even when a phase appears in several runs.
     groups = [...new Set(rows.map((r) => r.phase))].map((p) => ({
         p,
         start: rows.findIndex((r) => r.phase === p),
-        items: rows.filter((r) => r.phase === p),
+        items: rows.flatMap((r, i) => (r.phase === p ? [{ r, i }] : [])),
     }));
     $("#catalog span").textContent = all ? "All Marvel" : "Marvel Studios";
     phase = focus = -1;
-    pos = groups.find((g) => g.p === p)?.start ?? 0;
-    pos += Math.min(
-        4,
-        (groups.find((g) => g.start === pos)?.items.length - 1 || 0) / 2
-    );
+    if (selected) {
+        const retained = rows.indexOf(selected);
+        pos =
+            retained >= 0
+                ? retained
+                : groups.find((g) => g.p === p)?.start ?? 0;
+    } else if (Number.isFinite(window.initialIndex)) {
+        pos = clamp(Math.round(window.initialIndex), 0, rows.length - 1);
+    } else {
+        const today = new Date().toISOString().slice(0, 10);
+        const upcoming = rows.findIndex(
+            (r) => r.mcu && r.date && r.date >= today
+        );
+        pos = upcoming >= 0 ? upcoming : rows.findLastIndex((r) => r.date);
+        pos = Math.max(0, pos);
+    }
+    previousPos = pos;
     layout();
 }
 function layout() {
@@ -75,13 +114,16 @@ function layout() {
         b.textContent =
             g.p === 7
                 ? "…"
+                : g.p === 8
+                ? "M"
                 : g.p === 0
                 ? "0"
                 : w <= 1100 || h <= 500
                 ? g.p
                 : "Phase " + g.p;
         b.title = b.ariaLabel = phaseName(g.p);
-        b.onclick = () => jump(g.start + Math.min(4, (g.items.length - 1) / 2));
+        b.onclick = () =>
+            jump(g.items[Math.min(4, Math.floor((g.items.length - 1) / 2))].i);
         $("nav").append(b);
     }
     phase = -1;
@@ -93,10 +135,11 @@ function move(i) {
     dirty = true;
 }
 function jump(i) {
-    velocity = cross = 0;
+    velocity = 0;
     target = 1;
     hover = -1;
-    if (z < 0.8 || reduced.matches || Math.abs(i - pos) > 10) move(i);
+    if (phase < 0 || z < 0.8 || reduced.matches || Math.abs(i - pos) > 10)
+        move(i);
     else
         scrollTo({
             top: clamp(i, 0, rows.length - 1) * step,
@@ -106,19 +149,42 @@ function jump(i) {
 }
 history.scrollRestoration = "manual";
 setup();
+const ui = installUI({
+    getRows: () => rows,
+    getAll: () => all,
+    setAll: (v) => {
+        all = v;
+        setup(phase);
+    },
+    jump,
+    setMode: (v) => {
+        mode = v;
+        dirty = true;
+    },
+    setMoving: (v) => {
+        moving = v;
+        dirty = true;
+    },
+    getMoving: () => moving,
+    getMode: () => mode,
+    getIndex: () => Math.round(pos),
+    getPhase: () => phase,
+    getZoom: () => z,
+});
 addEventListener("resize", layout);
 addEventListener("scroll", () => {
     pos = clamp(scrollY / step, 0, rows.length - 1);
     dirty = true;
 });
-document.fonts.load("36px Bebas").then(() => (dirty = true));
+document.fonts.load("36px Bebas").then(() => {
+    phaseGlyphs.clear();
+    dirty = true;
+});
 function text(label, x, y, size, font = "Arial", spacing = 0, max = w) {
     c.font = (font === "Arial" ? "bold " : "") + size + "px " + font;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.letterSpacing = spacing + "px";
-    c.shadowColor = "#000";
-    c.shadowBlur = 5;
     c.fillText(label, x + spacing / 2, y, max);
     c.shadowBlur = 0;
     c.letterSpacing = "0px";
@@ -132,22 +198,47 @@ function line(x, y, X, Y, opacity = 1, width = 1) {
     c.stroke();
 }
 function dot(x, y, r) {
-    c.shadowColor = "#d7daff";
-    c.shadowBlur = 9;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
     c.shadowBlur = 0;
 }
-function mark(r, i, x, y, width, height, small) {
-    if (!r.img && r.logo) {
-        const im = (r.img = new Image());
-        im.onload = im.onerror = () => (dirty = true);
-        im.src = r.logo;
+const overview = new Image();
+overview.decoding = "async";
+overview.onload = overview.onerror = () => (dirty = true);
+overview.src = "/overview.webp";
+function sprite(r, small) {
+    if (small && r.tile && overview.naturalWidth)
+        return { atlas: true, ready: true };
+    if (small && r.tile && !overview.complete) return {};
+
+    let asset = artwork.get(r);
+    if (!asset) {
+        asset = {
+            image: new Image(),
+            ready: false,
+            failed: false,
+            sizes: new Map(),
+        };
+        artwork.set(r, asset);
+        asset.image.decoding = "async";
+        asset.image.onload = () => {
+            asset.ready = true;
+            dirty = true;
+        };
+        asset.image.onerror = () => {
+            asset.failed = true;
+            dirty = true;
+        };
+        if (r.logo) asset.image.src = r.logo;
+        else asset.failed = true;
     }
-    const scale = i === hover && !small ? 1.07 : 1;
-    const im = r.img;
-    if (im?.naturalWidth) {
+    if (!asset.ready) return asset;
+    // Two bounded rasters per artwork: tiny overview and full timeline. Brightness
+    // and source cropping happen once, never on Firefox's hot canvas draw path.
+    const key = small ? 96 : 640;
+    if (!asset.sizes.has(key)) {
+        const im = asset.image;
         const [sx, sy, iw, ih, light] = r.box || [
             0,
             0,
@@ -155,12 +246,44 @@ function mark(r, i, x, y, width, height, small) {
             im.naturalHeight,
             1,
         ];
-        const f = scale * Math.min(width / iw, height / ih);
-        const a = f * iw,
-            b = f * ih;
-        if (light > 1) c.filter = "brightness(" + light + ")";
-        c.drawImage(im, sx, sy, iw, ih, x - a / 2, y - b / 2, a, b);
-        c.filter = "none";
+        const scale = Math.min(1, key / Math.max(iw, ih));
+        const tile = document.createElement("canvas");
+        tile.width = Math.max(1, Math.round(iw * scale));
+        tile.height = Math.max(1, Math.round(ih * scale));
+        const ctx = tile.getContext("2d");
+        if (+light > 1) ctx.filter = `brightness(${light})`;
+        ctx.drawImage(im, sx, sy, iw, ih, 0, 0, tile.width, tile.height);
+        asset.sizes.set(key, tile);
+    }
+    return { ...asset, tile: asset.sizes.get(key) };
+}
+function mark(r, i, x, y, width, height, small, asset) {
+    const state = hoverStates.get(i);
+    const hoverScale = reduced.matches
+        ? i === hover
+            ? 1.05
+            : 1
+        : 1 + 0.07 * (state?.value ?? 0);
+    if (asset.atlas) {
+        const [sx, sy, iw, ih] = r.tile;
+        const f = hoverScale * Math.min(width / iw, height / ih);
+        c.drawImage(
+            overview,
+            sx,
+            sy,
+            iw,
+            ih,
+            x - (iw * f) / 2,
+            y - (ih * f) / 2,
+            iw * f,
+            ih * f
+        );
+    } else if (asset.tile) {
+        const im = asset.tile;
+        const f = hoverScale * Math.min(width / im.width, height / im.height);
+        const a = f * im.width,
+            b = f * im.height;
+        c.drawImage(im, x - a / 2, y - b / 2, a, b);
         if (r.season && !small && z > 0.7)
             text(
                 r.season.toUpperCase(),
@@ -171,7 +294,7 @@ function mark(r, i, x, y, width, height, small) {
                 1.5,
                 width
             );
-    } else if (!im || im.complete) {
+    } else if (asset.failed) {
         const words = r.title.toUpperCase().split(" "),
             n = Math.ceil(words.length / 2);
         const size = Math.min(height * 0.42, width * 0.14);
@@ -197,10 +320,65 @@ function mark(r, i, x, y, width, height, small) {
     }
     hits.push({ i, x, y, a: width / 2 + 4, b: Math.max(22, height / 2 + 6) });
 }
+function reveal(r, now, order) {
+    if (reduced.matches) return 1;
+    const asset = artwork.get(r);
+    if (!asset?.ready && !asset?.failed) return 0;
+    if (!reveals.has(r)) reveals.set(r, now + Math.min(order, 8) * 40);
+    const t = clamp((now - reveals.get(r)) / 250, 0, 1);
+    if (t < 1) dirty = true;
+    return easeOut(t);
+}
+const phaseGlyphs = new Map();
+function phaseLabel(p, now, outgoing, length, center, size, spacing) {
+    const label = phaseName(p).toUpperCase();
+    const key = `${label}:${size}:${spacing}`;
+    let glyphs = phaseGlyphs.get(key);
+    c.font = `${size}px Bebas`;
+    if (!glyphs) {
+        glyphs = [...label].map((char) => ({
+            char,
+            width: c.measureText(char).width,
+        }));
+        // Bound cache while zooming, with stable end-state measurements retained.
+        if (phaseGlyphs.size > 80) phaseGlyphs.clear();
+        phaseGlyphs.set(key, glyphs);
+    }
+    const total =
+        glyphs.reduce((n, g) => n + g.width, 0) + (glyphs.length - 1) * spacing;
+    const scale = Math.min(1, (length * 0.72) / total);
+    c.save();
+    c.translate(...(vertical ? [center, length / 2] : [length / 2, center]));
+    if (vertical) c.rotate(Math.PI / 2);
+    c.scale(scale, scale);
+    let x = -total / 2;
+    const baseAlpha = c.globalAlpha;
+    glyphs.forEach(({ char, width }, j) => {
+        const order = direction > 0 ? j : glyphs.length - j - 1;
+        const t = reduced.matches
+            ? 1
+            : clamp(
+                  (now - changed - (outgoing ? 0 : order * 30)) /
+                      (outgoing ? 160 : 250),
+                  0,
+                  1
+              );
+        const e = easeOut(t);
+        c.globalAlpha = baseAlpha * (outgoing ? 1 - e : e);
+        const offset = reduced.matches
+            ? 0
+            : direction * (outgoing ? -36 * e : 28 * (1 - e));
+        text(char, x + width / 2 + offset, 2, size, "Bebas");
+        x += width + spacing;
+        if (t < 1) dirty = true;
+    });
+    c.restore();
+}
 function date(r) {
+    if (dateLabels.has(r)) return dateLabels.get(r);
     if (!r.date) return "TBA";
     if (r.date.length === 4) return r.date;
-    return new Date(
+    const label = new Date(
         r.date + (r.date.length === 7 ? "-01" : "") + "T00:00:00Z"
     )
         .toLocaleDateString("en-US", {
@@ -210,10 +388,13 @@ function date(r) {
             timeZone: "UTC",
         })
         .toUpperCase();
+    dateLabels.set(r, label);
+    return label;
 }
 function draw(now) {
     dirty = false;
     hits = [];
+    let revealOrder = 0;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, w, h);
     c.fillStyle = "white";
@@ -222,7 +403,9 @@ function draw(now) {
         m = mapAmount();
     rail.classList.toggle("map", m > 0);
     if (phase !== p) {
-        changed = phase < 0 ? 0 : now;
+        previousPhase = phase;
+        direction = pos >= previousPos ? 1 : -1;
+        changed = now;
         phase = p;
         [...$("nav").children].forEach((b, j) =>
             b.setAttribute("aria-current", groups[j].p === p)
@@ -230,20 +413,21 @@ function draw(now) {
     }
     if (index !== focus) {
         focus = index;
+        ui.sync(p, index);
         $("output").textContent = phaseName(p) + ", " + rows[index].title;
     }
+    previousPos = pos;
     $("#reset").textContent = Math.round(z * 100) + "%";
     $("#overview span").textContent = target < 0.46 ? "Timeline" : "Overview";
     $("#overview").ariaLabel =
         target < 0.46 ? "Return to timeline" : "Show overview";
-    $("#prev").hidden = $("#next").hidden =
-        vertical || m > 0 || Math.abs(cross) > 2;
+    $("#prev").hidden = $("#next").hidden = vertical || m > 0;
     $("#prev").disabled = pos < 0.01;
     $("#next").disabled = pos > rows.length - 1.01;
     $("#out").disabled = target <= fit;
     $("#in").disabled = target >= 1.25;
     const gap = (vertical ? 19 : Math.min(36, h * 0.042)) * z;
-    const center = (vertical ? w : h) / 2 + cross;
+    const center = (vertical ? w : h) / 2;
     const length = vertical ? h : w;
     const xy = (a, b) => (vertical ? [b, a] : [a, b]);
     if (m < 1) {
@@ -255,26 +439,11 @@ function draw(now) {
             line(...xy(0, b), ...xy(length, b), 0.9, 1.6);
             c.shadowBlur = 0;
         }
-        const t =
-            reduced.matches || !changed
-                ? 1
-                : clamp((now - changed) / 330, 0, 1);
-        const ease = 1 - (1 - t) ** 4;
-        c.save();
-        c.translate(...xy(length / 2, center));
-        if (vertical) c.rotate(Math.PI / 2);
-        c.globalAlpha *= ease;
-        text(
-            phaseName(p).toUpperCase(),
-            0,
-            2,
-            (vertical ? 24 : Math.min(48, h * 0.057)) * z,
-            "Bebas",
-            (vertical ? 7 : 14) * z * (1.6 - 0.6 * ease),
-            length * 0.55
-        );
-        c.restore();
-        if (t < 1) dirty = true;
+        const size = (vertical ? 24 : Math.min(48, h * 0.057)) * z;
+        const spacing = (vertical ? 7 : 14) * z;
+        if (previousPhase >= 0 && now - changed < 160 && !reduced.matches)
+            phaseLabel(previousPhase, now, true, length, center, size, spacing);
+        phaseLabel(p, now, false, length, center, size, spacing);
     }
     const pad = h < 500 ? 58 : Math.min(98, h * 0.12),
         rh = (h - pad * 2) / groups.length;
@@ -302,9 +471,8 @@ function draw(now) {
                 b: rh / 2,
             });
         }
-        g.items.forEach((r, k) => {
-            const i = g.start + k,
-                side = i % 2 ? 1 : -1,
+        g.items.forEach(({ r, i }, k) => {
+            const side = i % 2 ? 1 : -1,
                 a = length / 2 + (i - pos) * step * z;
             if (!m && (a < -step * 1.3 || a > length + step * 1.3)) return;
             const far = Math.floor(i / 2) % 2 === 0;
@@ -342,15 +510,31 @@ function draw(now) {
             }
             const mx = left + (k + 0.5) * sw,
                 my = cy + side * rh * 0.24;
-            c.globalAlpha = 1;
+            const x = mix(rx, mx, m),
+                y = mix(ry, my, m);
+            width = mix(width, sw * 1.72, m);
+            height = mix(height, rh * 0.37, m);
+            if (
+                x + width < 0 ||
+                x - width > w ||
+                y + height < 0 ||
+                y - height > h
+            )
+                return;
+            const small = m > 0;
+            const asset = sprite(r, small);
+            const entry = asset.atlas ? 1 : reveal(r, now, revealOrder++);
+            const along = reduced.matches ? 0 : 20 * (1 - entry) * direction;
+            c.globalAlpha = entry;
             mark(
                 r,
                 i,
-                mix(rx, mx, m),
-                mix(ry, my, m),
-                mix(width, sw * 1.72, m),
-                mix(height, rh * 0.37, m),
-                m > 0.1
+                x + (vertical ? 0 : along),
+                y + (vertical ? along : 0),
+                width,
+                height,
+                small,
+                asset
             );
         });
     }
@@ -358,8 +542,17 @@ function draw(now) {
 let last = 0;
 function frame(now) {
     const dt = Math.min(45, now - last);
+    for (const [i, state] of hoverStates) {
+        const t = reduced.matches ? 1 : clamp((now - state.start) / 180, 0, 1);
+        state.value = mix(state.from, i === hover ? 1 : 0, easeOut(t));
+        if (t < 1) dirty = true;
+        else if (i !== hover) hoverStates.delete(i);
+    }
     last = now;
-    if (!dialog.open) {
+    if (
+        (phase === -1 || !dialog.open) &&
+        !document.body.classList.contains("reading")
+    ) {
         if (Math.abs(velocity) > 0.00004 && !pointers.size) {
             move(pos + velocity * dt);
             velocity *= Math.exp(-dt / 210);
@@ -370,7 +563,7 @@ function frame(now) {
             dirty = true;
         }
         if (moving || dirty || now < 1800)
-            sky(now, w, h, pos, moving, mode, dirty);
+            sky(now, w, h, pos, moving, mode, dirty, mapAmount());
         if (dirty) draw(now);
     }
     requestAnimationFrame(frame);
@@ -378,14 +571,16 @@ function frame(now) {
 requestAnimationFrame(frame);
 let settleTimer;
 function settleZoom() {
-    if (target > fit && target < 0.46) zoom(target < 0.34 ? fit : 0.5);
-    else if (Math.abs(target-1)<0.04) zoom(1);
+    zoom(
+        zoomStops.reduce((best, stop) =>
+            Math.abs(stop - target) < Math.abs(best - target) ? stop : best
+        )
+    );
 }
 function zoom(value, anchor = 0.5, instant = false) {
     velocity = 0;
     clearTimeout(settleTimer);
     target = clamp(value, fit, 1.25);
-    if (target >= 0.98 || target < 0.46) cross = 0;
     if (instant) {
         if (target > 0.46 && z > 0.46)
             move(
@@ -413,14 +608,14 @@ const distance = () => {
     return Math.hypot(a.x - b.x, a.y - b.y);
 };
 rail.onpointerdown = (e) => {
-    if (e.button) return;
+    if (e.button || pointers.size >= 2) return;
     rail.setPointerCapture(e.pointerId);
     velocity = 0;
     const p = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     pointers.set(e.pointerId, p);
     if (pointers.size === 1) start = { ...p, drag: false };
     else {
-        start.drag = true;
+        if (start) start.drag = true;
         pinch = z / Math.max(1, distance());
     }
 };
@@ -429,9 +624,26 @@ rail.onpointermove = (e) => {
         x = e.clientX,
         y = e.clientY;
     if (!old) {
-        const i = pick(x, y);
+        const i =
+            canHover.matches && e.pointerType !== "touch" ? pick(x, y) : -1;
         if (i !== hover) {
+            if (hover >= 0) {
+                const state = hoverStates.get(hover);
+                hoverStates.set(hover, {
+                    from: state?.value ?? 1,
+                    value: state?.value ?? 1,
+                    start: performance.now(),
+                });
+            }
             hover = i;
+            if (i >= 0) {
+                const state = hoverStates.get(i);
+                hoverStates.set(i, {
+                    from: state?.value ?? 0,
+                    value: state?.value ?? 0,
+                    start: performance.now(),
+                });
+            }
             dirty = true;
             rail.style.cursor = i < 0 ? "grab" : "pointer";
         }
@@ -439,6 +651,7 @@ rail.onpointermove = (e) => {
     }
     pointers.set(e.pointerId, { x, y, time: e.timeStamp });
     if (pointers.size > 1) {
+        if (safariPinch !== undefined) return;
         const [a, b] = pointers.values();
         zoom(
             pinch * distance(),
@@ -447,6 +660,7 @@ rail.onpointermove = (e) => {
         );
         return;
     }
+    if (!start) return;
     if (!start.drag && Math.hypot(x - start.x, y - start.y) < 6) return;
     start.drag = true;
     const dx = old.x - x,
@@ -454,29 +668,118 @@ rail.onpointermove = (e) => {
     if (z <= 0.46) return;
     const delta = (vertical ? dy : dx) / (step * z);
     velocity = mix(velocity, delta / Math.max(8, e.timeStamp - old.time), 0.5);
-    if (z < 0.98) {
-        const limit = (vertical ? w : h) * (0.46 - z*0.31);
-        cross = clamp(cross - (vertical ? dx : dy), -limit, limit);
-    }
     move(pos + delta);
 };
-rail.onpointerup = rail.onpointercancel = (e) => {
+function resetGesture() {
+    const ids = [...pointers.keys()];
+    pointers.clear();
+    for (const id of ids) {
+        if (rail.hasPointerCapture(id)) rail.releasePointerCapture(id);
+    }
+    start = pinch = safariPinch = undefined;
+    velocity = 0;
+}
+function endPointer(e) {
     const old = pointers.get(e.pointerId);
     if (!old) return;
+    const dragged = start?.drag;
+    const wasPinch = pinch !== undefined;
     pointers.delete(e.pointerId);
-    if (pointers.size===1 && start.drag) settleZoom();
-    if (
-        e.type === "pointercancel" ||
-        reduced.matches ||
-        e.timeStamp - old.time > 65
-    )
+    if (e.type !== "pointerup") {
+        resetGesture();
+        settleZoom();
+        return;
+    }
+    if (reduced.matches || e.timeStamp - old.time > 65 || wasPinch)
         velocity = 0;
-    if (!start.drag && e.type === "pointerup") {
+    if (!dragged && !wasPinch) {
         const i = pick(e.clientX, e.clientY);
-        if (i >= 0) z < 0.55 ? jump(i) : details(rows[i]);
+        if (i >= 0) z < 0.55 ? jump(i) : ui.details(rows[i]);
         else if (z < 0.46) jump(pos);
     }
+    if (wasPinch) {
+        settleZoom();
+        pinch = undefined;
+        velocity = 0;
+    }
+    if (pointers.size === 1) {
+        const [remaining] = pointers.values();
+        start = { ...remaining, drag: true };
+    } else if (!pointers.size) start = undefined;
+}
+rail.onpointerup = rail.onpointercancel = endPointer;
+rail.onpointerleave = () => {
+    if (hover >= 0) {
+        const state = hoverStates.get(hover);
+        hoverStates.set(hover, {
+            from: state?.value ?? 1,
+            value: state?.value ?? 1,
+            start: performance.now(),
+        });
+        hover = -1;
+        dirty = true;
+    }
 };
+rail.onlostpointercapture = (e) => {
+    if (pointers.has(e.pointerId)) {
+        resetGesture();
+        settleZoom();
+    }
+};
+addEventListener("blur", () => {
+    resetGesture();
+    settleZoom();
+});
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        resetGesture();
+        settleZoom();
+    }
+});
+// Safari exposes native gesture events alongside pointer events. Claim only
+// gestures begun over the rail; leave panels and native desktop scrolling alone.
+let safariPinch;
+rail.addEventListener(
+    "gesturestart",
+    (e) => {
+        e.preventDefault();
+        safariPinch = z;
+        velocity = 0;
+    },
+    { passive: false }
+);
+rail.addEventListener(
+    "gesturechange",
+    (e) => {
+        e.preventDefault();
+        if (safariPinch !== undefined) zoom(safariPinch * e.scale, 0.5, true);
+    },
+    { passive: false }
+);
+rail.addEventListener(
+    "gestureend",
+    (e) => {
+        e.preventDefault();
+        safariPinch = undefined;
+        resetGesture();
+        settleZoom();
+    },
+    { passive: false }
+);
+rail.addEventListener(
+    "touchstart",
+    (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+    },
+    { passive: false }
+);
+rail.addEventListener(
+    "touchmove",
+    (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+    },
+    { passive: false }
+);
 rail.onwheel = (e) => {
     velocity = 0;
     if (e.ctrlKey || e.metaKey) {
@@ -486,8 +789,8 @@ rail.onwheel = (e) => {
             vertical ? e.clientY / h : e.clientX / w,
             true
         );
-        settleTimer=setTimeout(settleZoom,160);
-    } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || z !== 1) {
+        settleTimer = setTimeout(settleZoom, 160);
+    } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         e.preventDefault();
         if (z > 0.46)
             move(
@@ -505,119 +808,30 @@ function stepBy(d) {
 $("#prev").onclick = () => stepBy(-1);
 $("#next").onclick = () => stepBy(1);
 $("#overview").onclick = () => zoom(target < 0.46 ? 1 : fit);
-$("#out").onclick = () => zoom(target < 0.68 ? fit : target - 0.22);
-$("#in").onclick = () => zoom(target < 0.46 ? 0.56 : target + 0.22);
-$("#reset").onclick = () => zoom(1);
-function panel(title) {
-    velocity = 0;
-    article.replaceChildren();
-    const header = document.createElement("h2");
-    header.textContent = title;
-    article.append(header);
-    if (!dialog.open) dialog.showModal();
-}
-function option(label, action, parent = article) {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.onclick = () => {
-        dialog.close();
-        action();
-    };
-    parent.append(b);
-}
-function details(r) {
-    panel([r.title, r.season].filter(Boolean).join(" · "));
-    if (r.logo) {
-        const im = new Image();
-        im.src = r.logo;
-        im.alt = "";
-        article.append(im);
-    }
-    const p = document.createElement("p");
-    p.textContent = phaseName(r.phase) + " · " + date(r);
-    article.append(p);
-    const a = document.createElement("a");
-    a.href = r.url;
-    a.textContent = "View on MarvelOrder.com ↗";
-    a.target = "_blank";
-    a.rel = "noopener";
-    article.append(a);
-}
-$("#catalog").onclick = () => {
-    panel("Release order");
-    option("Marvel Studios", () => {
-        all = false;
-        setup(phase);
-    });
-    option("All Marvel releases", () => {
-        all = true;
-        setup(phase);
-    });
-};
-$("#settings").onclick = () => {
-    panel("Display settings");
-    const label = document.createElement("label");
-    label.textContent = "Background";
-    const s = document.createElement("select");
-    for (const v of ["Nebula", "Aurora", "Stars"])
-        s.add(new Option(v, v, false, v === mode));
-    s.onchange = () => {
-        mode = s.value;
-        dirty = true;
-    };
-    label.append(s);
-    article.append(label);
-    const b = document.createElement("button");
-    const update = () => {
-        b.textContent = moving
-            ? "Pause background motion"
-            : "Resume background motion";
-    };
-    b.onclick = () => {
-        moving = !moving;
-        dirty = true;
-        update();
-    };
-    update();
-    article.append(b);
-    const p = document.createElement("p");
-    p.textContent =
-        "Scroll or drag to travel. Pinch or use + and − to zoom. Select a logo for details. Phase labels group releases by date. Data and artwork via TMDB and Fanart.tv. Independent of Marvel.";
-    article.append(p);
-};
-$("#find").onclick = () => {
-    panel("Find a title");
-    const input = document.createElement("input"),
-        list = document.createElement("section");
-    input.placeholder = "Search movies and series";
-    input.type = "search";
-    list.style.display = "block";
-    article.append(input, list);
-    input.oninput = () => {
-        list.replaceChildren();
-        for (const r of rows.filter((r) =>
-            r.title.toLowerCase().includes(input.value.trim().toLowerCase())
-        )) {
-            option(
-                [r.title, r.season, r.date.slice(0, 4)]
-                    .filter(Boolean)
-                    .join(" · "),
-                () => jump(rows.indexOf(r)),
-                list
-            );
-        }
-        if (!list.children.length) list.textContent = "No matching titles";
-    };
-    input.oninput();
-    input.focus();
-};
-$("#close").onclick = () => dialog.close();
-dialog.onclick = (e) => {
-    if (e.target === dialog) dialog.close();
+$("#out").onclick = () =>
+    zoom([...zoomStops].reverse().find((stop) => stop < target - 0.001) ?? fit);
+$("#in").onclick = () =>
+    zoom(zoomStops.find((stop) => stop > target + 0.001) ?? 1.25);
+$("#reset").onclick = () => {
+    safariPinch = undefined;
+    resetGesture();
+    zoom(1);
 };
 addEventListener("keydown", (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "Enter" && e.target.tagName === "BUTTON") return;
+    if (
+        document.body.classList.contains("reading") ||
+        dialog.open ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+    )
+        return;
+    if (
+        e.target.closest?.(
+            "button, input, select, textarea, a, [contenteditable]"
+        )
+    )
+        return;
     const actions = {
         ArrowRight: () => stepBy(1),
         ArrowLeft: () => stepBy(-1),
@@ -625,12 +839,12 @@ addEventListener("keydown", (e) => {
         ArrowDown: () => stepBy(1),
         Home: () => jump(0),
         End: () => jump(rows.length - 1),
-        Enter: () => details(rows[Math.round(pos)]),
+        Enter: () => ui.details(rows[Math.round(pos)]),
         "/": () => $("#find").click(),
         "+": () => $("#in").click(),
         "=": () => $("#in").click(),
         "-": () => $("#out").click(),
-        Escape: () => zoom(1),
+        Escape: () => $("#reset").click(),
     };
     if (actions[e.key]) {
         e.preventDefault();
