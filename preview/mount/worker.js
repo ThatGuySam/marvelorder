@@ -1,0 +1,39 @@
+import routes from "./routes.json" with { type: "json" };
+const pages = new Map(routes.map((route, i) => [route, "/pages/" + i + ".html"]));
+const prefix = "/timeline";
+const missing = () => new Response("Not found", { status: 404 });
+
+export default {
+    async fetch(request, env) {
+        const url = new URL(request.url);
+        const path = url.pathname;
+        if (path !== prefix && !path.startsWith(prefix + "/")) return missing();
+        if (!["GET", "HEAD"].includes(request.method))
+            return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+        const local = path.slice(prefix.length);
+        const redirect = route => Response.redirect(url.origin + prefix + route + url.search, 308);
+        if (local === "/title/untitled-x-men-film-1293690/")
+            return redirect("/title/x-men-1293690/");
+        if (pages.has(local + "/")) return redirect(local + "/");
+        let response;
+        if (local === "/motion") {
+            const video = url.searchParams.get("url");
+            if (!/^https:\/\/youtu\.be\/[\w-]{11}$/.test(video)) return missing();
+            const media = new URL("https://media.invalid/motion");
+            media.searchParams.set("url", video);
+            response = await env.MEDIA.fetch(media.href);
+        } else {
+            const page = pages.get(local);
+            if (!page && !/^\/(?:_astro\/|logos\/)?[\w.-]+\.(?:css|js|webp|png|ttf|json|txt)$/.test(local))
+                return missing();
+            const file = page || (local === "/data.json" ? "/catalog.json" : local);
+            response = await env.ASSETS.fetch("https://assets.invalid" + file);
+        }
+        if (response.status >= 300 && response.status < 400) return missing();
+        const headers = new Headers(response.headers);
+        if (!pages.has(local) || local.startsWith("/title/") || url.hostname !== "marvelorder.com")
+            headers.set("X-Robots-Tag", "noindex");
+        return new Response(request.method === "HEAD" ? null : response.body,
+            { status: response.status, headers });
+    }
+};

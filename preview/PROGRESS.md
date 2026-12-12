@@ -137,3 +137,20 @@ The preview deployment completed in q9152 after 16 tests and checks of
 226 pages, 211 logos and 176 trailer links passed. Production was unchanged.
 Live browser, noindex and media checks remain unverified. Resume with the
 existing deployment from q9152 without redeploying.
+
+## Isolated timeline mount
+
+q9152 deployed preview version 29cab36c-27a5-4d81-b6af-96cfd0fb783f.
+The production zone had no Worker routes. Both timeline paths were checked
+before launch. Production is unchanged. Hosted preview verification remains
+open. q9174 packaged the reviewed snapshot and q9177 passed 226 route
+checks and the corner scan. Browser checks and independent reviews are next.
+
+Run node preview/mount/build.mjs once with a clean preview/mount/dist and
+the reviewed preview/dist present, then node preview/mount/check.mjs.
+The package freezes that catalog, links and artwork. Only motion uses the
+existing preview service. Title pages are noindex to protect existing listings.
+Deploy only preview/mount/wrangler.jsonc after approval. Verify the two
+patterns and compare production with the baseline. To roll back, remove
+only those two newly created route IDs after verifying their script and
+patterns, then repeat the baseline probes. Leave DNS and Netlify untouched.
