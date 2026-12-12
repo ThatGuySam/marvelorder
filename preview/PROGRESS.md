@@ -124,3 +124,11 @@ WebPs. All 176 KV entries have no expiry. The remaining 40 titles use
 still or logo fallbacks. No production switch or outreach. Next, preserve
 the existing routes using the plan in ../docs/research/search-migration-2026-12-12.md
 and check market-specific dates before offering any graphic.
+
+## Timeline Studio preview deployment
+
+Code and visual reviews accepted b928f25e03c88622e46fcc8f59d8d4e3d429c9de.
+The candidate is on preview/stellar-rail. Local checks passed for the build,
+16 tests, desktop and phone layouts, 4K PNG and both H.264 orientations.
+Next, rebuild and verify before deploying only to marvelorder-stellar-preview.
+Check noindex, studio exports, title links and all 176 motion responses live.
