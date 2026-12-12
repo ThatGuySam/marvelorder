@@ -132,3 +132,8 @@ The candidate is on preview/stellar-rail. Local checks passed for the build,
 16 tests, desktop and phone layouts, 4K PNG and both H.264 orientations.
 Next, rebuild and verify before deploying only to marvelorder-stellar-preview.
 Check noindex, studio exports, title links and all 176 motion responses live.
+
+The preview deployment completed in q9152 after 16 tests and checks of
+226 pages, 211 logos and 176 trailer links passed. Production was unchanged.
+Live browser, noindex and media checks remain unverified. Resume with the
+existing deployment from q9152 without redeploying.
