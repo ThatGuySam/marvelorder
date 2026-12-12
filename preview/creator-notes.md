@@ -1,6 +1,6 @@
 # Creator exports and public-source research
 
-**December 12 update.** Use the [checked outreach guide](../docs/research/outreach-2026-12-12.md) before pitching. The draft below is on hold. The preview mixes release markets and formats, and a single export cannot show both Iron Man and Civil War.
+**December 12 update.** Use the [checked outreach guide](../docs/research/outreach-2026-12-12.md) before pitching. The draft below is on hold. The preview mixes release markets and formats, so verify market-specific dates even when selecting Iron Man and Civil War together.
 
 Researched 2026-12-12. No outreach, contact collection, copied footage, or private sources. These are editorial-fit suggestions, not endorsements or confirmed interest. Existing timeline order is release order; exports must not be described as an official in-universe chronology.
 
@@ -21,31 +21,15 @@ Evidence limit: article pages were readable through public web retrieval. YouTub
 
 - Landscape PNG: 3840 × 2160 (16:9), suitable for video inserts, editorial illustrations, and social posts.
 - Portrait PNG: 2160 × 3840 (9:16), suitable for a full-screen social still or a carousel source panel.
-- Landscape / portrait video: 1920 × 1080 / 1080 × 1920, six seconds, nominal 30 fps, requested 14 Mbps, silent. Layer creator narration separately.
-- Composition: selected title plus up to two supplied neighbors on each side; current logo assets, local dust texture, release dates, phase labels, and a persistent `marvelorder.com` watermark. Portrait alternates logos around a vertical rail; landscape uses a horizontal rail.
-- Original motion: staggered cubic ease-out logo entrances and restrained sinusoidal drift. Background, date labels, and watermark are drawn by this module. No trailers, film clips, channel branding, audio, or copied title sequences.
-- Keep the watermark visible when placing the asset in an edit. The footer identifies a fan-made guide and says dates may change. Existing Marvel logos remain third-party marks; a watermark does not establish a license or official affiliation.
+- Silent H.264 MP4 at 1920 × 1080 or 1080 × 1920, 30 fps, 12 Mbps target. Choose four, six or ten seconds.
+- Select up to 24 releases across phases. The two rails show logos, optional dates and a custom or automatic heading. Titles drop into place before a final hold. The exported artwork includes a MarvelOrder.com watermark. Trailer clips stay in the title sheet.
+- Check dates for the intended market. Confirm permission for third-party marks before distribution.
 
-## Integration contract
+## Integration and validation
 
-```js
-import { exportTimeline } from './export.js';
-await exportTimeline({ rows, index, video, portrait, onProgress: message => { /* update dialog status */ } });
-```
+The studio calls `prepare(rows, mode)` from site/export.js once per selection, sky or frame change. Its returned function draws any normalized playback position. The final frame supplies the still. The MP4 encoder loads Mediabunny on demand and supplies timestamps frame by frame. The browser needs an H.264 encoder for video. PNG remains available independently. Missing logos fall back to text.
 
-`rows` is the entire currently displayed ordered record list; `index` is the center position (rounded and clamped). The function snapshots presentation fields without changing records. `r.logo` should be a same-origin absolute path such as `/logos/example.webp`; `r.box` optionally contains `[sourceX, sourceY, width, height, brightness]`. Phase 7 means Upcoming; phase 8 means Mutant Saga. Bebas must be declared in the page's loaded font styles. `/dust0.webp` is the only background asset.
-
-The promise resolves after requesting a download, not after a user saves it. File names include `marvelorder`, the selected title, orientation, and actual file extension. `onProgress(string)` reports preparation, rendering, recording percentages, encoding, fallback, and download initiation. Catch errors and show `error.message` in the supplied dialog. Disable the export controls while pending; a module-level guard also rejects simultaneous exports.
-
-Codec selection probes MP4/H.264, WebM/VP9, WebM/VP8, then generic WebM/MP4 with `MediaRecorder.isTypeSupported`. Unsupported recording or absent `captureStream` downloads the 4K PNG and reports that fallback explicitly. Encoding failures throw an actionable error. Keep the tab visible during recording; switching away cancels with a retry message. A watchdog bounds recording time. Recorder streams, animation frames, listeners, canvas buffers, and download URLs are cleaned up.
-
-Missing or cross-origin logos become readable title text; a missing dust texture retains the gradient and stars. Font failure throws instead of exporting substitute typography. Invalid crop bounds use the complete image. Asset loading is bounded to 12 seconds. PNG output resolution is independent of display pixel ratio; logo detail remains limited by the checked-in source resolution. No extra libraries or live data APIs are used.
-
-Browser API references: [canvas captureStream](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/captureStream), [MediaRecorder.isTypeSupported](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static). A positive codec probe does not guarantee encoding resources; actual frame rate and bitrate depend on the browser/device. Some browsers may restrict download behavior after asynchronous work; the promise cannot prove a file was saved.
-
-## Validation and handoff
-
-Only `preview/site/export.js` and this document are owned by this task. No commits or deployments. Lightweight syntax and mocked browser-API checks cover PNG sizes, portrait layout, watermark and phase text, crop use, missing assets, video fallback, codec extension, stream cleanup, observer exceptions, and validation errors. Syntax check (`node --input-type=module --check`) and mocked API checks passed. Generic corner check passed through mq2 job `q8798`: one file, zero fixable errors, zero informational findings. `git diff --check` passed for the assigned paths. No real browser, visual inspection, device encoding, or download test was performed; the coordinator should verify those during integrated dialog testing, especially Safari MP4 and mobile portrait export.
+See the [browser checks](README.md#timeline-studio) for local or preview verification. Physical phones and Safari still need testing.
 
 ## Outreach routes reviewed December 12, 2026
 

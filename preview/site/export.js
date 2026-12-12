@@ -118,7 +118,7 @@ function sky(w, h, mode, dust) {
 /** Prepare browser assets once; draw is synchronous and has no recording/UI side effects.
  * rows: 0–24 catalog records, in display order. mode: Nebula (default), Aurora, Stars.
  * draw(canvas, progress, label, dates): caller owns dimensions and the six-second clock.
- * progress 0.72–1 is an identical final hold. An empty label tracks the revealed phase.
+ * progress 0.72–1 holds all entries in place. An empty label tracks the revealed phase.
  * Missing/unsafe artwork uses title text; missing dust leaves the star field intact.
  */
 export async function prepare(rows, mode = 'Nebula') {
@@ -179,6 +179,18 @@ export async function prepare(rows, mode = 'Nebula') {
             c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
             c.filter = 'none'; c.shadowBlur = 0;
             c.drawImage(background, 0, 0, w, h);
+            // Keep a slow twinkle through the hold, deterministic for scrubbing.
+            c.fillStyle = '#e6ebff';
+            for (let i = 1; i <= 54; i++) {
+                const x = (i * 743) % w, y = (i * 331) % h;
+                const pulse = Math.max(0, Math.sin(i * 13 + progress * 2 * Math.PI)) ** 4;
+                c.globalAlpha = .12 + .55 * pulse;
+                c.fillRect(x - 1, y - 1, 2, 2);
+                c.globalAlpha *= pulse * .5;
+                c.fillRect(x - 4, y - .5, 8, 1);
+                c.fillRect(x - .5, y - 4, 1, 8);
+            }
+            c.globalAlpha = 1;
             c.shadowColor = '#bfcaff'; c.shadowBlur = 7 * canvas.width / w;
             for (const side of [-1, 1])
                 line(...xy(0, center + side * gap), ...xy(length, center + side * gap), .9, 1.6);

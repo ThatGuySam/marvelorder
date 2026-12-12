@@ -787,6 +787,8 @@ a.still:focus-visible {
     filter: drop-shadow(0 3px 12px #000);
 }
 .still video {
+    /* Fill the hero even for trailers with baked-in cinema bars. */
+    transform: scale(1.35);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s;
