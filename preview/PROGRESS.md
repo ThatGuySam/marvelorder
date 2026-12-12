@@ -41,3 +41,10 @@ including the old X-Men redirect, a separate typed Stark Expo Shorts, no
 untitled listings, matching UI bundles and detached sheet navigation. Verify
 autoplay on physical iOS and check the first hosted two-day art cycle later.
 Production remains unchanged.
+
+## Rail spotlight and motion thumbnails
+The V2 transparent-source pass now pins reviewed Morbius and Guardians Vol. 3
+PNGs. Their 8 score is above automatic candidate scores. Vumbnail's actual
+renderer is a container with native binaries. Use its buffered cache pattern
+with the preview KV. Prepare MP4s separately and use a Worker storyboard on
+cold misses. Next verify the rail selection and live cache.

@@ -65,6 +65,11 @@
     "trailer": {
       "id": "oZ6iiRrz1SY",
       "start": 95
+    },
+    "art": {
+      "key": "kTOkWpuJxuNCMfAV4R9I4iii5pr",
+      "score": 8,
+      "reviewed": true
     }
   },
   "movie/453395": {
@@ -119,6 +124,11 @@
     "trailer": {
       "id": "u3V5KDHRQvk",
       "start": 58
+    },
+    "art": {
+      "key": "1EDCI73ZZbfXPmIlZJtYZu1rqUh",
+      "score": 8,
+      "reviewed": true
     }
   },
   "movie/569094": {

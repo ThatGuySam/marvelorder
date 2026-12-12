@@ -40,7 +40,7 @@ for (const r of rows) {
     const entry = media[k] || {};
     const trailer = trailerFrom(await load(k + "/videos"), r.season);
     if (trailer) entry[r.season || "trailer"] = trailer;
-    if (!r.logo || r.artKey || ["movie/758025", "tv/69088"].includes(k)) {
+    if (!entry.art?.reviewed && (!r.logo || r.artKey || ["movie/758025", "tv/69088"].includes(k))) {
         const art = logoFrom(await load(k + "/images/logos"));
         if (art) entry.art = art;
     }
