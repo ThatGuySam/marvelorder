@@ -1,3 +1,4 @@
+import { cinema } from "./cinema.js";
 import {
     phases,
     phasePath,
@@ -55,8 +56,28 @@ export function installUI(api) {
         returnPath = "",
         busy = false;
     const titleFor = (p) => phases[p] + " — Marvel Order";
+    let dispose;
+    const pager = node("div", "", dialog, "pager");
+    dialog.insertBefore(pager, article);
+    const previous = action("‹   Previous", () => adjacent(-1), pager);
+    const next = action("Next   ›", () => adjacent(1), pager);
+    function adjacent(delta) {
+        if (!active) return;
+        const rows = api.getRows().includes(active) ? api.getRows() : data;
+        const index = rows.indexOf(active);
+        if (index >= 0 && rows[index + delta]) details(rows[index + delta]);
+    }
+    dialog.addEventListener("keydown", (e) => {
+        if (!active || e.metaKey || e.altKey || e.ctrlKey) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            adjacent(e.key === "ArrowLeft" ? -1 : 1);
+        }
+    });
     function close() {
         if (busy) return;
+        dispose?.();
+        dispose = null;
         dialog.close();
         if (active) {
             history.replaceState(
@@ -122,12 +143,28 @@ export function installUI(api) {
                 : path();
         active = r;
         panel("details", name(r));
-        if (r.logo) {
-            const logo = node("img", "", article, "hero");
-            logo.alt = "";
-            logo.src = r.logo;
-            article.prepend(logo);
-        }
+        if (
+            document.activeElement === grip ||
+            document.activeElement === $("#close")
+        )
+            dialog.focus({ preventScroll: true });
+        dispose?.();
+        dispose = cinema(r, article, api.getMoving());
+        const rows = api.getRows().includes(r) ? api.getRows() : data;
+        const index = rows.indexOf(r);
+        previous.disabled = index <= 0;
+        next.disabled = index < 0 || index >= rows.length - 1;
+        previous.title = index > 0 ? name(rows[index - 1]) : "";
+        next.title = rows[index + 1] ? name(rows[index + 1]) : "";
+        article.scrollTop = 0;
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+            article.animate(
+                [
+                    { opacity: 0.4, transform: "translateY(6px)" },
+                    { opacity: 1, transform: "none" },
+                ],
+                { duration: 220, easing: "ease-out" }
+            );
         const meta = node(
             "p",
             [
@@ -150,6 +187,16 @@ export function installUI(api) {
                 "small",
                 "Mutant Saga is our label for the post–Secret Wars era. Inclusion here doesn’t establish story continuity."
             );
+        if (r.trailer)
+            link(
+                "Watch on YouTube ↗",
+                "https://www.youtube.com/watch?v=" + r.trailer.id
+            ).target = "_blank";
+        if (r.amazon) {
+            const a = link("Watch on Prime Video ↗", r.amazon);
+            a.target = "_blank";
+            a.rel = "sponsored noopener";
+        }
         if (r.source) link("Release source ↗", r.source).target = "_blank";
         const url = link(
             r.url.includes("marvelorder.com/")

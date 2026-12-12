@@ -518,7 +518,8 @@ dialog.details {
     width: min(440px, 96vw);
     max-width: 100%;
     margin: 0 0 0 auto;
-    border-radius: 24px 0 0 24px; corner-shape: squircle;
+    border-radius: 24px 0 0 24px;
+    corner-shape: squircle;
     animation: right 0.32s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .details article {
@@ -623,7 +624,8 @@ dialog.details {
         height: auto;
         max-height: 90dvh;
         max-width: 100%;
-        border-radius: 26px 26px 0 0; corner-shape: squircle;
+        border-radius: 26px 26px 0 0;
+        corner-shape: squircle;
         animation: enter 0.28s cubic-bezier(0.23, 1, 0.32, 1);
     }
     #grip {
@@ -660,5 +662,215 @@ dialog.details {
     dialog[open],
     dialog.details {
         animation: none;
+    }
+}
+
+/* Detached title browser */
+dialog.details:focus {
+    outline: none;
+}
+.pager,
+.spotlight {
+    display: none;
+}
+dialog.details {
+    --gutter: clamp(14px, 1.5vw, 26px);
+    inset: var(--gutter) var(--gutter) var(--gutter) auto;
+    margin: 0;
+    width: min(448px, 46vw);
+    height: calc(100dvh - 2 * var(--gutter));
+    max-height: none;
+    border-radius: 34px;
+    corner-shape: squircle;
+    background: #10111bef;
+}
+.details .pager {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 10px 64px 10px 14px;
+    align-items: center;
+}
+.pager button {
+    font: 600 14px system-ui;
+    padding: 0 13px;
+    border-radius: 15px;
+    corner-shape: squircle;
+    background: #ffffff0a;
+}
+.pager button:enabled:hover {
+    background: #ffffff20;
+}
+.details article {
+    padding: 0 24px 22px;
+    overscroll-behavior: contain;
+}
+.details .meta {
+    margin: 10px 0 18px;
+}
+.details h2 {
+    font-size: clamp(23px, 2vw, 29px);
+    margin: 0;
+}
+.still {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16/9;
+    min-height: 200px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #292542, #0c0a19);
+    width: calc(100% + 20px);
+    margin: 0 -10px 23px;
+    border-radius: 22px;
+    corner-shape: squircle;
+}
+.still.empty:not(.playing) {
+    display: none;
+}
+.still img,
+.spotlight img {
+    margin: 0;
+    opacity: 0;
+    transition: opacity 0.38s;
+}
+.still img.loaded,
+.spotlight img.loaded {
+    opacity: 1;
+}
+.still iframe,
+.scene {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+}
+.still .scene.loaded {
+    opacity: 0.66;
+}
+.still .small-mark {
+    position: relative;
+    width: 71%;
+    height: 58%;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 12px #000);
+}
+.still iframe {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s;
+}
+.still.playing iframe {
+    opacity: 1;
+    pointer-events: auto;
+}
+@media (min-width: 741px) {
+    .details::backdrop {
+        background: transparent;
+    }
+    .spotlight {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding-right: calc(min(448px, 46vw) + 2vw);
+        pointer-events: none;
+        animation: light-in 0.36s ease-out;
+    }
+    .spotlight .scene {
+        mask-image: linear-gradient(90deg, black 35%, transparent 99%);
+        filter: brightness(0.57) saturate(0.87);
+    }
+    .spotlight:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            180deg,
+            #05031095,
+            transparent 32%,
+            transparent 65%,
+            #04030ad9
+        );
+    }
+    .focus-mark,
+    .spotlight strong {
+        position: relative;
+        z-index: 1;
+        width: min(70%, 530px);
+        height: 36vh;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 17px #000);
+        animation: lift 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .spotlight strong {
+        font: clamp(32px, 4vw, 66px) Bebas;
+        text-align: center;
+        height: auto;
+    }
+    #rail,
+    body > header,
+    body > footer {
+        transition: opacity 0.28s;
+    }
+    body:has(.details[open]) :is(#rail, header, footer, #prev, #next) {
+        opacity: 0;
+    }
+}
+@keyframes light-in {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes lift {
+    from {
+        transform: scale(0.86);
+        opacity: 0;
+    }
+}
+@media (max-width: 740px) {
+    dialog.details {
+        --bottom: max(9px, env(safe-area-inset-bottom));
+        inset: auto 9px var(--bottom);
+        width: calc(100vw - 18px);
+        height: auto;
+        max-height: calc(94dvh - var(--bottom));
+        border-radius: 28px;
+        corner-shape: squircle;
+    }
+    .details .pager {
+        padding: 0 13px 9px;
+    }
+    .details .pager button {
+        font-size: 13px;
+    }
+    .details article {
+        padding: 0 19px 20px;
+    }
+    .details #grip {
+        min-height: 26px;
+    }
+    .still {
+        width: calc(100% + 12px);
+        margin: 0 -6px 18px;
+    }
+    .details #close {
+        top: 13px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .spotlight,
+    .focus-mark,
+    .spotlight strong {
+        animation: none;
+    }
+    .spotlight img,
+    .still img,
+    #rail {
+        transition: none;
     }
 }

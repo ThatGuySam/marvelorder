@@ -17,7 +17,7 @@ is an announcement/scheduling label, not proof that a release happened. Sync
 adds `syncIdentity` and `syncBaseDate` for its own reconciliation; callers may
 strip them from API output. Baseline title, URL, slug, artwork, box, phase and
 custom metadata always win. A changed baseline date supersedes an older cached
-correction. No titles are removed. New records use their public source URL,
+correction. Publication rules suppress unsupported untitled projects and rumors. New records use their public source URL,
 empty artwork/description, `mcu:true`, `type:film|tv`, and phase 7 (the preview's Upcoming bucket).
 No phase/plot/continuity assertions are inferred. Existing slugs never change.
 
@@ -70,7 +70,7 @@ No external project implementation or private traces are bundled.
 Run the small isolated tests through the machine queue:
 
 ```sh
-mq2 submit --class light --mem-mb 128 --mem-max-mb 256 -- node --test preview/sync/index.test.js
+mq2 submit --class light --mem-mb 128 --mem-max-mb 256 -- node --test preview/sync/*.test.js
 ```
 
 Real-source exercise on 2026-12-12: both public list pages fetched successfully;
@@ -79,3 +79,10 @@ place downloaded list HTML in a scratch directory as `marvel-sync-films.html`
 and `marvel-sync-series.html`, then set `SYNC_LIVE_FIXTURES` to that directory
 for the same test command. Tests never call network by default. Captures and
 upstream content are not committed here. Workers AI calls are mocked in tests.
+
+Art refresh runs alongside release refresh. Six known TMDB IDs are checked per
+day, repeating each batch on the following day. A matching PNG must pass the
+provider, language, dimensions, ranking, file size and RGBA header checks.
+The Worker serves accepted files from KV under /auto/. A new local logo takes
+precedence over an older discovered replacement. For trailer import and
+initial artwork discovery see preview/PROGRESS.md.

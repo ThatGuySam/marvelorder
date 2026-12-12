@@ -25,3 +25,12 @@ Live Chromium q8839 passed All Marvel landing on Doomsday, 125% back to 100%, Ph
 The March 2010 record is Stark Expo Shorts. Both source markdown files contained the identical cropped poster URL. Double Agent shared its parent series artwork too. Suppress cross-title reuse while preserving seasons. Exclude speculative untitled entries from baseline, scheduled imports and cached reads. Recheck the desktop and mobile title sheet before updating only the existing preview.
 
 Media import reads public TMDB title logo and video pages by matching media type and ID. Run node preview/discover.mjs after snapshot generation, then rebuild the snapshot and Astro assets. Supplying a directory of captures named movie_7220_videos or tv_69088_images_logos skips network access. The daily Worker rotates through six known IDs at a time, requiring repeat observations before serving new transparent artwork. Catalog entries without TMDB IDs still need a match before artwork can be discovered.
+
+Detached title browser ready for preview deployment. The snapshot has 216
+titles with 207 backdrops, 152 YouTube selections and 107 Prime Video links.
+All 13 tests passed with captured sources, plus 226 static pages and 211 logo
+references. Local scheduled refresh published with 42 film and 34 series
+observations. Chromium checked adjacent navigation, still fallback, phone
+layout, reduced motion and a simulated midpoint player. The real embed loaded
+but playback was unconfirmed. Deploy only the stellar preview, then check its
+catalog, assets and title navigation.
