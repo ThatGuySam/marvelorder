@@ -64,3 +64,31 @@
 52. [Learning detection · May 7 2025](https://arxiv.org/abs/2505.01877) — partial — Immediate feedback improved text discrimination under study conditions.
 53. [Understanding sycophancy · May 10 2025](https://arxiv.org/abs/2310.13548) — partial — User agreement can win preference over accuracy.
 54. [AI political outreach · Mar 28 2026](https://arxiv.org/abs/2603.27413) — partial — Respondents penalized automation in a different, persuasive setting. No pitch conversion inference.
+
+## Creator economics and usable assets
+
+55. [Creator Science · Jul 12 2022](https://creatorscience.com/podcast/justin-moore/) — partial — Moore treats sponsorship as creator income. Unpaid requests have opportunity cost.
+56. [Creator Science · Jan 23 2024](https://creatorscience.com/podcast/justin-moore-sponsorship-strategy/) — partial — Moore breaks out scope, usage and exclusivity in negotiation.
+57. [Creator Wizard · audience questions](https://www.creatorwizard.com/post/don-t-pitch-random-brands-ask-your-audience) — partial — Moore suggests asking the audience before assuming fit.
+58. [Creator Wizard · outcomes](https://www.creatorwizard.com/post/make-your-pitch-about-them-not-you) — partial — Specific business goals can differ from view counts.
+59. [Creator Wizard · decision makers](https://www.creatorwizard.com/post/how-to-get-your-brand-pitches-read-by-decision-makers) — partial — Role research example. No endorsement of cold social prospecting.
+60. [YouTube · Creator Partnerships](https://support.google.com/youtube/answer/9385307) — partial — Creators can state distinct rates for long and short formats.
+61. [Google Ads · creator partnerships](https://support.google.com/google-ads/answer/15471603) — partial — Advertiser view includes boosting linked videos.
+62. [YouTube · partner access](https://support.google.com/youtube/answer/15672082) — partial — Sharing grants more than permission to view.
+63. [YouTube · Brand Deal Desk · Jul 1 2026](https://blog.youtube/creator-and-artist-stories/youtube-brand-deal-desk-creator-series/) — partial — Creative feedback and revisions need limits.
+64. [YouTube · monetization update · Sep 23 2026](https://blog.youtube/news-and-events/made-on-youtube-creator-monetization-shopping/) — partial — AI brief responses are a platform feature, no evidence recipients prefer them.
+65. [Publish Press · Nov 14 2025](https://news.thepublishpress.com/p/why-t-mobile-is-betting-big-on-a-creator) — partial — Reporting distinguishes show co-ownership from sponsorship.
+66. [Publish Press · Dec 10 2026](https://news.thepublishpress.com/p/84e838bc-deeb-469f-90c0-329d8efba586) — partial — First-person account explicitly identifies a partner’s request to write. Commercial example only.
+67. [Nebula · Apr 3 2026](https://press.nebula.tv/captain-disillusion-inks-first-look-deal-with-nebula-studios/) — partial — First-look deal illustrates a separate creative commitment.
+68. [SAG-AFTRA · 2025 contract checklist](https://www.sagaftra.org/sites/default/files/2025-04/Top%2010%20Things%20to%20Include%20in%20Your%20Influencer%20Agreement_0.pdf) — partial — Specify deliverables, reposts, term and payment.
+69. [SAG-AFTRA · influencer fact sheet](https://www.sagaftra.org/influencer-agreement-fact-sheet) — partial — Compensation negotiable in this defined sponsored context.
+70. [SAG-AFTRA · 2021 agreement, June 2022 file](https://www.sagaftra.org/sites/default/files/sa_documents/UPDATED%20Influencer%20Agreement%20JUNE%202022.pdf) — partial — Requires underlying advertiser terms. Scope limited to qualifying productions.
+71. [YouTube · branded content](https://support.google.com/youtube/answer/154235) — partial — Paid promotion selection adds a viewer label.
+72. [YouTube · GenAI](https://support.google.com/youtube/answer/14328491) — partial — Realistic alterations and script assistance treated differently.
+73. [YouTube · monetization](https://support.google.com/youtube/answer/1311392) — partial — Meaningful original contribution matters for reused content.
+74. [YouTube · upload instructions](https://support.google.com/youtube/answer/57407) — partial — Description supports attribution and corrections.
+75. [YouTube · encoding](https://support.google.com/youtube/answer/1722171) — partial — H.264 is a recommended upload codec.
+76. [YouTube · aspect ratios](https://support.google.com/youtube/answer/6375112) — partial — Desktop standard and adaptive playback distinguish delivery formats.
+77. [W3C · complex images](https://www.w3.org/WAI/tutorials/images/complex/) — partial — Short alternative plus longer equivalent for data graphics.
+78. [W3C · text images](https://www.w3.org/WAI/tutorials/images/textual/) — partial — Supply the same words when text is baked in.
+79. [W3C · visual description](https://www.w3.org/WAI/media/av/description/) — partial — Describe essential on-screen text for listeners.
