@@ -73,3 +73,7 @@ Would a version covering a different run of films help with an upcoming breakdow
 Sam
 
 Before sending, make that specific sample using the Marvel Studios filter, check the dates and link on mobile, label it release order, and keep third-party logo rights separate from permission to use the layout.
+
+### Muck Rack figures to keep
+
+[Muck Rack, State of Journalism 2026, page 36](https://media.muckrack.com/documents/State_of_Journalism_2026_1.pdf#page=36) summarizes eight years of surveys. Individual email was preferred by 62%, under 200 words by 69%, and before noon by 78%. Half favored one follow-up and 51% indicated a three-to-seven-day interval. Half had no day preference. Use the recipient’s local time and published instructions. These are preferences among journalists, not response-rate predictions or evidence of what any specific creator wants.
