@@ -41,6 +41,8 @@ let pos = 0,
     previousPhase = -1,
     direction = 1,
     previousPos = 0;
+let selected = null,
+    selectedAt = 0;
 const pointers = new Map();
 const sky = space($("#sky"), () => {
     dirty = true;
@@ -150,6 +152,18 @@ function jump(i) {
 history.scrollRestoration = "manual";
 setup();
 const ui = installUI({
+    highlight(row) {
+        if (!selected && !row) return;
+        if (row && !rows.includes(row) && data.includes(row)) {
+            all = true;
+            setup(row.phase);
+        }
+        selected = row;
+        selectedAt = performance.now();
+        velocity = 0;
+        hover = -1;
+        dirty = true;
+    },
     getRows: () => rows,
     getAll: () => all,
     setAll: (v) => {
@@ -391,8 +405,21 @@ function date(r) {
     dateLabels.set(r, label);
     return label;
 }
-function draw(now) {
+function draw(now, pos, z) {
+    const selectedIndex = rows.indexOf(selected);
+    const highlight = selectedIndex >= 0 && dialog.open && !vertical && w > 740;
+    const progress =
+        highlight && !reduced.matches
+            ? clamp((now - selectedAt) / 300, 0, 1)
+            : 1;
+    const strength = easeOut(progress);
+    const available = highlight ? dialog.getBoundingClientRect().left : w;
+    if (highlight) {
+        pos = selectedIndex;
+        z = clamp(z, 0.75, 1);
+    }
     dirty = false;
+    if (progress < 1) dirty = true;
     hits = [];
     let revealOrder = 0;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -400,7 +427,7 @@ function draw(now) {
     c.fillStyle = "white";
     const index = Math.round(pos),
         p = rows[index].phase,
-        m = mapAmount();
+        m = highlight ? 0 : mapAmount();
     rail.classList.toggle("map", m > 0);
     if (phase !== p) {
         previousPhase = phase;
@@ -428,10 +455,10 @@ function draw(now) {
     $("#in").disabled = target >= 1.25;
     const gap = (vertical ? 19 : Math.min(36, h * 0.042)) * z;
     const center = (vertical ? w : h) / 2;
-    const length = vertical ? h : w;
+    const length = vertical ? h : available;
     const xy = (a, b) => (vertical ? [b, a] : [a, b]);
     if (m < 1) {
-        c.globalAlpha = 1 - m;
+        c.globalAlpha = highlight ? 0.7 : 1 - m;
         for (const sign of [-1, 1]) {
             const b = center + sign * gap;
             c.shadowColor = "#bfcaff";
@@ -475,6 +502,7 @@ function draw(now) {
             const side = i % 2 ? 1 : -1,
                 a = length / 2 + (i - pos) * step * z;
             if (!m && (a < -step * 1.3 || a > length + step * 1.3)) return;
+            const chosen = highlight && i === selectedIndex;
             const far = Math.floor(i / 2) % 2 === 0;
             const distance = vertical
                 ? w * 0.286
@@ -485,8 +513,13 @@ function draw(now) {
             let width = (vertical ? w * 0.326 : step * 1.7) * z,
                 height =
                     (vertical ? step * 0.69 : h * (h < 530 ? 0.16 : 0.131)) * z;
+            if (chosen) {
+                const scale = 1 + strength * 0.36;
+                width *= scale;
+                height *= scale;
+            }
             if (m < 1) {
-                c.globalAlpha = 1 - m;
+                c.globalAlpha = highlight && !chosen ? 0.38 : 1 - m;
                 const stub = vertical ? width / 2 : height / 2;
                 const begin = edge + side * (vertical ? 5 : 43) * z,
                     end =
@@ -525,7 +558,11 @@ function draw(now) {
             const asset = sprite(r, small);
             const entry = asset.atlas ? 1 : reveal(r, now, revealOrder++);
             const along = reduced.matches ? 0 : 20 * (1 - entry) * direction;
-            c.globalAlpha = entry;
+            c.globalAlpha = entry * (highlight && !chosen ? 0.21 : 1);
+            if (chosen) {
+                c.shadowColor = "#c7afff70";
+                c.shadowBlur = 22 * strength;
+            }
             mark(
                 r,
                 i,
@@ -536,6 +573,7 @@ function draw(now) {
                 small,
                 asset
             );
+            c.shadowBlur = 0;
         });
     }
 }
@@ -550,7 +588,7 @@ function frame(now) {
     }
     last = now;
     if (
-        (phase === -1 || !dialog.open) &&
+        (phase === -1 || !dialog.open || selected) &&
         !document.body.classList.contains("reading")
     ) {
         if (Math.abs(velocity) > 0.00004 && !pointers.size) {
@@ -564,7 +602,7 @@ function frame(now) {
         }
         if (moving || dirty || now < 1800)
             sky(now, w, h, pos, moving, mode, dirty, mapAmount());
-        if (dirty) draw(now);
+        if (dirty) draw(now, pos, z);
     }
     requestAnimationFrame(frame);
 }

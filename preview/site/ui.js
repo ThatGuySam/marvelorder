@@ -78,6 +78,7 @@ export function installUI(api) {
         if (busy) return;
         dispose?.();
         dispose = null;
+        api.highlight(null);
         dialog.close();
         if (active) {
             history.replaceState(
@@ -142,6 +143,7 @@ export function installUI(api) {
                 ? phasePath(api.getRows()[api.getIndex()]?.phase ?? r.phase)
                 : path();
         active = r;
+        api.highlight(r);
         panel("details", name(r));
         if (
             document.activeElement === grip ||

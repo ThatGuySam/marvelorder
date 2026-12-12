@@ -48,3 +48,8 @@ PNGs. Their 8 score is above automatic candidate scores. Vumbnail's actual
 renderer is a container with native binaries. Use its buffered cache pattern
 with the preview KV. Prepare MP4s separately and use a Worker storyboard on
 cold misses. Next verify the rail selection and live cache.
+
+The detached sheet now uses the original rail. Local Chromium passed selection,
+adjacent navigation, closing, reduced motion, MP4 playback and storyboard
+fallback. All 15 tests passed. Deploy the existing preview only, then exercise
+the 22 prepared clips and a cold storyboard on the deployed Worker.

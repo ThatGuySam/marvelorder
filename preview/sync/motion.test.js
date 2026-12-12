@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { motion, storyboard } from "../motion.js";
+import { videoId } from "../video-id.js";
+const id = "dzxFdtWmjto";
+const src = "https://youtu.be/" + id;
+const request = new URL("https://local/motion?url=" + encodeURIComponent(src));
+const html = JSON.stringify({
+    playerStoryboardSpecRenderer: {
+        spec:
+            "https://i.ytimg.com/sb/" +
+            id +
+            "/storyboard3_L$L/$N.jpg?x=1|160#90#111#5#5#1000#M$M#sig",
+    },
+});
+test("only canonical YouTube IDs and matching storyboard sheets", () => {
+    assert.equal(videoId(src), id);
+    assert.equal(videoId("https://www.youtube.com/watch?v=" + id), id);
+    assert.equal(videoId("https://example.org/watch?v=" + id), undefined);
+    assert.equal(
+        storyboard(html.replace("i.ytimg.com", "example.org"), id),
+        undefined
+    );
+    assert.equal(storyboard(html, "aaaaaaaaaaa"), undefined);
+    assert.deepEqual(storyboard(html, id).frames, [5, 5, 2, 6]);
+});
+test("one upstream resolution for concurrent calls and no further upstream requests for cache hits", async (t) => {
+    const kv = new Map();
+    const env = {
+        ASSETS: {
+            fetch: async (r) =>
+                r.url.endsWith("/data.json")
+                    ? Response.json([{ trailer: { id } }])
+                    : new Response(null, { status: 404 }),
+        },
+        CATALOG: {
+            getWithMetadata: async (k) => kv.get(k) || {},
+            get: async (k) => kv.get(k),
+            put: async (k, value, { metadata, expirationTtl }) => {
+                assert.equal(expirationTtl, undefined);
+                kv.set(k, { value, metadata });
+            },
+        },
+    };
+    const bytes = new Uint8Array(3000);
+    bytes.set([255, 216]);
+    const f = t.mock.method(globalThis, "fetch", async (u) =>
+        String(u).includes("youtube.com")
+            ? new Response(html)
+            : new Response(bytes, { headers: { "Content-Type": "image/jpeg" } })
+    );
+    for (const res of await Promise.all([
+        motion(request, env),
+        motion(request, env),
+    ]))
+        assert.equal(res.headers.get("X-Frames"), "5,5,2,6");
+    assert.equal((await motion(request, env)).status, 200);
+    assert.equal(
+        (await motion(new URL(request.href.replace(id, "aaaaaaaaaaa")), env))
+            .status,
+        404
+    );
+    assert.equal(f.mock.callCount(), 2);
+});

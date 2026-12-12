@@ -16,3 +16,26 @@ The release eras begin in April 2008, April 2013, April 2016, January 2021, Janu
 Only deploy preview/wrangler.jsonc to the preview Worker. Preview responses request no indexing. Production would need the same routes and assets on the canonical domain before search engines can use them.
 
 [Creator research](creator-notes.md) · [Verification log](PROGRESS.md)
+
+### Motion previews
+
+GET /motion?url=https%3A%2F%2Fyoutu.be%2FdzxFdtWmjto accepts YouTube URLs
+matching catalog trailers. The preview Worker stores successful media in
+its own CATALOG KV with no expiration. It buffers the whole asset before
+writing and backs off failed upstream lookups for one day. Concurrent requests
+share a lookup within a Worker isolate. KV propagation across regions can
+allow additional cold lookups. Invalidate a saved result by removing its
+motion-v1:VIDEO_ID key and replacing any corresponding prepared asset.
+
+To seed a full-motion preview after building the catalog, run through mq2
+from the repository root, then rebuild Astro and deploy the preview.
+
+    node preview/clip.mjs https://youtu.be/dzxFdtWmjto
+
+The seed step uses native yt-dlp, FFmpeg and ffprobe. It reads the midpoint
+from catalog metadata and skips prepared clips. Generated clips in
+preview/site/clips are ignored by Git. Warm each prepared clip through the
+motion endpoint after deploy to persist it beyond the current asset bundle.
+On a miss without a prepared MP4 the Worker extracts a YouTube storyboard
+sheet. The client animates six frames with crossfades. A missing sheet,
+reduced motion or data saver leaves the still visible.

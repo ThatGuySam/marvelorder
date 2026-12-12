@@ -1,20 +1,3 @@
-// The still stays visible until YouTube confirms that the muted clip is playing.
-let ready;
-function youtube() {
-    if (window.YT?.Player) return Promise.resolve(window.YT);
-    if (!ready)
-        ready = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-            script.onerror = () => {
-                ready = null;
-                reject(Error("Player unavailable"));
-            };
-            script.src = "https://www.youtube.com/iframe_api";
-            document.head.append(script);
-        });
-    return ready;
-}
 function picture(src, cls) {
     const img = new Image();
     img.className = cls;
@@ -25,81 +8,95 @@ function picture(src, cls) {
     return img;
 }
 export function cinema(row, article, motion) {
-    const stage = document.createElement("div");
-    stage.className = "spotlight";
-    stage.setAttribute("aria-hidden", "true");
-    const mark = row.logo
-        ? picture(row.logo, "focus-mark")
-        : document.createElement("strong");
-    if (!row.logo) mark.textContent = row.title;
     const hero = document.createElement("div");
     hero.className = "still";
     if (/^\/[a-zA-Z0-9]+\.jpg$/.test(row.backdrop)) {
         const src = "https://image.tmdb.org/t/p/w1280" + row.backdrop;
-        stage.append(picture(src, "scene"));
+
         hero.append(picture(src, "scene"));
     }
-    stage.append(mark);
-    document.body.append(stage);
+
     if (row.logo) hero.append(picture(row.logo, "small-mark"));
     else if (!row.backdrop) hero.classList.add("empty");
     article.prepend(hero);
-    let player,
-        expired = false;
-    function stop() {
-        expired = true;
-        clearTimeout(timer);
-        hero.classList.remove("playing");
-        player?.destroy?.();
-        player = null;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let blobURL, video, raf;
+    const id = row.trailer?.id;
+    async function preview() {
+        const response = await fetch(
+            "/motion?url=" + encodeURIComponent("https://youtu.be/" + id),
+            { signal }
+        );
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (signal.aborted) return;
+        blobURL = URL.createObjectURL(blob);
+        if (blob.type === "video/mp4") {
+            video = document.createElement("video");
+            video.muted = true;
+            video.loop = true;
+            video.playsInline = true;
+            video.disablePictureInPicture = true;
+            video.setAttribute("aria-hidden", "true");
+            video.onplaying = () => hero.classList.add("playing");
+            video.onerror = () => hero.classList.remove("playing");
+            video.src = blobURL;
+            hero.append(video);
+            await video.play();
+            return;
+        }
+        const frames = response.headers.get("X-Frames");
+        if (!frames) return;
+        const [cols, rows, start, count] = frames.split(",").map(Number);
+        const sprite = new Image();
+        sprite.src = blobURL;
+        await sprite.decode();
+        if (signal.aborted) return;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const width = (canvas.width = 640),
+            height = (canvas.height = 360);
+        const sw = sprite.width / cols,
+            sh = sprite.height / rows;
+        const begin = performance.now();
+        function paint(time) {
+            const t = (time - begin) / 1150;
+            const i = Math.floor(t) % count;
+            function draw(n, opacity) {
+                const k = start + n;
+                ctx.globalAlpha = opacity;
+                ctx.drawImage(
+                    sprite,
+                    (k % cols) * sw,
+                    Math.floor(k / cols) * sh,
+                    sw,
+                    sh,
+                    0,
+                    0,
+                    width,
+                    height
+                );
+            }
+            draw(i, 1);
+            draw((i + 1) % count, Math.max(0, ((t % 1) - 0.68) / 0.32));
+            raf = requestAnimationFrame(paint);
+        }
+        paint(begin);
+        hero.append(canvas);
+        hero.classList.add("playing");
     }
-    const timer = setTimeout(stop, 10000);
-    const t = row.trailer;
-    if (
-        motion &&
-        !navigator.connection?.saveData &&
-        t &&
-        /^[\w-]{11}$/.test(t.id)
-    ) {
-        youtube()
-            .then((YT) => {
-                if (expired) return;
-                const slot = document.createElement("div");
-                hero.append(slot);
-                player = new YT.Player(slot, {
-                    host: "https://www.youtube-nocookie.com",
-                    videoId: t.id,
-                    playerVars: {
-                        playsinline: 1,
-                        rel: 0,
-                        start: t.start,
-                        origin: location.origin,
-                    },
-                    events: {
-                        onReady(e) {
-                            if (!expired) {
-                                e.target.mute();
-                                e.target.playVideo();
-                            }
-                        },
-                        onStateChange(e) {
-                            if (expired) return;
-                            if (e.data === 1) {
-                                clearTimeout(timer);
-                                hero.classList.add("playing");
-                            }
-                            if (e.data === 0) stop();
-                        },
-                        onError: stop,
-                        onAutoplayBlocked: stop,
-                    },
-                });
-            })
-            .catch(stop);
-    }
+    if (motion && !navigator.connection?.saveData && id)
+        preview().catch(() => hero.classList.remove("playing"));
     return () => {
-        stop();
-        stage.remove();
+        controller.abort();
+        cancelAnimationFrame(raf);
+        if (video) {
+            video.pause();
+            video.removeAttribute("src");
+            video.load();
+        }
+        if (blobURL) URL.revokeObjectURL(blobURL);
         hero.remove();
     };
 }

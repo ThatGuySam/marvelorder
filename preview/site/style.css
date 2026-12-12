@@ -669,8 +669,7 @@ dialog.details {
 dialog.details:focus {
     outline: none;
 }
-.pager,
-.spotlight {
+.pager {
     display: none;
 }
 dialog.details {
@@ -728,17 +727,16 @@ dialog.details {
 .still.empty:not(.playing) {
     display: none;
 }
-.still img,
-.spotlight img {
+.still img {
     margin: 0;
     opacity: 0;
     transition: opacity 0.38s;
 }
-.still img.loaded,
-.spotlight img.loaded {
+.still img.loaded {
     opacity: 1;
 }
-.still iframe,
+.still video,
+.still canvas,
 .scene {
     position: absolute;
     inset: 0;
@@ -759,76 +757,22 @@ dialog.details {
     object-fit: contain;
     filter: drop-shadow(0 3px 12px #000);
 }
-.still iframe {
+.still :is(canvas, video) {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.24s;
+    transition: opacity 0.3s;
 }
-.still.playing iframe {
+.still.playing :is(canvas, video) {
     opacity: 1;
-    pointer-events: auto;
+}
+.still.playing img {
+    opacity: 0;
 }
 @media (min-width: 741px) {
     .details::backdrop {
         background: transparent;
     }
-    .spotlight {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        padding-right: calc(min(448px, 46vw) + 2vw);
-        pointer-events: none;
-        animation: light-in 0.36s ease-out;
-    }
-    .spotlight .scene {
-        mask-image: linear-gradient(90deg, black 35%, transparent 99%);
-        filter: brightness(0.57) saturate(0.87);
-    }
-    .spotlight:after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-            180deg,
-            #05031095,
-            transparent 32%,
-            transparent 65%,
-            #04030ad9
-        );
-    }
-    .focus-mark,
-    .spotlight strong {
-        position: relative;
-        z-index: 1;
-        width: min(70%, 530px);
-        height: 36vh;
-        object-fit: contain;
-        filter: drop-shadow(0 4px 17px #000);
-        animation: lift 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .spotlight strong {
-        font: clamp(32px, 4vw, 66px) Bebas;
-        text-align: center;
-        height: auto;
-    }
-    #rail,
-    body > header,
-    body > footer {
-        transition: opacity 0.28s;
-    }
-    body:has(.details[open]) :is(#rail, header, footer, #prev, #next) {
-        opacity: 0;
-    }
-}
-@keyframes light-in {
-    from {
-        opacity: 0;
-    }
-}
-@keyframes lift {
-    from {
-        transform: scale(0.86);
+    body:has(.details[open]) :is(header, footer, #prev, #next) {
         opacity: 0;
     }
 }
@@ -863,14 +807,9 @@ dialog.details {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .spotlight,
-    .focus-mark,
-    .spotlight strong {
-        animation: none;
-    }
-    .spotlight img,
     .still img,
-    #rail {
+    .still video,
+    .still canvas {
         transition: none;
     }
 }
