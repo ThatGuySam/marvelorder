@@ -228,7 +228,7 @@ function merge(baselineRows, state) {
 
 async function download(url) {
     const response = await fetch(url, {
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(15000),
         headers: {
             "User-Agent": "MarvelOrderCatalog/1.0 (public release calendar)",

@@ -289,3 +289,17 @@ if (process.env.SYNC_LIVE_FIXTURES)
             }
         });
     });
+
+test("Workers fetch never follows an upstream redirect", () =>
+    withRuntime(async ({ setFetch }) => {
+        const h = harness();
+        let mode;
+        setFetch(async (url, options) => {
+            mode = options.redirect;
+            return Response.redirect("https://example.org/", 302);
+        });
+        const report = await refresh(h.env);
+        assert.equal(mode, "manual");
+        assert.equal(report.audit.reason, "HTTP 302");
+        assert.equal(report.audit.outcome, "retained");
+    }));

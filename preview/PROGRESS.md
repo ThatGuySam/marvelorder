@@ -11,3 +11,5 @@ Sol through Codex handled sync, rail motion and creator research/exports in thre
 Local Firefox overview at 1486 × 952 with the packed sheet delivered 49 then 56 callbacks over 1.2 s (one then zero gaps over 50 ms). Chromium exercised phase reload, search, detail reload, portrait, zoom, reset and both downloads. WebKit could not start due to missing libicudata.so.74. A real iPhone check remains open.
 
 Pending independent acceptance, deploy the reviewed preview only with the scheduled trigger, AI and dedicated KV bindings. Then check HTML, live catalog, phase reloads, a title and both exports.
+
+The local workerd scheduled invocation caught an unsupported redirect option. Switched to manual handling with rejection of non-success responses. q8831 passed HTML, sitemap, JSON, matching asset bytes and real-source scheduled refresh in local workerd, publishing the first observation to local test storage. q8832 passed all ten tests including the new redirect check. Repeat independent review before deploying.
