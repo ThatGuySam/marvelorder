@@ -49,7 +49,7 @@ export function storyboard(html, id) {
         };
     }
 }
-async function load(env, id) {
+async function load(env, id, encode) {
     const key = "motion-v1:" + id;
     const cached = await env.CATALOG.getWithMetadata(key, "arrayBuffer");
     if (cached.value && cached.metadata?.type === "video/mp4") return cached;
@@ -71,7 +71,24 @@ async function load(env, id) {
             return { value, metadata };
         }
     }
-    if (cached.value) return cached;
+    if (cached.value) {
+        if (cached.metadata?.frames && encode) {
+            try {
+                return await save(cached.value, cached.metadata.frames);
+            } catch {
+                return cached;
+            }
+        }
+        return cached;
+    }
+    async function save(bytes, frames) {
+        const value = encode ? encode(bytes, frames) : bytes;
+        const metadata = encode
+            ? { type: "image/webp" }
+            : { type: "image/jpeg", frames };
+        await env.CATALOG.put(key, value, { metadata });
+        return { value, metadata };
+    }
     if (await env.CATALOG.get("skip:" + id)) return;
     try {
         const page = await fetch("https://www.youtube.com/watch?v=" + id, {
@@ -97,14 +114,12 @@ async function load(env, id) {
             new DataView(value).getUint16(0) !== 65496
         )
             throw Error();
-        const metadata = { type: "image/jpeg", frames: spec.frames };
-        await env.CATALOG.put(key, value, { metadata });
-        return { value, metadata };
+        return await save(value, spec.frames);
     } catch {
         await env.CATALOG.put("skip:" + id, "1", { expirationTtl: 86400 });
     }
 }
-export async function motion(url, env) {
+export async function motion(url, env, encode) {
     const id = videoId(url.searchParams.get("url"));
     const missing = () =>
         new Response(null, {
@@ -119,7 +134,7 @@ export async function motion(url, env) {
     if (!pending.has(id))
         pending.set(
             id,
-            load(env, id).finally(() => pending.delete(id))
+            load(env, id, encode).finally(() => pending.delete(id))
         );
     const result = await pending.get(id);
     if (!result) return missing();
@@ -129,6 +144,8 @@ export async function motion(url, env) {
         "Cache-Control": "public,max-age=31536000,immutable",
         "X-Content-Type-Options": "nosniff",
     };
+    if (metadata.type === "image/webp")
+        headers["Cache-Control"] = "public,max-age=86400";
     if (metadata.frames) {
         headers["X-Frames"] = metadata.frames.join(",");
         headers["Cache-Control"] = "public,max-age=86400";

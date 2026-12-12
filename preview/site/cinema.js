@@ -46,6 +46,14 @@ export function cinema(row, article, motion) {
             await video.play();
             return;
         }
+        if (blob.type === "image/webp") {
+            const animation = picture(blobURL, "motion-image");
+            await animation.decode();
+            if (signal.aborted) return;
+            hero.append(animation);
+            hero.classList.add("playing");
+            return;
+        }
         const frames = response.headers.get("X-Frames");
         if (!frames) return;
         const [cols, rows, start, count] = frames.split(",").map(Number);

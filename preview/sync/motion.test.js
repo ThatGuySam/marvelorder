@@ -62,3 +62,20 @@ test("one upstream resolution for concurrent calls and no further upstream reque
     );
     assert.equal(f.mock.callCount(), 2);
 });
+
+test("WASM crops and assembles a looping six-frame thumbnail", async () => {
+    const { animate } = await import("../webp.js");
+    const photon = await import("@cf-wasm/photon");
+    const { default: sharp } = await import("sharp");
+    const data = await sharp({
+        create: { width: 480, height: 180, channels: 3, background: "#abc" },
+    })
+        .jpeg()
+        .toBuffer();
+    const animated = animate(photon, data, [3, 2, 0, 6]);
+    const info = await sharp(animated, { animated: true }).metadata();
+    assert.deepEqual(
+        [info.width, info.pageHeight, info.pages, info.loop],
+        [160, 90, 6, 0]
+    );
+});

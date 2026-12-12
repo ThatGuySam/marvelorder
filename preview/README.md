@@ -37,5 +37,19 @@ from catalog metadata and skips prepared clips. Generated clips in
 preview/site/clips are ignored by Git. Warm each prepared clip through the
 motion endpoint after deploy to persist it beyond the current asset bundle.
 On a miss without a prepared MP4 the Worker extracts a YouTube storyboard
-sheet. The client animates six frames with crossfades. A missing sheet,
+sheet. Photon WASM encodes six frames into an animated WebP. A missing sheet,
 reduced motion or data saver leaves the still visible.
+
+Some YouTube requests from Worker addresses return no storyboard. For a
+backfill, save a remote Wrangler KV key list with prefix motion-v1: as
+.artifacts/warmed.json. Run these sequentially through mq2.
+
+    node preview/prepare-frames.mjs .artifacts/warmed.json
+    node preview/encode-frames.mjs .artifacts/warmed.json
+
+Refresh the key list before encoding. Use Wrangler kv bulk put with the
+preview configuration and CATALOG binding for each newly reported upload
+file. Do not glob old uploads. The encoder verifies the six frames before
+upload. A cached source sheet is also supported for on-demand WASM conversion.
+See Vumbnail docs/research/anim-worker/learnings.md for the yt-dlp isolate
+limitations and the distinction between URL resolution and WASM encoding.

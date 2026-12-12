@@ -736,6 +736,7 @@ dialog.details {
     opacity: 1;
 }
 .still video,
+.still .motion-image,
 .still canvas,
 .scene {
     position: absolute;
@@ -765,7 +766,7 @@ dialog.details {
 .still.playing :is(canvas, video) {
     opacity: 1;
 }
-.still.playing img {
+.still.playing img:not(.motion-image) {
     opacity: 0;
 }
 @media (min-width: 741px) {

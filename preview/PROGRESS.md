@@ -53,3 +53,15 @@ The detached sheet now uses the original rail. Local Chromium passed selection,
 adjacent navigation, closing, reduced motion, MP4 playback and storyboard
 fallback. All 15 tests passed. Deploy the existing preview only, then exercise
 the 22 prepared clips and a cold storyboard on the deployed Worker.
+
+Preview ea131fee-068c-4f19-801a-95dfa3acd279 served all 22 MP4s. Verified
+the exact bytes over HTTP and all 22 remote KV entries without expiry. The
+hosted cold Iron Man lookup returned 404 even though local workerd succeeded.
+Prepare missing sheets separately and exercise the Photon WASM encoder on
+one cached Iron Man sheet before populating the remaining animated WebPs.
+Only populate motion-v1 keys absent from this preview. Leave production alone.
+
+The single Iron Man sheet was uploaded. Local workerd generated a six-frame
+animated WebP and Chromium rendered it. All 16 tests, 226 pages and 211
+logo references passed. Deploy the Photon-enabled preview and verify the
+same conversion on Cloudflare. Backfill missing motion entries afterward.

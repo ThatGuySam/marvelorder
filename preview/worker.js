@@ -1,4 +1,6 @@
-import {motion} from "./motion.js";
+import * as photon from "@cf-wasm/photon/workerd";
+import { animate } from "./webp.js";
+import { motion } from "./motion.js";
 import { applyArt, refreshArt, serveArt } from "./sync/art.js";
 import { publishable, distinctArt } from "./policy.js";
 import { catalog, refresh } from "./sync/index.js";
@@ -44,7 +46,10 @@ export default {
         const path = url.pathname;
         if (!["GET", "HEAD"].includes(request.method))
             return new Response(null, { status: 405 });
-        if (path === "/motion") return motion(url,env);
+        if (path === "/motion")
+            return motion(url, env, (src, frames) =>
+                animate(photon, src, frames)
+            );
         if (path.startsWith("/auto/")) return serveArt(env, path);
         if (path === "/title/untitled-x-men-film-1293690/")
             return Response.redirect(url.origin + "/title/x-men-1293690/", 301);
