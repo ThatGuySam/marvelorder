@@ -77,3 +77,9 @@ All four bulk writes succeeded, giving 124 WebPs including Iron Man.
 The final build has 24 clips including Deadpool and X-Men Apocalypse.
 Four unavailable links were removed. All 16 tests passed, with 148 trailers
 across 216 titles. Deploy to preview only, warm the clips and verify KV.
+
+Preview version 3c3b71e1-8974-4d29-86a2-f864633115d0 passed hosted Chromium
+playback, navigation, dismissal and mobile reduced-motion checks. All 24 MP4s
+matched local bytes. Remote KV contained all 148 catalog trailer IDs, 124
+animated WebPs and 24 MP4s with no expiry. No production change. New URLs
+can still require offline preparation if YouTube declines Worker requests.
