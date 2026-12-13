@@ -23,3 +23,9 @@ Three Fable reviews (q10013–15) analyzed public search excerpts selected for r
 ## How to review a contribution
 
 Open the linked page and original source. Compare the exact market, format and date, then check for newer studio notices. Keep a premiere separate from theatrical and streaming dates. For an order suggestion, ask which viewer benefits and what they can skip. Reject spoilers in summaries. Leave disputed data unchanged, explain the uncertainty in the issue and request a primary source. Update the source record or guide, run the mount and browser checks and link the reviewed change when closing the issue. Never import issue text into production automatically.
+
+## What other communities already do
+
+The [MCU Wiki Treehouse](https://marvelcinematicuniverse.fandom.com/wiki/Marvel_Cinematic_Universe_Wiki_talk%3ATreehouse) shows editors debating how far to carry a single mention across related pages. It also describes eligibility for governance votes. This is distinct from permission to report a mistake. MarvelOrder can keep a first contribution small by accepting one sourced correction without asking the reader to learn the catalog’s data model.
+
+A [December 9 fan timeline announcement](https://www.reddit.com/r/marvelstudios/comments/1ygtgrz/i_made_an_interactive_mcu_timeline_and_3d_globe/) already describes per-project mistake reports, a globe and credited sources including A bit of Everything. A report button alone is no competitive advantage. For a later iteration, make each disputed date explainable in one tap. Show market, release type, citation and what changed. Start with reports where two apparently contradictory dates both prove correct in different markets.

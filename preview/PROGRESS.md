@@ -273,3 +273,5 @@ Deployed 69c4efc6-2da5-41ac-bf6e-a7bffc166212. Public ui.js matched the tested b
 
 ## December 13 · Rewatch guides and source-backed corrections
 q10019 passed all 231 mounted pages and the mobile, desktop, guide, issue URL and scroll checks. Deploy the two guides, menu and public GitHub suggestion links to /timeline only from 69c4efc6-2da5-41ac-bf6e-a7bffc166212. Confirm both live canonicals and sitemap entries. See docs/research/rewatches-and-contributions-2026-12-13.md.
+
+Deployed d806dedf-3ccb-4b6b-aac2-6582dd3a91ff. Confirmed both public pages, canonicals, sitemap entries, issue links and matching assets. q10025 passed the five-guide mobile checks and all three scroll modes on the public domain.
