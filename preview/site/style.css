@@ -861,11 +861,15 @@ a.still:focus-visible {
         bottom: auto;
     }
 }
+/* Anchor to the full scroll spacer. A viewport-height clipping box can
+   leave every release outside WebKit's paint area on deep links. */
+html.native-scroll body {
+    position: relative;
+}
 #releases {
-    height: 100%;
-    overflow-x: clip;
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0;
+    overflow: clip;
     pointer-events: none;
     text-align: center;
     text-transform: uppercase;

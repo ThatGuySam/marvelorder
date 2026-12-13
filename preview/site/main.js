@@ -439,7 +439,7 @@ releases.id = "releases";
 releases.hidden = true;
 releases.setAttribute("aria-hidden", "true");
 if (nativeScroll) rail.before(releases);
-let builtFor, geometry, lastDetail = -1;
+let builtFor, geometry, lastDetail = -1, layerFailed = false;
 function buildReleases() {
     if (builtFor === rows && geometry === [w,h,z].join()) return;
     builtFor = rows;
@@ -531,11 +531,22 @@ function draw(now, pos, z) {
     if (progress < 1) dirty = true;
     hits = [];
     let revealOrder = 0;
-    const documentRail = nativeScroll && vertical && z === target && !live &&
+    let documentRail = nativeScroll && !layerFailed && vertical && z === target && !live &&
         z > 0.46 && overview.naturalWidth > 0;
     if (documentRail) {
         buildReleases();
-        if (!scrolling) sharpen(Math.round(pos));
+        // Validate once at handoff, never during momentum. Older CSS can
+        // leave the rows unpositioned or clip them at the first screen.
+        if (releases.hidden) {
+            releases.hidden = false;
+            const end = h / 2 + (rows.length - 1) * scrollStep;
+            if (releases.offsetHeight < end ||
+                Math.abs(releases.lastElementChild.offsetTop - end) > 1) {
+                layerFailed = true;
+                documentRail = false;
+            }
+        }
+        if (documentRail && !scrolling) sharpen(Math.round(pos));
     }
     if (releases.hidden === documentRail) releases.hidden = !documentRail;
     const density = dpr;

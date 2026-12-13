@@ -251,3 +251,10 @@ Initial paired run with DPR 3 and 4× throttle on software Chromium, 390×844 th
 Final q9775 passed mounted checks, touch, toolbar, rotation, history and JS-off fallback. Standalone 57 rAF/s. Final paired averages 50.9 → 58.1 and 51.2 → 55.3, rail image draws 1348 and 1350 → 0. p95 unchanged at 16.8 ms for 390 and worse from 16.8 to 33.3 ms for 430. Deploying the existing /timeline Worker from version 20d7f4ae-6d83-4ea6-870c-c7e47fbe3519 with native scrolling still opt-in.
 
 Deployed 4142f46c-96dd-4b94-9d83-3d8203bb713d. Public main.js and style.css match the tested files byte for byte. Both Phase Six URLs, three guides, sitemap and catalog passed live checks. Physical Safari fast reversals and pinch remain unmeasured.
+
+## December 13 · Missing releases on iPhone
+The screenshot showed the fixed Upcoming rail without any scrolling content. At 393×852 the release layer ended at y = −29,536 while the last logo ended at 448. Chromium painted the overflow anyway. The layer now fills the body spacer and ends at 852. Run node preview/verify-logos.cjs http://127.0.0.1:8271/timeline with Playwright on NODE_PATH to check both layer bounds and visible logo pixels on cold entry and reload. The bounds assertion failed before the change and both checks passed after it.
+
+Added a handoff check for an undersized or unpositioned layer. The canvas keeps drawing if the layout is invalid. A deliberately clipped stylesheet passed the fallback screenshot test. Desktop WebKitGTK under a headless display with timer-driven frames showed artwork with both layouts, so the exact physical iPhone symptom remains unconfirmed.
+
+q9815 passed the 229 mount checks, logo tests, gestures, toolbar, rotation and route history. Deploying only the existing /timeline Worker from 4142f46c-96dd-4b94-9d83-3d8203bb713d.
