@@ -260,3 +260,6 @@ Added a handoff check for an undersized or unpositioned layer. The canvas keeps 
 q9815 passed the 229 mount checks, logo tests, gestures, toolbar, rotation and route history. Deploying only the existing /timeline Worker from 4142f46c-96dd-4b94-9d83-3d8203bb713d.
 
 Deployed afad1513-a263-408d-a222-f7b44f1291f0. Live script and stylesheet matched. q9823 passed on the public Upcoming URL for cold load, reload and forced clipping.
+
+## December 13 · Thumb controls and shared Seen list
+Mobile title sheets keep Previous, Next and Close below the scrolling article. Desktop keeps the top controls. Title details and the catalog menu open the Seen list. The timeline reads and writes the original site's localForage seen-<listing ID> booleans in place. Seasons share one entry. Run preview/verify-seen.cjs with the mounted base URL and Playwright on NODE_PATH. q9871 passed 229 mount checks, navigation, shared history, reload, series, logo and toolbar checks. Next deploy only the existing /timeline Worker from afad1513-a263-408d-a222-f7b44f1291f0 and repeat the checks on the public URL.

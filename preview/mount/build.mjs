@@ -12,7 +12,7 @@ const read = path => readFileSync(src + "/" + path, "utf8");
 const write = (path, data) => writeFileSync(dest + "/" + path, data);
 const rows = JSON.parse(read("data.json"));
 mkdirSync(dest);
-for (const file of ["_astro", "logos", "bebas.ttf", "OFL.txt", "style.css",
+for (const file of ["_astro", "logos", "bebas.ttf", "OFL.txt", "style.css", "localforage.js",
     "guide.css", "studio.css", "dust0.webp", "dust1.webp", "overview.webp", "studio.js"])
     cpSync(src + "/" + file, dest + "/" + file, {recursive:true});
 

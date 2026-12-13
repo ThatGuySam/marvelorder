@@ -55,7 +55,64 @@ const fold = (s) =>
         .normalize("NFD")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
+// Match src/components/seen-button.vue. Seasons share the listing's TMDB ID.
+const seenKey = (r) => "seen-" + r.tmdb.split("/")[1];
+async function seenStore() {
+    await import("./localforage.js");
+    return window.localforage;
+}
+function seenActions(r, openList) {
+    const bar = node("div", "", article, "seen-actions");
+    const toggle = action("Loading…", () => update(true), bar);
+    action("Seen list", openList, bar);
+    const series = r.type === "tv" || r.season;
+    async function update(change) {
+        toggle.disabled = true;
+        try {
+            const store = await seenStore();
+            const key = seenKey(r);
+            let seen = Boolean(await store.getItem(key));
+            if (change) seen = await store.setItem(key, !seen);
+            toggle.setAttribute("aria-pressed", String(seen));
+            toggle.textContent = seen
+                ? (series ? "✓ Series seen" : "✓ Seen")
+                : (series ? "Mark series as seen" : "Mark as seen");
+            toggle.disabled = false;
+        } catch {
+            toggle.textContent = "Storage unavailable";
+        }
+    }
+    update(false);
+}
+
 export function installUI(api) {
+    async function openSeenList() {
+        if (active) close();
+        panel("menu", "Seen list");
+        const summary = node("p", "Loading…", article, "meta");
+        const list = node("div", "");
+        try {
+            const store = await seenStore();
+            const seen = new Set();
+            await store.iterate((value, key) => {
+                if (key.startsWith("seen-") && value) seen.add(key);
+            });
+            if (!list.isConnected) return;
+            const listings = new Map();
+            for (const row of records) {
+                const key = seenKey(row);
+                if (!listings.has(key)) listings.set(key, row);
+            }
+            const watched = [...listings].filter(([key]) => seen.has(key));
+            summary.textContent = watched.length + " of " + listings.size +
+                " titles seen on this browser. Each series counts once.";
+            if (!watched.length) node("p", "Open a title and mark it as seen to add it here.", list);
+            for (const [, row] of watched)
+                action("✓  " + row.title + (row.date ? " · " + row.date.slice(0, 4) : ""), () => details(row), list);
+        } catch {
+            summary.textContent = "Can’t read your seen list in this browser.";
+        }
+    }
 
     let active = null,
         returnPath = "";
@@ -198,6 +255,7 @@ export function installUI(api) {
             if (days > 0)
                 node("p", "Releases in " + days + (days === 1 ? " day" : " days"), article, "meta");
         }
+        seenActions(r, openSeenList);
         if (r.description) node("p", r.description);
         if (r.phase === 8)
             node(
@@ -294,6 +352,7 @@ export function installUI(api) {
                 close();
                 api.setAll(v);
             });
+        action("Seen list", openSeenList);
         node("h3", "Viewing guides");
         for (const guide of guides) link(guide.label, guide.path);
         node("h3", "Jump to an era");

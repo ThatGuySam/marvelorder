@@ -724,6 +724,26 @@ dialog.details {
     padding: 0 24px 22px;
     overscroll-behavior: contain;
 }
+.seen-actions {
+    display: flex;
+    gap: 8px;
+}
+.seen-actions button {
+    width: auto;
+    justify-content: center;
+    background: #ffffff0d;
+    color: #d6caff;
+}
+.seen-actions button:first-child {
+    transition-property: transform;
+    flex: 1;
+    background: #d1c1ff;
+    color: #171129;
+}
+.seen-actions button[aria-pressed="true"] {
+    background: #302949;
+    color: #e2d8ff;
+}
 .details .meta {
     margin: 10px 0 18px;
 }
@@ -823,9 +843,13 @@ a.still:focus-visible {
         corner-shape: squircle;
     }
     .details .pager {
-        padding: 0 13px 9px;
+        order: 1;
+        padding: 10px 66px 10px 12px;
+        border-top: 1px solid #ffffff18;
     }
     .details .pager button {
+        flex: 1;
+        padding: 0 6px;
         font-size: 13px;
     }
     .details article {
@@ -840,7 +864,9 @@ a.still:focus-visible {
         min-height: 200px;
     }
     .details #close {
-        top: 13px;
+        top: auto;
+        bottom: 10px;
+        right: 12px;
     }
 }
 @media (prefers-reduced-motion: reduce) {
