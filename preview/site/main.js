@@ -117,8 +117,8 @@ function layout(event) {
     vertical = h > w;
     if (!toolbar) step = vertical ? clamp(h / 6, 82, 170) : clamp(w / 10, 100, 220);
     dpr = Math.min(devicePixelRatio, 2);
-    rail.width = w * dpr;
-    rail.height = h * dpr;
+    // The backing store is sized just before painting. A resize while
+    // the renderer is suspended behind a panel must not clear the rail.
     setRange();
     if (toolbar) {
         dirty = true;
@@ -200,7 +200,16 @@ const ui = installUI({
     getZoom: () => z,
 });
 addEventListener("resize", layout);
+// During a fast native fling, reuse the already decoded overview sheet.
+// The frame loop restores full artwork even when scrolling stops abruptly.
+let lastScroll = 0, fastUntil = 0, fast = false;
 addEventListener("scroll", () => {
+    if (nativeScroll && vertical) {
+        const now = performance.now();
+        const delta = Math.abs(scrollY - pos * scrollStep);
+        if (delta > Math.max(8, now - lastScroll) * 0.85) fastUntil = now + 110;
+        lastScroll = now;
+    }
     pos = clamp(scrollY / scrollStep, 0, rows.length - 1);
     dirty = true;
 });
@@ -312,16 +321,13 @@ function mark(r, i, x, y, width, height, small, asset) {
         const a = f * im.width,
             b = f * im.height;
         c.drawImage(im, x - a / 2, y - b / 2, a, b);
-        if (r.season && !small && z > 0.7)
-            text(
-                r.season.toUpperCase(),
-                x,
-                y + b / 2 + 12,
-                10,
-                "Arial",
-                1.5,
-                width
-            );
+    }
+    if (r.season && !small && z > 0.7 && (asset.tile || asset.atlas)) {
+        const ratio = asset.atlas
+            ? r.tile[3] / r.tile[2]
+            : asset.tile.height / asset.tile.width;
+        const bottom = y + hoverScale * Math.min(height, width * ratio) / 2;
+        text(r.season.toUpperCase(), x, bottom + 12, 10, "Arial", 1.5, width);
     } else if (asset.failed) {
         const words = r.title.toUpperCase().split(" "),
             n = Math.ceil(words.length / 2);
@@ -436,7 +442,14 @@ function draw(now, pos, z) {
     if (progress < 1) dirty = true;
     hits = [];
     let revealOrder = 0;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Rasterize one pixel per CSS pixel during a fling. Only reallocate
+    // at the speed boundary or on resize, never on every scroll event.
+    const density = fast ? 1 : dpr;
+    const pixelsWide = Math.floor(w * density);
+    const pixelsHigh = Math.floor(h * density);
+    if (rail.width !== pixelsWide) rail.width = pixelsWide;
+    if (rail.height !== pixelsHigh) rail.height = pixelsHigh;
+    c.setTransform(density, 0, 0, density, 0, 0);
     c.clearRect(0, 0, w, h);
     c.fillStyle = "white";
     const index = Math.round(pos),
@@ -452,21 +465,23 @@ function draw(now, pos, z) {
             b.setAttribute("aria-current", groups[j].p === p)
         );
     }
-    if (index !== focus) {
+    if (!fast && index !== focus) {
         focus = index;
         ui.sync(p, index);
         $("output").textContent = phaseName(p) + ", " + rows[index].title;
     }
     previousPos = pos;
-    $("#reset").textContent = Math.round(z * 100) + "%";
-    $("#overview span").textContent = target < 0.46 ? "Timeline" : "Overview";
-    $("#overview").ariaLabel =
-        target < 0.46 ? "Return to timeline" : "Show overview";
-    $("#prev").hidden = $("#next").hidden = vertical || m > 0;
-    $("#prev").disabled = pos < 0.01;
-    $("#next").disabled = pos > rows.length - 1.01;
-    $("#out").disabled = target <= fit;
-    $("#in").disabled = target >= 1.25;
+    if (!fast) {
+        $("#reset").textContent = Math.round(z * 100) + "%";
+        $("#overview span").textContent = target < 0.46 ? "Timeline" : "Overview";
+        $("#overview").ariaLabel =
+            target < 0.46 ? "Return to timeline" : "Show overview";
+        $("#prev").hidden = $("#next").hidden = vertical || m > 0;
+        $("#prev").disabled = pos < 0.01;
+        $("#next").disabled = pos > rows.length - 1.01;
+        $("#out").disabled = target <= fit;
+        $("#in").disabled = target >= 1.25;
+    }
     const gap = (vertical ? 19 : Math.min(36, h * 0.042)) * z;
     const center = (vertical ? w : h) / 2;
     const length = vertical ? h : available;
@@ -476,7 +491,7 @@ function draw(now, pos, z) {
         for (const sign of [-1, 1]) {
             const b = center + sign * gap;
             c.shadowColor = "#bfcaff";
-            c.shadowBlur = 7;
+            c.shadowBlur = fast ? 0 : 7;
             line(...xy(0, b), ...xy(length, b), 0.9, 1.6);
             c.shadowBlur = 0;
         }
@@ -569,7 +584,13 @@ function draw(now, pos, z) {
             )
                 return;
             const small = m > 0;
-            const asset = sprite(r, small);
+            const proxy = nativeScroll && vertical && !small &&
+                r.tile && overview.naturalWidth;
+            const full = fast && proxy ? null : sprite(r, small);
+            // Keep the logo visible through the handoff to its full-size image.
+            const asset = proxy && (fast || (reveals.has(r) && !full.ready))
+                ? {atlas: true} : full;
+            if (fast && proxy) reveals.set(r, now - 250);
             const entry = asset.atlas ? 1 : reveal(r, now, revealOrder++);
             const along = reduced.matches ? 0 : 20 * (1 - entry) * direction;
             c.globalAlpha = entry * (highlight && !chosen ? 0.21 : 1);
@@ -593,6 +614,13 @@ function draw(now, pos, z) {
 }
 let last = 0;
 function frame(now) {
+    const fling = painted && nativeScroll && vertical && now < fastUntil &&
+        z === target && z > 0.46 && !dialog.open;
+    if (fling !== fast) {
+        fast = fling;
+        document.documentElement.classList.toggle("flinging", fast);
+        dirty = true;
+    }
     const dt = Math.min(45, now - last);
     for (const [i, state] of hoverStates) {
         const t = reduced.matches ? 1 : clamp((now - state.start) / 180, 0, 1);
@@ -614,7 +642,7 @@ function frame(now) {
             if (Math.abs(z - target) < 0.002) z = target;
             dirty = true;
         }
-        if (moving || dirty || now < 1800)
+        if (!fast && (moving || dirty || now < 1800))
             sky(now, w, h, pos, moving, mode, dirty, mapAmount());
         if (dirty) {
             if (nativeScroll && z === target && scrollStep !== step * (z > 0.46 ? z : 1)) {

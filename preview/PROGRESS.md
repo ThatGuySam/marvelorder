@@ -227,3 +227,8 @@ Previous version d807553d-945c-426b-b633-9d02e4782937.
 Final visual review passed on phone and desktop. Deploying the accepted build now.
 
 Cloudflare deployed version 4d700604-043d-4f83-a5ea-bb4ef6141705 to the existing timeline routes. Live checks passed for both Phase Six modes, three guide canonicals and indexing headers, sitemap, matching catalog and scroll/startup assets. Real iPhone feel still needs comparison.
+
+## December 13 · Native portrait momentum
+Candidate 2ec0eb5a (SHA-256 manifest of preview/site/main.js, preview/site/style.css and preview/bench-scroll.cjs) on 37f04ea. Only fast portrait scroll with ?scroll=native uses the small atlas, pauses sky/blur and uses CSS resolution until 110 ms past the last fast sample. Normal scrolling and zoom use full detail. No live changes yet.
+
+Local software Chromium, DPR 3 and 4x CPU throttle, 3.6 s synthetic scroll out and back on Phase Six. At 390×844 the original gave 10.3 fps, atlas 14.9, pausing sky and blur with fewer DOM writes 42.9, then reduced backing resolution and no rail shadow 47.0 (paired baseline 10.2). Held-out 430×932 and longer travel gave 44.8 vs 8.7. These are rAF samples, not presented frames or physical Safari results. Run node preview/bench-scroll.cjs http://127.0.0.1:8271/timeline with Playwright on NODE_PATH on each build. Add --wide to repeat the second case. Device follow-up should check fast reversal, braking and toolbar resize.
