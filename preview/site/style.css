@@ -857,5 +857,4 @@ a.still:focus-visible {
 /* Avoid resampling the moving rail behind fixed controls on every fling frame. */
 html.flinging :is(#catalog, #overview, #zoom) {
     backdrop-filter: none;
-    background: #0c0d1bee;
 }
