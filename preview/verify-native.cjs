@@ -47,6 +47,10 @@ const assert = require("node:assert/strict");
             const travel = scrollY - start;
             const frame = () => new Promise((r) => requestAnimationFrame(r));
             const changed = [];
+            const original = Object.getOwnPropertyDescriptor(
+                window,
+                "innerHeight"
+            );
             for (const offset of [14, 30, 48, 61, 40, 22, 0]) {
                 Object.defineProperty(window, "innerHeight", {
                     configurable: true,
@@ -57,7 +61,7 @@ const assert = require("node:assert/strict");
                 if (JSON.stringify(before) !== JSON.stringify(sizes()))
                     changed.push(sizes());
             }
-            delete window.innerHeight;
+            Object.defineProperty(window, "innerHeight", original);
             return {
                 before,
                 delta,
@@ -82,6 +86,13 @@ const assert = require("node:assert/strict");
             .filter({ hasText: /Jun 24, 2025/i })
             .locator("span");
         const box = await logo.boundingBox();
+        const tile = await logo
+            .locator("canvas")
+            .boundingBox({ timeout: 4000 });
+        assert(
+            Math.abs(tile.width - box.width) < 1 &&
+                Math.abs(tile.height - box.height) < 1
+        );
         await page.touchscreen.tap(
             box.x + box.width / 2,
             box.y + box.height / 2
@@ -90,16 +101,28 @@ const assert = require("node:assert/strict");
         assert.match(page.url(), /ironheart/);
         await page.click("#close");
         await page.click("#out");
-        await page.waitForFunction(() => document.querySelector("#reset").textContent === "75%",null,{timeout:6000});
+        await page.waitForFunction(
+            () => document.querySelector("#reset").textContent === "75%",
+            null,
+            { timeout: 6000 }
+        );
         assert.equal(await page.textContent("#reset"), "75%");
         await page.click("#overview");
-        await page.waitForFunction(() => document.querySelector("#releases").hidden && document.querySelector("#overview").ariaLabel==="Return to timeline");
+        await page.waitForFunction(
+            () =>
+                document.querySelector("#releases").hidden &&
+                document.querySelector("#overview").ariaLabel ===
+                    "Return to timeline"
+        );
         assert(await page.isHidden("#releases span"));
         await page.click("#overview");
         await page.waitForSelector("#releases span");
         assert(await page.isVisible("#releases span"));
         await page.setViewportSize({ width: 865, height: 430 });
-        await page.waitForTimeout(300);
+        await page.waitForSelector("#releases", {
+            state: "hidden",
+            timeout: 6000,
+        });
         assert(await page.isHidden("#releases span"));
         assert.deepEqual(errors, []);
         console.log(

@@ -493,15 +493,23 @@ function sharpen(index) {
         });
         lastDetail = index;
     }
-    for (let i = Math.max(0,index-radius); i <= Math.min(rows.length-1,index+radius); i++) {
-        const row = rows[i];
-        if (!row.tile) continue;
-        const holder = releases.children[i].querySelector("span");
-        if (holder.firstChild) continue;
-        const {tile} = sprite(row,false);
-        if (tile) {
+    // Nearest first, one new decode and raster per frame. A burst here is a
+    // long task exactly when the next touch wants the thread.
+    for (let d = 0; d <= radius; d++) {
+        for (const i of d ? [index - d, index + d] : [index]) {
+            const row = rows[i];
+            if (!row?.tile) continue;
+            const holder = releases.children[i].querySelector("span");
+            if (holder.firstChild) continue;
+            const cached = artwork.get(row)?.sizes.has(640);
+            const { tile } = sprite(row, false);
+            if (!tile) continue;
             tile.dataset.row = i;
             holder.append(tile);
+            if (!cached) {
+                dirty = true;
+                return;
+            }
         }
     }
 }
@@ -523,7 +531,7 @@ function draw(now, pos, z) {
     if (progress < 1) dirty = true;
     hits = [];
     let revealOrder = 0;
-    const documentRail = nativeScroll && vertical && z === target &&
+    const documentRail = nativeScroll && vertical && z === target && !live &&
         z > 0.46 && overview.naturalWidth > 0;
     if (documentRail) {
         buildReleases();
@@ -737,7 +745,7 @@ function frame(now) {
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-let settleTimer;
+let settleTimer, live = false;
 function settleZoom() {
     zoom(
         zoomStops.reduce((best, stop) =>
@@ -749,6 +757,8 @@ function zoom(value, anchor = 0.5, instant = false) {
     velocity = 0;
     clearTimeout(settleTimer);
     target = clamp(value, fit, 1.25);
+    // Pinch and ctrl-wheel change z every frame. Rows are rebuilt on settle.
+    live = instant;
     if (instant) {
         if (target > 0.46 && z > 0.46)
             move(
@@ -762,12 +772,16 @@ function zoom(value, anchor = 0.5, instant = false) {
 }
 function pick(x, y) {
     if (!releases.hidden) {
-        const i = Math.round((scrollY + y - h / 2) / scrollStep);
-        if (i < 0 || i >= rows.length) return -1;
-        const cx = w / 2 + (i % 2 ? 1 : -1) * w * 0.286 * Math.min(z, 1.04);
-        const cy = h / 2 + i * scrollStep - scrollY;
-        return Math.abs(x - cx) <= w * 0.163 * z + 4 &&
-            Math.abs(y - cy) <= Math.max(22, step * 0.345 * z + 6) ? i : -1;
+        const near = Math.round((scrollY + y - h / 2) / scrollStep);
+        // Neighbours sit on opposite sides and their boxes overlap at small zoom.
+        for (const i of [near, near - 1, near + 1]) {
+            if (i < 0 || i >= rows.length) continue;
+            const cx = w / 2 + (i % 2 ? 1 : -1) * w * 0.286 * Math.min(z, 1.04);
+            const cy = h / 2 + i * scrollStep - scrollY;
+            if (Math.abs(x - cx) <= w * 0.163 * z + 4 &&
+                Math.abs(y - cy) <= Math.max(22, step * 0.345 * z + 6)) return i;
+        }
+        return -1;
     }
     return (
         hits
@@ -783,7 +797,8 @@ const distance = () => {
     const [a, b] = pointers.values();
     return Math.hypot(a.x - b.x, a.y - b.y);
 };
-rail.onpointerdown = (e) => {
+const listen = (type, fn) => rail.addEventListener(type, fn, { passive: true });
+listen("pointerdown", (e) => {
     if (e.button || pointers.size >= 2) return;
     rail.setPointerCapture(e.pointerId);
     velocity = 0;
@@ -794,8 +809,8 @@ rail.onpointerdown = (e) => {
         if (start) start.drag = true;
         pinch = z / Math.max(1, distance());
     }
-};
-rail.onpointermove = (e) => {
+});
+listen("pointermove", (e) => {
     const old = pointers.get(e.pointerId),
         x = e.clientX,
         y = e.clientY;
@@ -847,7 +862,7 @@ rail.onpointermove = (e) => {
     const delta = (vertical ? dy : dx) / (step * z);
     velocity = mix(velocity, delta / Math.max(8, e.timeStamp - old.time), 0.5);
     move(pos + delta);
-};
+});
 function resetGesture() {
     const ids = [...pointers.keys()];
     pointers.clear();
@@ -865,7 +880,7 @@ function endPointer(e) {
     pointers.delete(e.pointerId);
     if (e.type !== "pointerup") {
         resetGesture();
-        if (wasPinch || !nativeScroll) settleZoom();
+        if (live || wasPinch || !nativeScroll) settleZoom();
         return;
     }
     if (reduced.matches || e.timeStamp - old.time > 65 || wasPinch)
@@ -885,8 +900,9 @@ function endPointer(e) {
         start = { ...remaining, drag: true };
     } else if (!pointers.size) start = undefined;
 }
-rail.onpointerup = rail.onpointercancel = endPointer;
-rail.onpointerleave = () => {
+listen("pointerup", endPointer);
+listen("pointercancel", endPointer);
+listen("pointerleave", () => {
     if (hover >= 0) {
         const state = hoverStates.get(hover);
         hoverStates.set(hover, {
@@ -897,13 +913,13 @@ rail.onpointerleave = () => {
         hover = -1;
         dirty = true;
     }
-};
-rail.onlostpointercapture = (e) => {
+});
+listen("lostpointercapture", (e) => {
     if (pointers.has(e.pointerId)) {
         resetGesture();
         settleZoom();
     }
-};
+});
 addEventListener("blur", () => {
     resetGesture();
     settleZoom();
