@@ -5,7 +5,7 @@ My list and Seen work locally without this service. The account controls stay hi
 ## Provisioning
 
 1. From `preview/mount/account` run `bun install --frozen-lockfile --ignore-scripts` before bundling the Worker. Use Node compatibility in Wrangler.
-2. Create a dedicated Cloudflare D1 database. Apply `preview/mount/account/0001.sql` to the empty database once using Wrangler D1 execute. Bind the database as `ACCOUNT_DB` in the timeline Worker config. Keep this separate from public contributions.
+2. The timeline Worker already has a migrated ACCOUNT_DB. For a fresh environment only, create a dedicated Cloudflare D1 database. Apply `preview/mount/account/0001.sql` to the empty database once using Wrangler D1 execute. Bind the database as `ACCOUNT_DB` in the timeline Worker config. Keep this separate from public contributions.
 3. Configure a verified Resend sender address in `ACCOUNT_FROM`. Add a scoped sending key as `RESEND_API_KEY` and a random secret with at least 32 bytes of entropy as `BETTER_AUTH_SECRET` using Wrangler secrets. Never put credentials in the client bundle. The backend accepts only the HTTPS marvelorder.com origin.
 4. Before enabling sign-in publicly, set a sender quota, confirm data retention and deletion procedures for sessions, rate limits, sign-in codes and watch data, and test in two browser profiles with a controlled mailbox. Remove the sender binding to disable the feature without deleting the database.
 
