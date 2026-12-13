@@ -5,6 +5,8 @@
     "compatibility_flags": ["nodejs_compat"],
     "workers_dev": false,
     "preview_urls": false,
+    "send_email": [{"name":"EMAIL","allowed_sender_addresses":["hello@notify.marvelorder.com"]}],
+    "vars": {"MAIL_FROM":"hello@notify.marvelorder.com"},
     "assets": {
         "directory": "./dist",
         "binding": "ASSETS",

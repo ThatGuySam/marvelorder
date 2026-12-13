@@ -106,15 +106,13 @@ async function deployed(env, { id, version }) {
         .bind(row.email ? "sending" : "live", version, id).run();
     if (!claimed.meta.changes) return error(409);
     if (row.email) {
-        const response = await fetch("https://api.resend.com/emails", {
-            method: "POST", redirect: "error",
-            headers: { Authorization: "Bearer " + env.CORRECTIONS_RESEND_KEY,
-                "Content-Type": "application/json", "Idempotency-Key": "live-" + id },
-            body: JSON.stringify({ from: env.CORRECTIONS_FROM, to: [row.email],
+        try {
+            await env.EMAIL.send({
+                from: env.MAIL_FROM, to: row.email,
                 subject: "Your MarvelOrder correction is live",
-                text: "Thanks for helping improve MarvelOrder. See the update at " + origin + JSON.parse(row.proposal).page })
-        });
-        if (!response.ok) return error(502);
+                text: "Thanks for helping improve MarvelOrder. See the update at " + origin + JSON.parse(row.proposal).page
+            });
+        } catch { return error(502); }
         await db.prepare("UPDATE corrections SET state='live', email=NULL WHERE id=?").bind(id).run();
     }
     return json({ live: true });
@@ -122,7 +120,7 @@ async function deployed(env, { id, version }) {
 
 export async function handleCorrections(request, env) {
     const enabled = !!(env.CORRECTIONS_DB && env.CORRECTIONS_KEY?.length >= 32 && env.CORRECTIONS_GITHUB_TOKEN);
-    const mail = !!(enabled && env.CORRECTIONS_RESEND_KEY && env.CORRECTIONS_FROM);
+    const mail = !!(enabled && env.EMAIL?.send && env.MAIL_FROM);
     if (request.method === "GET") return json({ enabled, mail });
     if (!enabled) return error(503);
     if (request.method !== "POST") return error(405);

@@ -27,15 +27,10 @@ function authFor(env) {
             allowedAttempts: 3,
             async sendVerificationOTP({ email, otp, type }) {
                 if (type !== "sign-in") throw new Error("Unsupported request");
-                const result = await fetch("https://api.resend.com/emails", {
-                    method: "POST",
-                    headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
-                    body: JSON.stringify({
-                        from: env.ACCOUNT_FROM, to: [email], subject: "Sign in to MarvelOrder",
-                        text: "Your MarvelOrder code is " + otp + ". It expires in five minutes. If you didn't request it, ignore this email."
-                    }),
+                await env.EMAIL.send({
+                    from: env.MAIL_FROM, to: email, subject: "Sign in to MarvelOrder",
+                    text: "Your MarvelOrder code is " + otp + ". It expires in five minutes. If you didn't request it, ignore this email."
                 });
-                if (!result.ok) throw new Error("Unable to send code");
             },
         })],
     });
@@ -49,7 +44,7 @@ export async function account(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     if (url.origin !== origin || ![list, send, verify, logout].includes(path)) return reply(404);
-    if (!env.ACCOUNT_DB || !env.BETTER_AUTH_SECRET || !env.RESEND_API_KEY || !env.ACCOUNT_FROM)
+    if (!env.ACCOUNT_DB || !env.BETTER_AUTH_SECRET || !env.EMAIL?.send || !env.MAIL_FROM)
         return path === list && request.method === "GET" ? reply(200, {disabled:true}) : reply(404);
     if (path === list && request.method === "GET" && !request.headers.get("cookie"))
         return reply(401);

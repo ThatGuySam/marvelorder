@@ -6,15 +6,15 @@ const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(new URL("./corrections.sql", import.meta.url), "utf8"));
 const env = {
     CORRECTIONS_KEY:"a".repeat(32), CORRECTIONS_GITHUB_TOKEN:"foo",
-    CORRECTIONS_FROM:"fake", CORRECTIONS_RESEND_KEY:"fake",
+    MAIL_FROM:"test@example.org", EMAIL:{async send(message){sent.push(message);}},
     CORRECTIONS_DB:{prepare:sql=>({bind:(...params)=>({
         run:()=>({meta:db.prepare(sql).run(...params)}), first:()=>db.prepare(sql).get(...params)
     })})}
 };
+const sent = [];
 let calls = [], branch, merged = false;
 global.fetch = async (url, options) => {
     calls.push(url);
-    if (url.includes("resend.com")) return Response.json({});
     assert(!JSON.stringify(options).includes("private@example.com"));
     if (url.endsWith("/git/refs")) branch = JSON.parse(options.body).ref.slice(11);
     if (url.includes("/contents/")) {
@@ -49,6 +49,8 @@ assert.equal((await send(live,auth)).status,409);
 merged=true;
 assert.equal((await send(live,auth)).status,200);
 assert.equal((await send(live,auth)).status,409);
-assert.equal(calls.filter(url=>url.includes("resend.com")).length,1);
+assert.equal(sent.length,1);
+assert.equal(sent[0].from,env.MAIL_FROM);
+assert.equal(sent[0].to,data.email);
 assert.equal(db.prepare("SELECT email FROM corrections WHERE id=?").get(id).email,null);
 console.log("PASS correction intake, quarantine, public PR privacy, rate limits, deployment checks and single notification");

@@ -292,3 +292,7 @@ q10215 applied the calendar schema. Verify the slider endpoints, Seen, calendar 
 
 Deployed 42022b0 as 5dc93f1a-3d38-4788-8568-89cc54dc9c85. q10240 passed 233 mounted pages, share and feed checks. q10243 verified planner, guides, scroll modes and Seen. q10244 and q10246 checked creator editing, schedule persistence, calendar controls and DST in mobile Chromium. q10252 passed live planner, download, three watchlists, old links, sitemap and scroll modes. Calendar publishing is explicit and managed from the publishing browser. Email sign-in still needs the sender and secrets described in mount/account/README.md.
 q10253 verified the production feed with one synthetic film, confirmed the new start time after updating, deleted the feed and confirmed 404.
+
+## Cloudflare transactional mail
+Sign-in codes and live correction notices use the native EMAIL binding restricted to hello@notify.marvelorder.com. No sending domains were configured for MarvelOrder at the time of the check. Before enabling public sign-in, onboard the sending subdomain, verify DNS, confirm Workers Paid for arbitrary recipients and follow mount/account/README.md. No customer email or DNS change is part of this code update.
+q10282 passed account sync, single correction notice and Wrangler dry run using simulated email delivery. Production remains unchanged.

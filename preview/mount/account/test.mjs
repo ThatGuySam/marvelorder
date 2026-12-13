@@ -20,14 +20,16 @@ const env = {
             }};
         }
     },
-    BETTER_AUTH_SECRET: crypto.randomUUID().repeat(2), RESEND_API_KEY: "mock", ACCOUNT_FROM:"test@example.org"
+    BETTER_AUTH_SECRET: crypto.randomUUID().repeat(2), MAIL_FROM:"test@example.org",
+    EMAIL: {async send({from, to, text, subject}) {
+        assert.equal(from, env.MAIL_FROM);
+        assert.equal(to, recipient);
+        assert.equal(subject, "Sign in to MarvelOrder");
+        otp = text.match(/\d{6}/)[0];
+        return {messageId:crypto.randomUUID()};
+    }}
 };
-let otp;
-globalThis.fetch = async (url,init) => {
-    assert.equal(url,"https://api.resend.com/emails");
-    otp = JSON.parse(init.body).text.match(/\d{6}/)[0];
-    return Response.json({});
-};
+let otp, recipient;
 const origin = "https://marvelorder.com";
 const call = (path, method, payload, cookie="", source=origin) => {
     const body = JSON.stringify(payload);
@@ -37,6 +39,8 @@ const call = (path, method, payload, cookie="", source=origin) => {
     return account(request,env);
 };
 async function login(email) {
+    otp = null;
+    recipient = email;
     assert.equal((await call("auth/email-otp/send-verification-otp","POST",{email,type:"sign-in"})).status,200);
     assert.ok(otp);
     const response = await call("auth/sign-in/email-otp","POST",{email,otp});
