@@ -1,0 +1,75 @@
+{
+  "title": "What Can I Skip Before Avengers: Doomsday?",
+  "description": "You can go straight to Doomsday. If you have one evening, choose the team you know least. Here’s what each shortcut leaves out.",
+  "sections": [
+    {
+      "heading": "Skip the full MCU rewatch",
+      "text": "Already know the Avengers? Leave the Infinity Saga for another time. You’ll miss some character history, but you don’t have to spend weeks getting back to where you left off. These are our picks for context. Disney’s Countdown collection is optional.",
+      "films": []
+    },
+    {
+      "heading": "Skip the earlier Fantastic Four films",
+      "text": "First Steps introduces a different version of the family on Earth-828. You can meet all four here in 115 minutes. If you’ve seen this version, move on.",
+      "films": [
+        {
+          "slug": "the-fantastic-4-first-steps-617126",
+          "note": "Our pick for a newcomer.",
+          "minutes": 115
+        }
+      ]
+    },
+    {
+      "heading": "Skip the shows if you only want the team introductions",
+      "text": "Thunderbolts brings several characters together. Their earlier stories explain why they distrust each other, but you can meet the group in one film. Choose this instead of First Steps if you already know the Richards family.",
+      "films": [
+        {
+          "slug": "thunderbolts-986056",
+          "note": "Meet the team and stay through the credits.",
+          "minutes": 126
+        }
+      ]
+    },
+    {
+      "heading": "Skip the X-Men marathon",
+      "text": "Curious about the original cast? Try the 2000 film. Save X2 for later if you want more time with that team. You can leave the alternate timelines and solo films for a rewatch.",
+      "films": [
+        {
+          "slug": "x-men-36657",
+          "note": "Start with the 2000 live-action film to meet the original ensemble.",
+          "minutes": 104
+        }
+      ]
+    },
+    {
+      "heading": "Already watched Doomsday?",
+      "text": "Start with the character you want to revisit. Open After Avengers: Doomsday below for short routes and the time each takes.",
+      "films": []
+    }
+  ],
+  "sources": [
+    {
+      "label": "Disney+: Countdown to Doomsday — release date, optional viewing and collection; revised November 25, 2026",
+      "url": "https://www.disneyplus.com/explore/articles/countdown-to-avengers-doomsday"
+    },
+    {
+      "label": "Disney Movies: The Fantastic Four: First Steps — introduction and 115-minute runtime",
+      "url": "https://movies.disney.com/the-fantastic-four-first-steps"
+    },
+    {
+      "label": "Disney Movies: Thunderbolts — ensemble and 126-minute runtime",
+      "url": "https://movies.disney.com/thunderbolts"
+    },
+    {
+      "label": "Disney Movies: Captain America: Brave New World — Sam Wilson and 118-minute runtime",
+      "url": "https://movies.disney.com/captain-america-brave-new-world"
+    },
+    {
+      "label": "20th Century Studios: X-Men — 2000 release and 104-minute runtime",
+      "url": "https://www.20thcenturystudios.com/movies/x-men"
+    },
+    {
+      "label": "20th Century Studios: X2 — 2003 release and 133-minute runtime",
+      "url": "https://www.20thcenturystudios.com/movies/x2"
+    }
+  ]
+}

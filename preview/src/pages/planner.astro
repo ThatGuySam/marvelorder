@@ -1,0 +1,37 @@
+---
+const guides = Object.values(import.meta.glob("../../guides/*.json", {eager:true,import:"default"}));
+const minutes = Object.fromEntries(guides.flatMap(g=>g.sections.flatMap(s=>s.films || [])).filter(f=>f.minutes).map(f=>[f.slug,f.minutes]));
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Build your Marvel watchlist | Marvel Order</title>
+<meta name="description" content="Choose a Marvel catch-up route before or after Avengers: Doomsday. Mark films seen, add optional stories and fit a rewatch into your week."/>
+<link rel="canonical" href="https://marvelorder.com/planner/"/>
+<link rel="stylesheet" href="/guide.css"/><link rel="stylesheet" href="/planner.css"/>
+<script type="module" is:inline src="/planner.js"></script>
+</head>
+<body>
+<header><a href="/">← Marvel<strong>Order</strong></a><a href="#mine">My list <span id="count"></span></a></header>
+<main data-minutes={JSON.stringify(minutes)}>
+<p class="date">Your watch plan</p>
+<h1>Where are you starting?</h1>
+<noscript>Turn on JavaScript to customize your list or <a href="/guides/what-can-i-skip-before-avengers-doomsday/">read the skip guide</a>.</noscript>
+<div class="choices"><button id="before" aria-pressed="true">Before Doomsday</button><button id="after" aria-pressed="false">After Doomsday</button></div>
+<div class="controls">
+<label>Recap <output id="level">Quick</output><input type="range" min="0" max="2" value="0" id="depth"/></label>
+<label>Time available<select id="pace"><option value="7">One a week</option><option value="3.5">Two a week</option><option value="1">One a night</option></select></label>
+</div>
+<p id="intro">Tap a logo to mark it seen. Add optional stops along the way.</p>
+<p id="notice" role="status"></p>
+<div id="route"></div>
+<div class="bar"><strong id="estimate"></strong><button class="primary" id="save">Save to my list</button></div>
+<section id="mine"><h2>My list</h2><p id="summary"></p><div id="saved"></div><div id="exports"></div><div id="account"></div></section>
+<section><h2>Add your own picks</h2>
+<input id="search" type="search" placeholder="Search all titles, e.g. Fantastic Four" aria-label="Search all titles"/>
+<div id="results"></div></section>
+<a href="/guides/what-can-i-skip-before-avengers-doomsday/">What can I skip before Doomsday? →</a>
+</main>
+<dialog><form method="dialog"><button>Close</button></form><h2></h2><p></p><a>Full details →</a></dialog>
+</body></html>

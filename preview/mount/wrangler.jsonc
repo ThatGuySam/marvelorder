@@ -2,6 +2,7 @@
     "name": "marvelorder-timeline",
     "main": "./worker.js",
     "compatibility_date": "2026-06-01",
+    "compatibility_flags": ["nodejs_compat"],
     "workers_dev": false,
     "preview_urls": false,
     "assets": {
@@ -11,6 +12,7 @@
         "html_handling": "none",
         "not_found_handling": "none"
     },
+    "d1_databases": [{"binding": "ACCOUNT_DB", "database_name": "marvelorder-watchlists", "database_id": "88742443-edc5-476f-8c89-092b26237b4d"}, {"binding": "CORRECTIONS_DB", "database_name": "marvelorder-corrections", "database_id": "907cce13-615e-4dba-8215-ccc8459eb57a"}],
     "services": [{"binding":"MEDIA","service":"marvelorder-stellar-preview"}],
     "routes": [
         {"pattern":"marvelorder.com/timeline/*","zone_name":"marvelorder.com"},

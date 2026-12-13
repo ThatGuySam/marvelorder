@@ -21,3 +21,6 @@ li { padding:.45rem 0 .45rem .4rem }
 li::marker,small { color:#b6a3eb }
 li div { color:#c6c5d8; font-size:.93rem }
 ol a { font-weight:650 }
+[data-save] { color:#eee6ff; font:600 .8rem system-ui; background:#292342; border:1px solid #b799ff66; padding:.6rem .8rem; border-radius:1.1rem; corner-shape: squircle; cursor:pointer }
+.save {display:flex; align-items:center; gap:1rem; flex-wrap:wrap}
+.save button {color:#160b2e; background:#d3bbff; padding:.85rem 1.2rem}

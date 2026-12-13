@@ -12,7 +12,7 @@ const url = base + "/phase-three/";
         await plain.goto(url);
         assert(await plain.isVisible("#directory h1"));
         const guides = await plain.locator('a[href*="/guides/"]').evaluateAll(a => a.map(l => l.href));
-        assert.equal(guides.length,5);
+        assert.equal(guides.length,6);
         for (const [i, guide] of guides.entries()) {
             await plain.goto(guide);
             const data = JSON.parse(await plain.textContent('script[type="application/ld+json"]'));
@@ -20,11 +20,11 @@ const url = base + "/phase-three/";
             assert.equal(issue.origin,"https://github.com");
             assert(issue.searchParams.get("body").includes(data.url));
             assert.equal(data.url,"https://marvelorder.com"+new URL(guide).pathname);
-            assert.equal(await plain.locator("ol li").count(), [5,38,14,7,5][i]);
+            assert.equal(await plain.locator("ol li").count(), [5,38,14,7,5,3][i]);
             assert(await plain.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
             await plain.screenshot({path:".artifacts/guide"+i+".png"});
         }
-        console.log("PASS static directory, five guide lists, schema and mobile widths");
+        console.log("PASS static directory, six guide lists, schema and mobile widths");
         const fail = await browser.newPage(mobile);
         await fail.route("**/main.js",r=>r.abort());
         await fail.goto(url);

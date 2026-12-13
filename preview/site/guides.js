@@ -4,6 +4,7 @@ export const guides = [
     ["x-men", "x-men-movies-in-order", "X-Men viewing order"],
     ["after-doomsday", "what-to-watch-after-avengers-doomsday", "After Avengers: Doomsday"],
     ["secret-wars", "what-to-watch-before-avengers-secret-wars", "Before Avengers: Secret Wars"],
+    ["skip", "what-can-i-skip-before-avengers-doomsday", "What can I skip before Doomsday?"],
 ].map(([id, slug, label]) => ({ id, label, path: "/guides/" + slug + "/" }));
 
 // Keep submissions public and reviewable. Nothing writes directly to the catalog.

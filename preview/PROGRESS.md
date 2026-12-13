@@ -275,3 +275,10 @@ Deployed 69c4efc6-2da5-41ac-bf6e-a7bffc166212. Public ui.js matched the tested b
 q10019 passed all 231 mounted pages and the mobile, desktop, guide, issue URL and scroll checks. Deploy the two guides, menu and public GitHub suggestion links to /timeline only from 69c4efc6-2da5-41ac-bf6e-a7bffc166212. Confirm both live canonicals and sitemap entries. See docs/research/rewatches-and-contributions-2026-12-13.md.
 
 Deployed d806dedf-3ccb-4b6b-aac2-6582dd3a91ff. Confirmed both public pages, canonicals, sitemap entries, issue links and matching assets. q10025 passed the five-guide mobile checks and all three scroll modes on the public domain.
+
+## December 13 · Personal watchlists and creator timelines
+The new planner shares the original Seen store. A separate local list feeds the studio in groups of up to 24. Run bun install --frozen-lockfile --ignore-scripts in preview/mount/account before building. Plan to create dedicated empty D1 databases marvelorder-watchlists and marvelorder-corrections, apply their initial schemas and bind to the timeline Worker. Never use personal credentials for public submissions. Both cloud features stay disabled without service credentials.
+
+q10194 created both dedicated databases. Initializing them once with account/0001.sql and corrections.sql. Local q10181 passed 233 mounted paths. q10193 passed all three tailored studio links, planner, six guides, scroll and shared Seen. q10172 verified a reordered 1080p H.264 MP4 in Chromium. q10185 and q10163 tested accounts and corrections with simulated service calls. No public intake until the required service credentials are provisioned.
+
+q10196 successfully applied both schemas. Deploy the tested /timeline mount only, from d806dedf-3ccb-4b6b-aac2-6582dd3a91ff. Confirm no account or submission controls without service bindings, then verify the three shared links and planner in a fresh profile. No messages or notifications are part of the release.

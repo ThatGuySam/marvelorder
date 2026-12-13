@@ -1,9 +1,79 @@
 import { prepare } from "./export.js";
 import { phases, name } from "./routes.js";
 
-const limit = 24;
+import { timelineURL, readTimeline, limit } from "./share.js";
+
+async function embed(article, state, signal) {
+    const dialog = article.closest("dialog");
+    dialog.classList.add("embedded");
+    dialog.addEventListener(
+        "cancel",
+        (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        },
+        { signal, capture: true }
+    );
+    const canvas = document.createElement("canvas");
+    const link = document.createElement("a");
+    link.href = timelineURL(state.records, { ...state, embed: false });
+    link.textContent = "Open timeline ↗";
+    link.target = "_blank";
+    link.rel = "noopener";
+    const tall = state.frame === "tall";
+    canvas.width = tall ? 1080 : 1920;
+    canvas.height = tall ? 1920 : 1080;
+    canvas.setAttribute("aria-label", state.records.map(name).join(", "));
+    article.append(canvas, link);
+    const draw = await prepare(state.records, state.sky);
+    if (signal.aborted) return;
+    draw(canvas, 1, state.label || automaticLabel(state.records), state.dates);
+}
+
+function automaticLabel(records) {
+    if (records.length && records.every((r) => r.phase === records[0].phase))
+        return phases[records[0].phase];
+    return "Marvel timeline";
+}
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-export function studio(article, api, data, signal) {
+export function studio(article, api, data, signal, items) {
+    let shared;
+    if (typeof items === "string") {
+        signal.addEventListener(
+            "abort",
+            () => {
+                if (location.hash === items)
+                    history.replaceState(
+                        history.state,
+                        "",
+                        location.pathname + location.search
+                    );
+            },
+            { once: true }
+        );
+        try {
+            shared = readTimeline(items, data);
+        } catch {
+            const error = document.createElement("p");
+            error.textContent =
+                "This timeline link is incomplete or contains unavailable titles. Ask the creator for a new link.";
+            article.append(error);
+            return;
+        }
+        if (shared.embed) return embed(article, shared, signal);
+    } else if (Array.isArray(items)) {
+        const index = new Map(data.map((r) => [r.slug, r]));
+        const records = items.map((item) => index.get(item.slug || item));
+        if (
+            !records.length ||
+            records.length > limit ||
+            records.includes(undefined)
+        ) {
+            article.append("Choose up to 24 available titles for one graphic.");
+            return;
+        }
+        shared = { records };
+    }
     const here = api.getRows()[api.getIndex()];
     const phase = here?.phase ?? api.getPhase();
     const root = document.createElement("div");
@@ -24,6 +94,8 @@ export function studio(article, api, data, signal) {
       </div>
       <label class="dates"><input type="checkbox" checked> Show dates</label>
       <div class="saves"><button class="png">Save PNG · 4K</button><button class="mp4 primary">Save MP4 · HD</button></div>
+      <div class="saves links"><button class="copy-link">Copy timeline link</button><button class="copy-embed">Copy embed code</button></div>
+      <input class="copy-manual" readonly aria-label="Copy manually" hidden>
       <div role="status"></div>
     </div>
     <div class="library">
@@ -35,6 +107,7 @@ export function studio(article, api, data, signal) {
       </div>
       <input type="search" aria-label="Find titles" placeholder="Search these releases">
       <button class="apply"></button>
+      <small class="order-note">Choose Selected to reorder titles.</small>
       <div class="choices"></div>
     </div>`;
     const $ = (s) => root.querySelector(s);
@@ -65,7 +138,7 @@ export function studio(article, api, data, signal) {
         raf = 0,
         saving = false;
     const seconds = () => parseInt(duration.value);
-    const rows = () => data.filter((r) => picked.has(r));
+    const rows = () => [...picked];
     const matches = () =>
         data.filter(
             (r) =>
@@ -95,23 +168,29 @@ export function studio(article, api, data, signal) {
     function controls() {
         for (const el of root.querySelectorAll("input,select,button"))
             el.disabled =
-                saving || (!draw && el.matches(".png,.mp4,.play,[type=range]"));
+                saving ||
+                (!draw &&
+                    el.matches(
+                        ".png,.mp4,.play,.copy-link,.copy-embed,[type=range]"
+                    ));
         apply.disabled =
             saving || !matches().length || matches().length > limit;
         for (const el of choices.querySelectorAll("input"))
             el.disabled = saving || (!el.checked && picked.size >= limit);
     }
     async function refresh() {
+        manual.hidden = true;
         pause();
         const job = ++version,
             records = rows();
         draw = null;
         controls();
         progress.value = 1000;
-        const single = new Set(records.map((r) => r.phase)).size === 1;
-        label.placeholder = single
-            ? phases[records[0].phase]
-            : "Release timeline";
+        label.placeholder = automaticLabel(records);
+        canvas.setAttribute(
+            "aria-label",
+            "Timeline preview · " + records.map(name).join(", ")
+        );
         status.textContent = records.length
             ? "Loading artwork…"
             : "Choose titles to start your timeline.";
@@ -145,6 +224,9 @@ export function studio(article, api, data, signal) {
                   " or fewer"
                 : "Replace selection with " + results.length + " results";
         apply.hidden = only;
+        $(".order-note").textContent = only
+            ? "Move titles up or down. Uncheck to remove."
+            : "Choose Selected to reorder titles.";
         choices.replaceChildren();
         for (const r of only ? rows() : results) {
             const item = document.createElement("label"),
@@ -154,7 +236,35 @@ export function studio(article, api, data, signal) {
             check.checked = picked.has(r);
             year.textContent = r.date?.slice(0, 4) || "TBA";
             item.append(check, document.createTextNode(name(r)), year);
-            choices.append(item);
+            const entry = document.createElement("div");
+            entry.append(item);
+            choices.append(entry);
+            if (only) {
+                const order = rows();
+                const i = order.indexOf(r);
+                for (const delta of [-1, 1]) {
+                    const pos = i + delta;
+                    if (!order[pos]) continue;
+                    const move = document.createElement("button");
+                    move.textContent = delta < 0 ? "↑" : "↓";
+                    move.setAttribute(
+                        "aria-label",
+                        "Move " + name(r) + (delta < 0 ? " up" : " down")
+                    );
+                    move.onclick = () => {
+                        [order[i], order[pos]] = [order[pos], order[i]];
+                        picked = new Set(order);
+                        list();
+                        const moved = choices.children[pos];
+                        const target = [
+                            ...moved.querySelectorAll("button"),
+                        ].find((b) => b.textContent === move.textContent);
+                        (target || moved.querySelector("input")).focus();
+                        refresh();
+                    };
+                    entry.append(move);
+                }
+            }
             check.onchange = () => {
                 if (check.checked) picked.add(r);
                 else picked.delete(r);
@@ -260,6 +370,52 @@ export function studio(article, api, data, signal) {
     }
     $(".png").onclick = () => save(false);
     $(".mp4").onclick = () => save(true);
+    const manual = $(".copy-manual");
+    root.oninput = () => {
+        manual.hidden = true;
+    };
+    async function copy(embedded) {
+        const url = timelineURL(rows(), {
+            dates: dates.checked,
+            seconds: seconds(),
+            frame: frame.value,
+            label: label.value,
+            sky: sky.value,
+            embed: embedded,
+        });
+        const ratio = frame.value === "wide" ? "16/9" : "9/16";
+        const content = embedded
+            ? `<iframe src="${url}" title="Marvel timeline" loading="lazy" style="width:100%;aspect-ratio:${ratio};border:0"></iframe>`
+            : url;
+        try {
+            await navigator.clipboard.writeText(content);
+            manual.hidden = true;
+            status.textContent = embedded
+                ? "Embed code copied."
+                : "Timeline link copied.";
+        } catch {
+            status.textContent = "Select and copy the text above.";
+            manual.hidden = false;
+            manual.value = content;
+            manual.select();
+        }
+    }
+    $(".copy-link").onclick = () => copy(false);
+    $(".copy-embed").onclick = () => copy(true);
+    if (shared) {
+        picked = new Set(shared.records);
+        phaseMenu.value = scope.value = "all";
+        if (shared.frame) {
+            frame.value = shared.frame;
+            dates.checked = shared.dates;
+            duration.value = shared.seconds + " s";
+            label.value = shared.label;
+            sky.value = shared.sky;
+        }
+        show(true);
+        refresh();
+        return;
+    }
     const initial = matches();
     const start = Math.max(
         0,

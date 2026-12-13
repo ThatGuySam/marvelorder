@@ -259,6 +259,11 @@ export function installUI(api) {
                 node("p", "Releases in " + days + (days === 1 ? " day" : " days"), article, "meta");
         }
         seenActions(r, openSeenList);
+        const save = action("Save to my list", async () => {
+            const { addTitles } = await import("./watch.js");
+            save.textContent = addTitles([r.slug]) ? "✓ Saved to my list" : "Storage unavailable";
+        });
+        link("My watchlist", new URL("./planner/", import.meta.url));
         if (r.description) node("p", r.description);
         if (r.phase === 8)
             node(
@@ -295,6 +300,7 @@ export function installUI(api) {
         );
         correction.target = "_blank";
         correction.rel = "noopener";
+        import("./corrections.js").then(m => { if(correction.isConnected) m.mountCorrection(correction); });
         if (r.editUrl) {
             const edit = link("Edit on GitHub ↗", r.editUrl);
             edit.target = "_blank";
@@ -324,7 +330,7 @@ export function installUI(api) {
         document.title = name(r) + " — Marvel Order";
     }
     function sync(p, i) {
-        if (active || !phases[p]) return;
+        if (active || !phases[p] || /^#(studio|embed)=/.test(location.hash)) return;
         const next = phasePath(p);
         if (path() !== next) history.replaceState(null, "", routeURL(next));
         document.title = titleFor(p);
@@ -361,6 +367,7 @@ export function installUI(api) {
                 close();
                 api.setAll(v);
             });
+        link("My watchlist", new URL("./planner/", import.meta.url));
         action("Seen list", openSeenList);
         node("h3", "Viewing guides");
         for (const guide of guides) link(guide.label, guide.path);
@@ -512,16 +519,18 @@ export function installUI(api) {
         directory
     );
     directory.prepend(back);
-    $("#share").onclick = async () => {
+    const openStudio = async (items) => {
         panel("studio", "Timeline studio");
         const cancel = new AbortController();
         dispose = () => cancel.abort();
         try {
             const { studio } = await import("./studio.js");
-            if (!cancel.signal.aborted) studio(article, api, data, cancel.signal);
+            if (!cancel.signal.aborted) await studio(article, api, data, cancel.signal, items);
         } catch {
             if (!cancel.signal.aborted) node("p", "Couldn’t load the studio. Close and try again.");
         }
     };
+    $("#share").onclick = () => openStudio();
+    if (/^#(studio|embed)=/.test(location.hash)) openStudio(location.hash);
     return { sync, details };
 }

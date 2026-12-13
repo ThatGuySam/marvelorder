@@ -48,13 +48,15 @@ const schema = {
     <p class="date">Updated 13 December 2026</p>
     <h1>{guide.title}</h1>
     <p class="lead">{guide.description}</p>
+    <div class="save"><button hidden data-save={sections.flatMap(s=>s.films.map(f=>f.slug)).join(",")}>Save all to my list</button> <a href="/planner/">My watchlist →</a></div>
+    <script type="module" is:inline src="/watch.js"></script>
     <nav aria-label="In this guide">{sections.map((s,i) => <a href={"#part-"+i}>{s.heading}</a>)}</nav>
     {sections.map((s,i) => <section id={"part-"+i}>
         <h2>{s.heading}</h2>
         {s.minutes > 0 && <strong class="runtime">{duration(s.minutes)} · {s.films.length} {s.films.length === 1 ? "film" : "films"}</strong>}
         <p>{s.text}</p>
         {s.films.length > 0 && <ol start={s.start}>{s.films.map(f => <li>
-            <a href={f.url}>{f.title}</a>{f.minutes && <small> · {duration(f.minutes)}</small>}
+            <a href={f.url}>{f.title}</a> <button hidden data-save={f.slug}>Save to my list</button>{f.minutes && <small> · {duration(f.minutes)}</small>}
             {f.note && <div>{f.note}</div>}
         </li>)}</ol>}
     </section>)}
@@ -62,7 +64,7 @@ const schema = {
     <section><h2>Sources</h2>
     <ul>{guide.sources.map(s => <li><a href={s.url}>{s.label}</a></li>)}</ul></section>
     <section><h2>Help improve this guide</h2>
-    <p>Found a different date or a shorter watch order? Include a source and explain what changes for the viewer. Suggestions go to a public GitHub issue for review. Please leave out spoilers.</p>
+    <p>Found a different date or a shorter watch order? Include a source and explain what changes for the viewer. The GitHub link opens a public issue for review. Please leave out spoilers.</p>
     <a href={correctionURL(guide.title, path)}>Suggest a correction on GitHub →</a></section>
     <section><h2>Keep exploring</h2>
     <nav>{guides.filter(g => g.id !== id).map(g => <a href={g.path}>{g.label}</a>)}

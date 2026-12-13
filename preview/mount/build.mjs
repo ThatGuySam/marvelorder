@@ -13,7 +13,7 @@ const write = (path, data) => writeFileSync(dest + "/" + path, data);
 const rows = JSON.parse(read("data.json"));
 mkdirSync(dest);
 for (const file of ["_astro", "logos", "bebas.ttf", "OFL.txt", "style.css", "localforage.js",
-    "guide.css", "studio.css", "dust0.webp", "dust1.webp", "overview.webp", "studio.js"])
+    "guide.css", "studio.css", "dust0.webp", "dust1.webp", "overview.webp", "studio.js", "share.js", "planner.js", "planner.css", "watch.js", "account.js", "corrections.js"])
     cpSync(src + "/" + file, dest + "/" + file, {recursive:true});
 
 // Keep the preview build independent. Fail closed on changed client literals.
@@ -41,7 +41,7 @@ for (const row of rows) {
 }
 write("catalog.json", JSON.stringify(rows));
 mkdirSync(dest + "/pages");
-const routes = [...paths(rows), ...guides.map(g => g.path)];
+const routes = [...paths(rows), "/planner/", ...guides.map(g => g.path)];
 assert.equal(new Set(routes).size, routes.length);
 for (const [i, route] of routes.entries()) {
     const html = read(route.slice(1) + "index.html")

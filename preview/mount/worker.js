@@ -1,3 +1,5 @@
+import { account } from './account/index.js';
+import { handleCorrections } from './corrections.js';
 import routes from "./routes.json" with { type: "json" };
 const pages = new Map(routes.map((route, i) => [route, "/pages/" + i + ".html"]));
 const prefix = "/timeline";
@@ -8,6 +10,8 @@ export default {
         const url = new URL(request.url);
         const path = url.pathname;
         if (path !== prefix && !path.startsWith(prefix + "/")) return missing();
+        if (path.startsWith('/timeline/api/auth/') || path === '/timeline/api/list') return account(request, env);
+        if (path === '/timeline/api/corrections') return handleCorrections(request, env);
         if (!["GET", "HEAD"].includes(request.method))
             return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
         const local = path.slice(prefix.length);
