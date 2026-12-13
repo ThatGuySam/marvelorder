@@ -1,0 +1,52 @@
+{
+  "title": "What to Rewatch After Avengers: Doomsday",
+  "description": "Pick the question you left the theater with. For the original X-Men, start with X-Men (2000). For the newer teams, try The Fantastic Four: First Steps. For the Avengers you remember, make it an Infinity War and Endgame weekend.",
+  "sections": [
+    {
+      "heading": "Where should I start if I missed the X-Men?",
+      "text": "Give the first film one evening. If you want to spend more time with the team, add X2. These two follow the original cast in release order. This guide gives away no Doomsday scenes or endings.",
+      "films": [
+        {"slug":"x-men-36657","minutes":104,"note":"Follow Rogue and Wolverine into Xavier’s school. Watch how Xavier and Magneto respond to the same fear of mutants."},
+        {"slug":"x2-36658","minutes":133,"note":"Look at who trusts whom when the school itself comes under threat. That’s the payoff for watching the first film."}
+      ]
+    },
+    {
+      "heading": "Why are there two X-Men casts?",
+      "text": "If you remember the original trilogy, skip straight to Days of Future Past for a story that brings the older and younger casts together. If the younger cast is new to you, watch First Class first. You can save Logan and the Deadpool films for a separate Wolverine rewatch.",
+      "films": [
+        {"slug":"x-men-days-of-future-past-127585","minutes":131,"note":"Watch for the changing relationship between Charles and Erik across the two time periods. This is the theatrical cut."}
+      ]
+    },
+    {
+      "heading": "I stopped after Endgame. Who are the newer teams?",
+      "text": "Pick either film. First Steps works on its own if you have two hours. Thunderbolts* is the better choice if you recognize Bucky Barnes but lost track of Yelena or the other recruits.",
+      "films": [
+        {"slug":"the-fantastic-4-first-steps-617126","minutes":115,"note":"Meet Reed, Sue, Johnny and Ben as a family already used to being famous. No earlier Fantastic Four films needed."},
+        {"slug":"thunderbolts-986056","minutes":126,"note":"Follow Yelena’s assignment and notice what the people she meets have in common. Stay through the credits."}
+      ]
+    },
+    {
+      "heading": "I miss the original Avengers. Which two should I revisit?",
+      "text": "Watch these on consecutive nights. If you clearly remember how Infinity War ends, go straight to Endgame. Give yourself just over three hours for that one.",
+      "films": [
+        {"slug":"avengers-infinity-war-299536","minutes":149,"note":"Follow the separate groups as each tries to stop Thanos. Notice which Avengers are still apart."},
+        {"slug":"avengers-endgame-299534","minutes":181,"note":"Pay attention to the choices Steve and Tony make about the lives they want outside the team."}
+      ]
+    },
+    {
+      "heading": "What comes after Doomsday?",
+      "text": "The next Avengers movie is Secret Wars, currently scheduled for December 17, 2027 in the US. If you’re more curious about alternate universes than another team rewatch, use the Secret Wars guide below. Open any title above to mark it as seen, then find your list under All Marvel in the same browser."
+    }
+  ],
+  "sources": [
+    {"label":"Disney · Avengers: Doomsday release and cast","url":"https://movies.disney.com/avengers-doomsday"},
+    {"label":"20th Century Studios · X-Men","url":"https://www.20thcenturystudios.com/movies/x-men"},
+    {"label":"20th Century Studios · X2","url":"https://www.20thcenturystudios.com/movies/x2"},
+    {"label":"20th Century Studios · Days of Future Past","url":"https://www.20thcenturystudios.com/movies/x-men-days-of-future-past"},
+    {"label":"Disney · The Fantastic Four: First Steps","url":"https://movies.disney.com/the-fantastic-four-first-steps"},
+    {"label":"Disney · Thunderbolts*","url":"https://movies.disney.com/thunderbolts"},
+    {"label":"Disney · Avengers: Infinity War","url":"https://movies.disney.com/avengers-infinity-war"},
+    {"label":"Disney · Avengers: Endgame","url":"https://movies.disney.com/avengers-endgame"},
+    {"label":"GamesRadar+ · Secret Wars release schedule","url":"https://www.gamesradar.com/avengers-secret-wars-release-date-cast-trailer/"}
+  ]
+}

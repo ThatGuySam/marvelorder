@@ -1,5 +1,5 @@
 import { trailerURL } from "./routes.js";
-import { guides } from "./guides.js";
+import { guides, correctionURL } from "./guides.js";
 import { cinema } from "./cinema.js";
 import {
     phases,
@@ -289,6 +289,12 @@ export function installUI(api) {
         );
         url.target = "_blank";
         url.rel = "noopener";
+        const correction = link(
+            "Suggest a correction on GitHub ↗",
+            correctionURL(name(r), titlePath(r))
+        );
+        correction.target = "_blank";
+        correction.rel = "noopener";
         if (r.editUrl) {
             const edit = link("Edit on GitHub ↗", r.editUrl);
             edit.target = "_blank";

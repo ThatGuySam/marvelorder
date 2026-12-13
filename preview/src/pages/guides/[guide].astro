@@ -1,5 +1,5 @@
 ---
-import { guides } from "../../../site/guides.js";
+import { guides, correctionURL } from "../../../site/guides.js";
 import rows from "../../../site/data.json";
 import { titlePath, name } from "../../../site/routes.js";
 export function getStaticPaths() {
@@ -61,6 +61,9 @@ const schema = {
     {id === "first-time" && <p><a href="https://marvelorder.com/marvel-cinematic-universe-movies-in-order/">See the complete MCU catalog with series →</a></p>}
     <section><h2>Sources</h2>
     <ul>{guide.sources.map(s => <li><a href={s.url}>{s.label}</a></li>)}</ul></section>
+    <section><h2>Help improve this guide</h2>
+    <p>Found a different date or a shorter watch order? Include a source and explain what changes for the viewer. Suggestions go to a public GitHub issue for review. Please leave out spoilers.</p>
+    <a href={correctionURL(guide.title, path)}>Suggest a correction on GitHub →</a></section>
     <section><h2>Keep exploring</h2>
     <nav>{guides.filter(g => g.id !== id).map(g => <a href={g.path}>{g.label}</a>)}
     <a href="/">Explore the timeline →</a></nav></section>
