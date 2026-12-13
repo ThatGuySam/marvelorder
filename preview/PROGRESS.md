@@ -249,3 +249,5 @@ Fable recommended the document rail over a large overscan canvas. Integrated pas
 Initial paired run with DPR 3 and 4× throttle on software Chromium, 390×844 then 430×932, improved 48.7 to 55.9 and 46.5 to 53.6 rAF/s against 3880958. Rail drawImage calls fell from 1289 and 1228 to zero. No consistent p95 gain. The fixed sky pauses during scroll and resumes after 110 ms of rest. Older browsers without large viewport units may still resize the canvases.
 
 Final q9775 passed mounted checks, touch, toolbar, rotation, history and JS-off fallback. Standalone 57 rAF/s. Final paired averages 50.9 → 58.1 and 51.2 → 55.3, rail image draws 1348 and 1350 → 0. p95 unchanged at 16.8 ms for 390 and worse from 16.8 to 33.3 ms for 430. Deploying the existing /timeline Worker from version 20d7f4ae-6d83-4ea6-870c-c7e47fbe3519 with native scrolling still opt-in.
+
+Deployed 4142f46c-96dd-4b94-9d83-3d8203bb713d. Public main.js and style.css match the tested files byte for byte. Both Phase Six URLs, three guides, sitemap and catalog passed live checks. Physical Safari fast reversals and pinch remain unmeasured.
