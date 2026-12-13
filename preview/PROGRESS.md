@@ -236,3 +236,5 @@ Local software Chromium, DPR 3 and 4x CPU throttle, 3.6 s synthetic scroll out a
 Review found a temporary catalog background on narrow phones. Removed the color override (manifest 41a05521). Rebuilt and measured 46.2 rAF/s with a 33.4 ms p95 at 390×844. The local instrumented comparison (.artifacts/fps/bench.cjs) uses the same distance/time curve plus draw counters and local JS routing. The committed benchmark omits that instrumentation. Earlier curl connection errors were the local startup readiness retries. Re-review pending.
 
 Both reviewers accepted 41a05521. Repeat benchmark 46.5, touch, restore, history, fallback and mount checks passed. In-flight capture shifted, so confirm on iOS. Updating only existing marvelorder-timeline from 4d700604-043d-4f83-a5ea-bb4ef6141705.
+
+Deployed 20d7f4ae-6d83-4ea6-870c-c7e47fbe3519. Only main.js and style.css uploaded. Public bytes match and Phase Six canonical passes with and without the flag.
