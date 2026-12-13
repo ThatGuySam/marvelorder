@@ -225,3 +225,5 @@ targets only marvelorder-timeline on the existing two route patterns.
 Previous version d807553d-945c-426b-b633-9d02e4782937.
 
 Final visual review passed on phone and desktop. Deploying the accepted build now.
+
+Cloudflare deployed version 4d700604-043d-4f83-a5ea-bb4ef6141705 to the existing timeline routes. Live checks passed for both Phase Six modes, three guide canonicals and indexing headers, sitemap, matching catalog and scroll/startup assets. Real iPhone feel still needs comparison.
