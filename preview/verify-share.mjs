@@ -51,3 +51,28 @@ for (let i = 0; i < catalog.length; i += limit) {
 console.log(
     "PASS v1 timeline links, all titles, custom order, settings and invalid inputs"
 );
+
+import { creatorTimeline, creators } from "./site/creators.js";
+for (const key of Object.keys(creators)) {
+    const preset = creatorTimeline(key, catalog);
+    assert.equal(preset.records.length, 10);
+    assert.ok(preset.records.some((r) => r.tmdb === "movie/1003596"));
+    const { records, ...settings } = preset;
+    assert.deepEqual(readTimeline(hash(records, settings), catalog), {
+        ...preset,
+        embed: false,
+    });
+}
+assert.equal(creatorTimeline("constructor", catalog), null);
+const vision = creatorTimeline("a-bit-of-everything", catalog);
+assert.deepEqual(
+    vision.records.slice(0, 9),
+    readTimeline(
+        "#studio=1.2.8ol3-1.z8pa.169ow.qgcs.8htx.8ol3-2.1z1eg.15kf6.95a7~VisionQuest",
+        catalog
+    ).records
+);
+assert.equal(vision.dates, false);
+console.log(
+    "PASS creator watchlists, source order and editable link round trips"
+);

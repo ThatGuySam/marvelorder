@@ -1,3 +1,7 @@
+main,
+header {
+    max-width: 82rem;
+}
 main {
     padding-top: 0;
     padding-bottom: 6rem;
@@ -39,7 +43,6 @@ button:disabled {
     cursor: default;
 }
 .choices,
-.controls,
 .bar {
     display: flex;
     gap: 0.6rem;
@@ -78,36 +81,14 @@ small {
 #notice {
     color: #ffce9a;
 }
-#route {
-    margin-left: 0.6rem;
-    border-left: 2px solid #a488fb66;
-    padding-left: 1.1rem;
-}
-.pick {
-    display: flex;
-    align-items: center;
-    position: relative;
-    gap: 0.4rem;
-    padding: 0.55rem 0;
-    min-width: 0;
-}
-#route .pick:before {
-    content: "";
-    position: absolute;
-    left: -1.46rem;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    background: #e1d2ff;
-    box-shadow: 0 0 12px #bb91ff;
-}
 .pick .logo {
-    width: clamp(70px, 23vw, 125px);
-    height: 64px;
+    width: 100%;
+    height: 86px;
     padding: 5px;
     position: relative;
     flex: none;
-    background: #090917bc;
+    background: transparent;
+    border: 1px solid transparent;
 }
 .logo img {
     object-fit: contain;
@@ -128,7 +109,7 @@ small {
     line-height: 22px;
 }
 .pick .info {
-    text-align: left;
+    text-align: center;
     flex: 1;
     background: transparent;
     border: 0;
@@ -172,7 +153,8 @@ dialog {
     width: min(92%, 30rem);
     background: #131223;
     border: 1px solid #cdc1ff44;
-    border-radius: 1.4rem; corner-shape: squircle;
+    border-radius: 1.4rem;
+    corner-shape: squircle;
     color: white;
     padding: 1.4rem;
 }
@@ -182,19 +164,229 @@ dialog::backdrop {
 dialog form {
     text-align: right;
 }
-@media (max-width: 440px) {
+body {
+    background-size: cover, cover;
+    background-attachment: fixed;
+}
+.controls {
+    margin-top: 1.2rem;
+}
+.controls label,
+.ends {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.controls label {
+    font-weight: 650;
+}
+.controls output {
+    font-variant-numeric: tabular-nums;
+    color: #e4d7ff;
+}
+.ends {
+    font-size: 0.75rem;
+    color: #cfbfed;
+}
+#scrub {
+    position: relative;
+    --depth: 25%;
+    height: 48px;
+    margin: 0 0.86rem;
+}
+#ticks,
+#ticks:before {
+    position: absolute;
+    inset: 22px 0 auto;
+    height: 4px;
+    border-radius: 4px; corner-shape: squircle;
+    background: #5f557a;
+}
+#ticks:before {
+    content: "";
+    inset: 0 auto auto 0;
+    width: var(--depth);
+    background: linear-gradient(90deg, #9384ff, #e3b4ff);
+    box-shadow: 0 0 12px #b579ff;
+}
+#ticks i {
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 9px;
+    background: #9287a9;
+    border-radius: 2px; corner-shape: squircle;
+    transform: translate(-50%, -50%);
+    transition: 0.18s;
+}
+#ticks i.on {
+    background: #fff;
+    box-shadow: 0 0 10px #eedcff;
+    height: 14px;
+}
+#depth {
+    position: absolute;
+    appearance: none;
+    -webkit-appearance: none;
+    inset: 0 auto auto -0.86rem;
+    width: calc(100% + 1.72rem);
+    height: 48px;
+    border: none;
+    background: transparent;
+    margin: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+}
+#depth::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1.72rem;
+    height: 1.72rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a274ed 0 20%, white 24%);
+    box-shadow: 0 0 0 5px #b7a1ff42, 0 0 23px #bd79ff;
+    transition: transform 0.17s;
+}
+#depth:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+}
+#depth::-moz-range-thumb {
+    width: 1.72rem;
+    height: 1.72rem;
+    background: white;
+    box-shadow: 0 0 20px #bd79ff;
+    border: 0;
+    border-radius: 50%;
+}
+.rail {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #ac8cff77 transparent;
+    overscroll-behavior-x: contain;
+    padding: 0.45rem 0;
+    scroll-snap-type: x proximity;
+}
+.rail:empty {
+    display: none;
+}
+.rail > button {
+    flex: none;
+    align-self: center;
+}
+.pick {
+    position: relative;
+    flex: none;
+    width: clamp(154px, 19vw, 205px);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    padding: 0 9px 0.35rem;
+    scroll-snap-align: start;
+}
+.pick:before,
+.pick:after {
+    content: "";
+    position: absolute;
+    top: 98px;
+    left: 0;
+    height: 1px;
+    width: 100%;
+    background: #d1c3ff;
+    box-shadow: 0 0 6px #aa92ff;
+}
+.pick:after {
+    left: 50%;
+    height: 8px;
+    width: 8px;
+    transform: translate(-50%, -44%);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 12px #c6aaff;
+}
+.pick .logo {
+    margin-bottom: 24px;
+}
+.pick .logo:hover {
+    background: #c6b4ff16;
+}
+.pick .info {
+    width: 100%;
+    line-height: 1.25;
+    min-height: 70px;
+    overflow-wrap: anywhere;
+}
+.pick .info small {
+    margin-top: 0.32rem;
+    font-size: 0.72rem;
+}
+.pick button:last-child {
+    margin-top: 0.55rem;
+    width: 90%;
+    font-size: 0.8rem;
+}
+.pick[data-score="1"] button:last-child {
+    background: #3c2e5b;
+    border-color: #b79adf;
+}
+.pick:has(.logo[aria-pressed="true"]):after {
+    background: #98ffd6;
+    box-shadow: 0 0 10px #72eab4;
+}
+#intro {
+    margin: 0.85rem 0 0;
+}
+#notice:empty {
+    display: none;
+}
+#pace {
+    width: auto;
+}
+#extras {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+#extras summary {
+    padding: 0.55rem 0;
+}
+#extras[hidden] {
+    display: none;
+}
+@media (max-width: 540px) {
+    header {
+        padding-block: 1rem;
+    }
     main,
     header {
         padding-inline: 1rem;
     }
-    .pick {
-        gap: 0.22rem;
-    }
-    .pick .logo {
-        width: 72px;
+    h1 {
+        font-size: 2.1rem;
     }
     .choices button {
-        padding-inline: 0.3rem;
+        padding: 0.4rem 0.25rem;
+        font-size: 0.78rem;
+    }
+    .rail {
+        margin-inline: -1rem;
+        padding-inline: 0.5rem;
+        scroll-padding: 0.5rem;
+    }
+    .bar {
+        padding-block: 0.55rem;
+    }
+    #intro,
+    .bar label {
         font-size: 0.79rem;
+    }
+    #save {
+        font-size: 0.84rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #ticks i,
+    #depth::-webkit-slider-thumb {
+        transition: none;
     }
 }

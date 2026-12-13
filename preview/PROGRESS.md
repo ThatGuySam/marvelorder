@@ -284,3 +284,8 @@ q10194 created both dedicated databases. Initializing them once with account/000
 q10196 successfully applied both schemas. Deploy the tested /timeline mount only, from d806dedf-3ccb-4b6b-aac2-6582dd3a91ff. Confirm no account or submission controls without service bindings, then verify the three shared links and planner in a fresh profile. No messages or notifications are part of the release.
 
 Deployed 97f13edf-598e-4acb-9767-0e795e389b9a. q10200 passed the public planner, custom studio URLs, six guides, sitemap, fallback, three scroll modes and feature gates. The two databases are initialized. Better Auth and correction intake remain disabled pending the service credentials listed in the setup docs. Agent review is a documented manual handoff.
+
+## Watch plan rail, calendars and creator pages
+Apply preview/mount/calendar.sql to the timeline ACCOUNT_DB. This adds isolated, revocable feed data and rate counters. No account reads or user data migration. Keep email sign-in off until sender setup.
+
+q10215 applied the calendar schema. Verify the slider endpoints, Seen, calendar downloads and the three ten-title watchlists before updating the /timeline mount from 97f13edf-598e-4acb-9767-0e795e389b9a. After release create one synthetic single-film feed, update the time, revoke it and confirm 404. No outreach sends.

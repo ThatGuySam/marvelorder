@@ -1,3 +1,4 @@
+import { handleCalendar } from "./calendar.js";
 import { account } from './account/index.js';
 import { handleCorrections } from './corrections.js';
 import routes from "./routes.json" with { type: "json" };
@@ -10,6 +11,7 @@ export default {
         const url = new URL(request.url);
         const path = url.pathname;
         if (path !== prefix && !path.startsWith(prefix + "/")) return missing();
+        if (path === "/timeline/api/calendar" || path.startsWith("/timeline/api/calendar/")) return handleCalendar(request, env);
         if (path.startsWith('/timeline/api/auth/') || path === '/timeline/api/list') return account(request, env);
         if (path === '/timeline/api/corrections') return handleCorrections(request, env);
         if (!["GET", "HEAD"].includes(request.method))
@@ -18,6 +20,7 @@ export default {
         const redirect = route => Response.redirect(url.origin + prefix + route + url.search, 308);
         if (local === "/title/untitled-x-men-film-1293690/")
             return redirect("/title/x-men-1293690/");
+        if (/^\/for\/(disc-two|techradar|a-bit-of-everything)$/.test(local)) return redirect(local + "/");
         if (pages.has(local + "/")) return redirect(local + "/");
         let response;
         if (local === "/sitemap.xml") {
@@ -34,7 +37,7 @@ export default {
             media.searchParams.set("url", video);
             response = await env.MEDIA.fetch(media.href);
         } else {
-            const page = pages.get(local);
+            const page = pages.get(/^\/for\/(disc-two|techradar|a-bit-of-everything)\/$/.test(local) ? "/" : local);
             if (!page && !/^\/(?:_astro\/|logos\/)?[\w.-]+\.(?:css|js|webp|png|ttf|json|txt)$/.test(local))
                 return missing();
             const file = page || (local === "/data.json" ? "/catalog.json" : local);

@@ -1,0 +1,42 @@
+#schedule {
+    margin-block: 1.25rem;
+    overflow-wrap: anywhere;
+    font-size: .91rem;
+}
+#schedule [hidden] { display: none }
+#schedule p { color: #cec8e6; margin: .6rem 0 }
+#schedule .calendar-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+}
+#schedule label { min-width: 0 }
+#schedule input { min-width: 0; max-width: 100%; text-align: left }
+#schedule input::-webkit-date-and-time-value { text-align: left }
+#schedule ol {
+    padding: 0;
+    margin: .8rem 0;
+    list-style: none;
+    max-height: 17rem;
+    overflow: auto;
+    scrollbar-color: #9685bf transparent;
+}
+#schedule li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem .6rem;
+    align-items: center;
+    padding: .6rem .2rem;
+    border-bottom: 1px solid #cec4ff26;
+}
+#schedule time { color: #d5beff; font-size: .82rem; font-variant-numeric: tabular-nums; flex: 0 1 14rem }
+#schedule strong { flex: 1 1 11rem }
+#schedule details { margin: .75rem 0 0 }
+#schedule summary { font-size: .92rem; padding-block: .75rem }
+#schedule .calendar-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
+#schedule .calendar-buttons a { padding: .75rem 0; margin-right: .5rem }
+#schedule [data-revoke] { color: #ffceba }
+#schedule [role=status]:not(:empty) { padding: .65rem 0; color: #e6dfff }
+@media (max-width: 375px) {
+    #schedule .calendar-controls { grid-template-columns: minmax(0, 1fr) }
+}

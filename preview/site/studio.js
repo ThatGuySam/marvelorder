@@ -1,5 +1,7 @@
 import { prepare } from "./export.js";
-import { phases, name } from "./routes.js";
+import { phases, name, titlePath } from "./routes.js";
+import { creatorTimeline, creators } from "./creators.js";
+import { addTitles } from "./watch.js";
 
 import { timelineURL, readTimeline, limit } from "./share.js";
 
@@ -38,7 +40,42 @@ function automaticLabel(records) {
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function studio(article, api, data, signal, items) {
     let shared;
-    if (typeof items === "string") {
+    const creator = items?.creator;
+    if (creator) {
+        shared = creatorTimeline(creator, data);
+        signal.addEventListener(
+            "abort",
+            () => {
+                if (location.pathname.endsWith("/for/" + creator + "/"))
+                    history.replaceState(
+                        history.state,
+                        "",
+                        new URL("./", import.meta.url)
+                    );
+            },
+            { once: true }
+        );
+        if (!shared) {
+            article.append(
+                "This watchlist is unavailable. Close to explore the timeline."
+            );
+            return;
+        }
+        const seed = creators[creator];
+        article.querySelector("h2").textContent = seed.label;
+        const intro = document.createElement("p");
+        intro.className = "creator-intro";
+        intro.textContent = "A MarvelOrder watchlist · " + seed.intro;
+        if (seed.source) {
+            const source = document.createElement("a");
+            source.href = seed.source;
+            source.textContent = "See the slide at 25:39 ↗";
+            source.target = "_blank";
+            source.rel = "noopener";
+            intro.append(" ", source);
+        }
+        article.append(intro);
+    } else if (typeof items === "string") {
         signal.addEventListener(
             "abort",
             () => {
@@ -87,6 +124,10 @@ export function studio(article, api, data, signal, items) {
         <input type="range" aria-label="Video position" min="0" max="1000" value="1000">
         <select aria-label="Duration"><option>4 s</option><option selected>6 s</option><option>10 s</option></select>
       </div>
+      <div class="saves watch-actions">
+        <button class="save-list primary">Save to my list</button>
+        <button class="switch-view"></button>
+      </div>
       <div class="settings">
         <label>Timeline label<input maxlength="32" placeholder="Automatic"></label>
         <label>Frame<select class="frame"><option value="wide">16:9 Landscape</option><option value="tall">9:16 Portrait</option></select></label>
@@ -97,6 +138,11 @@ export function studio(article, api, data, signal, items) {
       <div class="saves links"><button class="copy-link">Copy timeline link</button><button class="copy-embed">Copy embed code</button></div>
       <input class="copy-manual" readonly aria-label="Copy manually" hidden>
       <div role="status"></div>
+    </div>
+    <div class="watch-panel" hidden>
+      <div class="progress-line"><strong>Watchlist</strong><span aria-live="polite"></span></div>
+      <div class="watch-entries"></div>
+      <small>Saved on this browser. Marking a series covers all seasons.</small>
     </div>
     <div class="library">
       <div class="tools"><strong>Titles</strong><button class="selected">Selected</button><button class="clear">Clear</button></div>
@@ -138,6 +184,115 @@ export function studio(article, api, data, signal, items) {
         raf = 0,
         saving = false;
     const seconds = () => parseInt(duration.value);
+    const watchPanel = $(".watch-panel"),
+        entries = $(".watch-entries"),
+        saveList = $(".save-list"),
+        switchView = $(".switch-view");
+    const seenKey = (r) => "seen-" + r.tmdb.split("/")[1];
+    const seen = new Set(),
+        pending = new Set();
+    let store,
+        failed = false;
+    function updateProgress() {
+        const watched = rows().filter((r) => seen.has(seenKey(r))).length;
+        $(".progress-line span").textContent = failed
+            ? "Storage unavailable"
+            : store
+            ? watched + " of " + picked.size + " seen"
+            : "Loading…";
+        for (const button of entries.querySelectorAll("button")) {
+            const key = button.dataset.key;
+            const done = seen.has(key);
+            button.setAttribute("aria-pressed", String(done));
+            button.textContent = done ? "✓ Seen" : "Mark seen";
+            button.disabled = !store || pending.has(key) || saving;
+        }
+    }
+    async function loadSeen() {
+        if (store || failed) return;
+        try {
+            await import("./localforage.js");
+            const saved = window.localforage;
+            await saved.iterate((value, key) => {
+                if (key.startsWith("seen-") && value) seen.add(key);
+            });
+            store = saved;
+        } catch {
+            failed = true;
+        }
+        if (!signal.aborted) updateProgress();
+    }
+    function watchList() {
+        entries.replaceChildren();
+        for (const r of rows()) {
+            const entry = document.createElement("div");
+            const details = document.createElement("a");
+            details.href = titlePath(r);
+            details.target = "_blank";
+            details.rel = "noopener";
+            details.textContent = name(r);
+            const year = document.createElement("small");
+            year.textContent = (r.date?.slice(0, 4) || "TBA") + " · Details ↗";
+            details.append(year);
+            const button = document.createElement("button");
+            const key = seenKey(r);
+            button.dataset.key = key;
+            button.setAttribute(
+                "aria-label",
+                "Seen " + name(r) + (r.type === "tv" ? " (whole series)" : "")
+            );
+            button.onclick = async () => {
+                if (!store || pending.has(key)) return;
+                const next = !seen.has(key);
+                pending.add(key);
+                updateProgress();
+                try {
+                    await store.setItem(key, next);
+                    if (next) seen.add(key);
+                    else seen.delete(key);
+                } catch {
+                    status.textContent = "Couldn’t save seen history.";
+                } finally {
+                    pending.delete(key);
+                    updateProgress();
+                }
+            };
+            if (r.logo) {
+                const logo = document.createElement("img");
+                logo.alt = "";
+                logo.src = r.logo;
+                logo.loading = "lazy";
+                entry.append(logo);
+            }
+            entry.append(details, button);
+            entries.append(entry);
+        }
+        if (!picked.size)
+            entries.textContent = "Select titles in the editor first.";
+        updateProgress();
+        loadSeen();
+    }
+    function watchMode(on) {
+        root.classList.toggle("watch-mode", on);
+        watchPanel.hidden = !on;
+        $(".library").hidden = on;
+        switchView.textContent = on ? "Edit & export" : "View watchlist";
+        if (on) watchList();
+        else if (picked.size) show(true);
+    }
+    switchView.onclick = () => watchMode(watchPanel.hidden);
+    saveList.onclick = () => {
+        if (addTitles(rows().map((r) => r.slug))) {
+            saveList.textContent = "✓ Saved to my list";
+            status.textContent = "Saved on this browser. ";
+            const link = document.createElement("a");
+            link.href = new URL("./planner/", import.meta.url);
+            link.textContent = "Open my list →";
+            status.append(link);
+        } else
+            status.textContent =
+                "Couldn’t save the list. Check browser storage.";
+    };
     const rows = () => [...picked];
     const matches = () =>
         data.filter(
@@ -173,6 +328,8 @@ export function studio(article, api, data, signal, items) {
                     el.matches(
                         ".png,.mp4,.play,.copy-link,.copy-embed,[type=range]"
                     ));
+        saveList.disabled = saving || !picked.size;
+        updateProgress();
         apply.disabled =
             saving || !matches().length || matches().length > limit;
         for (const el of choices.querySelectorAll("input"))
@@ -180,6 +337,7 @@ export function studio(article, api, data, signal, items) {
     }
     async function refresh() {
         manual.hidden = true;
+        saveList.textContent = "Save to my list";
         pause();
         const job = ++version,
             records = rows();
@@ -383,10 +541,14 @@ export function studio(article, api, data, signal, items) {
             sky: sky.value,
             embed: embedded,
         });
+        // Keep the short address until the creator changes a title or setting.
+        const copyLink = creator && url === timelineURL(shared.records, shared)
+            ? new URL("./for/" + creator + "/", import.meta.url).href
+            : url;
         const ratio = frame.value === "wide" ? "16/9" : "9/16";
         const content = embedded
             ? `<iframe src="${url}" title="Marvel timeline" loading="lazy" style="width:100%;aspect-ratio:${ratio};border:0"></iframe>`
-            : url;
+            : copyLink;
         try {
             await navigator.clipboard.writeText(content);
             manual.hidden = true;
@@ -413,9 +575,11 @@ export function studio(article, api, data, signal, items) {
             sky.value = shared.sky;
         }
         show(true);
+        watchMode(Boolean(creator));
         refresh();
         return;
     }
+    switchView.textContent = "View watchlist";
     const initial = matches();
     const start = Math.max(
         0,

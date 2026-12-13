@@ -330,7 +330,7 @@ export function installUI(api) {
         document.title = name(r) + " — Marvel Order";
     }
     function sync(p, i) {
-        if (active || !phases[p] || /^#(studio|embed)=/.test(location.hash)) return;
+        if (active || !phases[p] || /\/for\/[^/]+\/$/.test(location.pathname) || /^#(studio|embed)=/.test(location.hash)) return;
         const next = phasePath(p);
         if (path() !== next) history.replaceState(null, "", routeURL(next));
         document.title = titleFor(p);
@@ -532,5 +532,6 @@ export function installUI(api) {
     };
     $("#share").onclick = () => openStudio();
     if (/^#(studio|embed)=/.test(location.hash)) openStudio(location.hash);
+    else if (/\/for\/[^/]+\/$/.test(location.pathname)) openStudio({creator:location.pathname.split("/").at(-2)});
     return { sync, details };
 }

@@ -10,6 +10,7 @@ const minutes = Object.fromEntries(guides.flatMap(g=>g.sections.flatMap(s=>s.fil
 <meta name="description" content="Choose a Marvel catch-up route before or after Avengers: Doomsday. Mark films seen, add optional stories and fit a rewatch into your week."/>
 <link rel="canonical" href="https://marvelorder.com/planner/"/>
 <link rel="stylesheet" href="/guide.css"/><link rel="stylesheet" href="/planner.css"/>
+<link rel="stylesheet" href="/schedule.css"/>
 <script type="module" is:inline src="/planner.js"></script>
 </head>
 <body>
@@ -20,17 +21,22 @@ const minutes = Object.fromEntries(guides.flatMap(g=>g.sections.flatMap(s=>s.fil
 <noscript>Turn on JavaScript to customize your list or <a href="/guides/what-can-i-skip-before-avengers-doomsday/">read the skip guide</a>.</noscript>
 <div class="choices"><button id="before" aria-pressed="true">Before Doomsday</button><button id="after" aria-pressed="false">After Doomsday</button></div>
 <div class="controls">
-<label>Recap <output id="level">Quick</output><input type="range" min="0" max="2" value="0" id="depth"/></label>
-<label>Time available<select id="pace"><option value="7">One a week</option><option value="3.5">Two a week</option><option value="1">One a night</option></select></label>
+<label for="depth">Recap depth <output id="level" for="depth">25%</output></label>
+<div id="scrub"><div id="ticks" aria-hidden="true"></div>
+<input type="range" min="0" max="1" step="0.001" value="0.25" id="depth" aria-describedby="intro"/></div>
+<div class="ends"><span>Doomsday only</span><span>Deep dive</span></div>
 </div>
-<p id="intro">Tap a logo to mark it seen. Add optional stops along the way.</p>
+<p id="intro">Slide to add films. Tap a logo to mark it seen.</p>
 <p id="notice" role="status"></p>
-<div id="route"></div>
-<div class="bar"><strong id="estimate"></strong><button class="primary" id="save">Save to my list</button></div>
-<section id="mine"><h2>My list</h2><p id="summary"></p><div id="saved"></div><div id="exports"></div><div id="account"></div></section>
+<div id="route" class="rail" tabindex="0" aria-label="Your suggested films"></div>
+<div class="bar"><strong id="estimate" aria-live="polite"></strong><button class="primary" id="save">Save to my list</button></div>
+<details id="extras"><summary>Optional stops</summary><div class="rail" id="optional" tabindex="0" aria-label="Optional films"></div></details>
+<div class="bar"><label for="pace">Watching pace</label><select id="pace"><option value="7">One a week</option><option value="3.5">Two a week</option><option value="1">One a night</option></select></div>
+<section id="mine"><h2>My list</h2><p id="summary"></p><div id="saved" class="rail" tabindex="0" aria-label="Saved titles"></div><div id="exports"></div><div id="account"></div></section>
+<div id="schedule"></div>
 <section><h2>Add your own picks</h2>
 <input id="search" type="search" placeholder="Search all titles, e.g. Fantastic Four" aria-label="Search all titles"/>
-<div id="results"></div></section>
+<div id="results" class="rail" tabindex="0" aria-label="Search results"></div></section>
 <a href="/guides/what-can-i-skip-before-avengers-doomsday/">What can I skip before Doomsday? →</a>
 </main>
 <dialog><form method="dialog"><button>Close</button></form><h2></h2><p></p><a>Full details →</a></dialog>

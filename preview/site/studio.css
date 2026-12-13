@@ -290,3 +290,103 @@ dialog.studio.embedded[open] {
     background: #101020d9;
     color: #ede5ff;
 }
+.studio article:has(.creator-intro) h2 {
+    margin-bottom: 6px;
+}
+.studio .creator-intro {
+    max-width: 85ch;
+    margin: 0 0 18px;
+    font-size: 15px;
+}
+.studio .creator-intro a,
+.studio [role="status"] a {
+    display: inline;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: #d4c2ff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.workspace .watch-actions {
+    margin-bottom: 14px;
+}
+.workspace.watch-mode .settings,
+.workspace.watch-mode .dates,
+.workspace.watch-mode .saves:not(.watch-actions, .links) {
+    display: none;
+}
+.watch-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 10px;
+}
+.progress-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 16px system-ui;
+}
+.watch-panel small,
+.progress-line span {
+    display: block;
+    font: 13px/1.4 system-ui;
+    color: #c2bfd5;
+}
+.watch-entries {
+    flex: 1 1 0;
+    min-height: 230px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    counter-reset: title;
+}
+.watch-entries > div {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-bottom: 1px solid #ffffff14;
+    counter-increment: title;
+}
+.watch-entries > div::before {
+    content: counter(title, decimal-leading-zero);
+    color: #b8a8e8;
+    font: 600 13px system-ui;
+}
+.watch-entries a {
+    min-width: 0;
+    padding: 10px 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    font: 600 14px/1.4 system-ui;
+    color: white;
+}
+.watch-entries a:hover {
+    text-decoration: underline;
+}
+.watch-entries button {
+    flex: none;
+}
+@media (max-width: 860px) {
+    .watch-entries {
+        flex: auto;
+        min-height: 0;
+    }
+    .studio .creator-intro {
+        margin-bottom: 12px;
+        font-size: 14px;
+    }
+}
+.watch-entries img {
+    width: 48px;
+    height: 40px;
+    object-fit: contain;
+    flex: none;
+    margin: 0;
+}
+@media (min-width: 861px) and (max-width: 1120px), (max-width: 360px) {
+    .watch-entries img {
+        display: none;
+    }
+}
