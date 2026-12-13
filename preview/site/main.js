@@ -48,7 +48,9 @@ document.documentElement.classList.toggle("native-scroll", nativeScroll);
 let scrollStep, painted = false;
 function setRange() {
     scrollStep = step * (nativeScroll && z > 0.46 ? z : 1);
-    document.body.style.height = h + Math.ceil((rows.length - 1) * scrollStep) + "px";
+    const range = Math.ceil((rows.length - 1) * scrollStep);
+    document.body.style.height = nativeScroll && vertical && CSS.supports("height", "100dvh")
+        ? `calc(100dvh + ${range}px)` : h + range + "px";
 }
 const sky = space($("#sky"), () => {
     dirty = true;
@@ -108,22 +110,20 @@ function setup(p) {
     layout();
 }
 function layout(event) {
-    // A collapsing phone toolbar must not write scrollTop mid-fling.
-    const toolbar = nativeScroll && event?.type === "resize" &&
-        w === innerWidth && vertical && innerHeight > innerWidth;
-
+    // lvh is stable through Safari chrome transitions. Only the spacer
+    // follows dvh, so the last title stays reachable without a scroll write.
+    const portrait = innerHeight > innerWidth;
+    const height = nativeScroll && portrait ? $("#sky").clientHeight : innerHeight;
+    if (event?.type === "resize" && nativeScroll && portrait && vertical &&
+        w === innerWidth && h === height && dpr === Math.min(devicePixelRatio, 2)) return;
     w = innerWidth;
-    h = innerHeight;
-    vertical = h > w;
-    if (!toolbar) step = vertical ? clamp(h / 6, 82, 170) : clamp(w / 10, 100, 220);
+    h = height;
+    vertical = portrait;
+    step = vertical ? clamp(h / 6, 82, 170) : clamp(w / 10, 100, 220);
     dpr = Math.min(devicePixelRatio, 2);
     // The backing store is sized just before painting. A resize while
     // the renderer is suspended behind a panel must not clear the rail.
     setRange();
-    if (toolbar) {
-        dirty = true;
-        return;
-    }
     $("nav").replaceChildren();
     for (const g of groups) {
         const b = document.createElement("button");
@@ -200,19 +200,26 @@ const ui = installUI({
     getZoom: () => z,
 });
 addEventListener("resize", layout);
-// During a fast native fling, reuse the already decoded overview sheet.
-// The frame loop restores full artwork even when scrolling stops abruptly.
-let lastScroll = 0, fastUntil = 0, fast = false;
+let scrolling = false, rest;
 addEventListener("scroll", () => {
-    if (nativeScroll && vertical) {
-        const now = performance.now();
-        const delta = Math.abs(scrollY - pos * scrollStep);
-        if (delta > Math.max(8, now - lastScroll) * 0.85) fastUntil = now + 110;
-        lastScroll = now;
-    }
     pos = clamp(scrollY / scrollStep, 0, rows.length - 1);
+    if (!releases.hidden) {
+        if (!scrolling) {
+            scrolling = true;
+            document.documentElement.classList.add("scrolling");
+        }
+        clearTimeout(rest);
+        rest = setTimeout(() => {
+            scrolling = false;
+            document.documentElement.classList.remove("scrolling");
+            dirty = true;
+        }, 110);
+        // Native scrolling already moved the rows. Only the fixed caption
+        // needs new pixels when crossing into a different phase.
+        if (rows[Math.round(pos)].phase === phase) return;
+    }
     dirty = true;
-});
+}, { passive: true });
 document.fonts.load("36px Bebas").then(() => {
     phaseGlyphs.clear();
     dirty = true;
@@ -425,6 +432,80 @@ function date(r) {
     dateLabels.set(r, label);
     return label;
 }
+// Place the moving content in document coordinates. Safari can composite it
+// without waiting for a scroll event, image decoding or the next canvas frame.
+const releases = document.createElement("div");
+releases.id = "releases";
+releases.hidden = true;
+releases.setAttribute("aria-hidden", "true");
+if (nativeScroll) rail.before(releases);
+let builtFor, geometry, lastDetail = -1;
+function buildReleases() {
+    if (builtFor === rows && geometry === [w,h,z].join()) return;
+    builtFor = rows;
+    geometry = [w,h,z].join();
+    lastDetail = -1;
+    const width = w * 0.326 * z, height = step * 0.69 * z;
+    const offset = w * 0.286 * Math.min(z, 1.04);
+    releases.style.setProperty("--unit", z + "px");
+    const items = rows.map((r, i) => {
+        const side = i % 2 ? 1 : -1;
+        const row = document.createElement("div");
+        row.style.top = h / 2 + i * scrollStep + "px";
+        row.style.left = w / 2 + side * offset + "px";
+        const dot = document.createElement("i");
+        dot.style.left = side * (19 * z - offset) + "px";
+        const line = document.createElement("b");
+        const end = width / 2 + (side < 0 && r.season ? 23 : 10) * z;
+        line.style.left = (side > 0 ? 24 * z - offset : end) + "px";
+        line.style.width = Math.max(0, offset - 24 * z - end) + "px";
+        const logo = document.createElement("span");
+        const [sx,sy,iw,ih] = r.tile || [0,0,width,height];
+        const scale = Math.min(width/iw,height/ih);
+        logo.style.width = iw * scale + "px";
+        logo.style.height = ih * scale + "px";
+        if (r.tile) {
+            logo.style.backgroundImage = `url("${overview.src}")`;
+            logo.style.backgroundSize = overview.naturalWidth * scale + "px auto";
+            logo.style.backgroundPosition = `${-sx * scale}px ${-sy * scale}px`;
+        } else logo.textContent = r.title;
+        const label = document.createElement("time");
+        label.textContent = date(r);
+        label.style.top = height / 2 + 24 * z + "px";
+        row.append(dot,line,logo,label);
+        if (r.season && z > 0.7) {
+            const season = document.createElement("small");
+            season.textContent = r.season;
+            season.style.top = ih * scale / 2 + 12 + "px";
+            row.append(season);
+        }
+        return row;
+    });
+    releases.replaceChildren(...items);
+}
+// Upgrade only the resting viewport. The atlas stays underneath while the
+// network is busy and if an individual logo cannot be fetched.
+function sharpen(index) {
+    const radius = Math.ceil(h / scrollStep / 2) + 1;
+    if (lastDetail !== index) {
+        releases.querySelectorAll("canvas").forEach(tile => {
+            if (Math.abs(+tile.dataset.row - index) > radius) tile.remove();
+        });
+        lastDetail = index;
+    }
+    for (let i = Math.max(0,index-radius); i <= Math.min(rows.length-1,index+radius); i++) {
+        const row = rows[i];
+        if (!row.tile) continue;
+        const holder = releases.children[i].querySelector("span");
+        if (holder.firstChild) continue;
+        const {tile} = sprite(row,false);
+        if (tile) {
+            tile.dataset.row = i;
+            holder.append(tile);
+        }
+    }
+}
+
 function draw(now, pos, z) {
     const selectedIndex = rows.indexOf(selected);
     const highlight = selectedIndex >= 0 && dialog.open && !vertical && w > 740;
@@ -442,9 +523,14 @@ function draw(now, pos, z) {
     if (progress < 1) dirty = true;
     hits = [];
     let revealOrder = 0;
-    // Rasterize one pixel per CSS pixel during a fling. Only reallocate
-    // at the speed boundary or on resize, never on every scroll event.
-    const density = fast ? 1 : dpr;
+    const documentRail = nativeScroll && vertical && z === target &&
+        z > 0.46 && overview.naturalWidth > 0;
+    if (documentRail) {
+        buildReleases();
+        if (!scrolling) sharpen(Math.round(pos));
+    }
+    if (releases.hidden === documentRail) releases.hidden = !documentRail;
+    const density = dpr;
     const pixelsWide = Math.floor(w * density);
     const pixelsHigh = Math.floor(h * density);
     if (rail.width !== pixelsWide) rail.width = pixelsWide;
@@ -465,13 +551,13 @@ function draw(now, pos, z) {
             b.setAttribute("aria-current", groups[j].p === p)
         );
     }
-    if (!fast && index !== focus) {
+    if (!scrolling && index !== focus) {
         focus = index;
         ui.sync(p, index);
         $("output").textContent = phaseName(p) + ", " + rows[index].title;
     }
     previousPos = pos;
-    if (!fast) {
+    if (!scrolling) {
         $("#reset").textContent = Math.round(z * 100) + "%";
         $("#overview span").textContent = target < 0.46 ? "Timeline" : "Overview";
         $("#overview").ariaLabel =
@@ -491,7 +577,7 @@ function draw(now, pos, z) {
         for (const sign of [-1, 1]) {
             const b = center + sign * gap;
             c.shadowColor = "#bfcaff";
-            c.shadowBlur = fast ? 0 : 7;
+            c.shadowBlur = 7;
             line(...xy(0, b), ...xy(length, b), 0.9, 1.6);
             c.shadowBlur = 0;
         }
@@ -501,6 +587,7 @@ function draw(now, pos, z) {
             phaseLabel(previousPhase, now, true, length, center, size, spacing);
         phaseLabel(p, now, false, length, center, size, spacing);
     }
+    if (documentRail) return;
     const pad = h < 500 ? 58 : Math.min(98, h * 0.12),
         rh = (h - pad * 2) / groups.length;
     for (const [j, g] of groups.entries()) {
@@ -584,13 +671,7 @@ function draw(now, pos, z) {
             )
                 return;
             const small = m > 0;
-            const proxy = nativeScroll && vertical && !small &&
-                r.tile && overview.naturalWidth;
-            const full = fast && proxy ? null : sprite(r, small);
-            // Keep the logo visible through the handoff to its full-size image.
-            const asset = proxy && (fast || (reveals.has(r) && !full.ready))
-                ? {atlas: true} : full;
-            if (fast && proxy) reveals.set(r, now - 250);
+            const asset = sprite(r, small);
             const entry = asset.atlas ? 1 : reveal(r, now, revealOrder++);
             const along = reduced.matches ? 0 : 20 * (1 - entry) * direction;
             c.globalAlpha = entry * (highlight && !chosen ? 0.21 : 1);
@@ -614,13 +695,6 @@ function draw(now, pos, z) {
 }
 let last = 0;
 function frame(now) {
-    const fling = painted && nativeScroll && vertical && now < fastUntil &&
-        z === target && z > 0.46 && !dialog.open;
-    if (fling !== fast) {
-        fast = fling;
-        document.documentElement.classList.toggle("flinging", fast);
-        dirty = true;
-    }
     const dt = Math.min(45, now - last);
     for (const [i, state] of hoverStates) {
         const t = reduced.matches ? 1 : clamp((now - state.start) / 180, 0, 1);
@@ -642,7 +716,7 @@ function frame(now) {
             if (Math.abs(z - target) < 0.002) z = target;
             dirty = true;
         }
-        if (!fast && (moving || dirty || now < 1800))
+        if ((!scrolling || releases.hidden) && (moving || dirty || now < 1800))
             sky(now, w, h, pos, moving, mode, dirty, mapAmount());
         if (dirty) {
             if (nativeScroll && z === target && scrollStep !== step * (z > 0.46 ? z : 1)) {
@@ -687,6 +761,14 @@ function zoom(value, anchor = 0.5, instant = false) {
     dirty = true;
 }
 function pick(x, y) {
+    if (!releases.hidden) {
+        const i = Math.round((scrollY + y - h / 2) / scrollStep);
+        if (i < 0 || i >= rows.length) return -1;
+        const cx = w / 2 + (i % 2 ? 1 : -1) * w * 0.286 * Math.min(z, 1.04);
+        const cy = h / 2 + i * scrollStep - scrollY;
+        return Math.abs(x - cx) <= w * 0.163 * z + 4 &&
+            Math.abs(y - cy) <= Math.max(22, step * 0.345 * z + 6) ? i : -1;
+    }
     return (
         hits
             .filter((h) => Math.abs(x - h.x) <= h.a && Math.abs(y - h.y) <= h.b)
@@ -783,7 +865,7 @@ function endPointer(e) {
     pointers.delete(e.pointerId);
     if (e.type !== "pointerup") {
         resetGesture();
-        settleZoom();
+        if (wasPinch || !nativeScroll) settleZoom();
         return;
     }
     if (reduced.matches || e.timeStamp - old.time > 65 || wasPinch)
@@ -865,8 +947,10 @@ rail.addEventListener(
 function claimPinch(e) {
     if (e.touches.length > 1 && e.cancelable) e.preventDefault();
 }
-rail.addEventListener("touchstart", claimPinch, { passive: false });
-if (!nativeScroll) rail.addEventListener("touchmove", claimPinch, { passive: false });
+if (!nativeScroll) {
+    rail.addEventListener("touchstart", claimPinch, { passive: false });
+    rail.addEventListener("touchmove", claimPinch, { passive: false });
+}
 rail.onwheel = (e) => {
     velocity = 0;
     if (e.ctrlKey || e.metaKey) {

@@ -854,7 +854,78 @@ a.still:focus-visible {
     }
 }
 
-/* Avoid resampling the moving rail behind fixed controls on every fling frame. */
-html.flinging :is(#catalog, #overview, #zoom) {
+/* Dynamic browser chrome changes the scroll range, never the drawing surface. */
+@media (orientation: portrait) {
+    html.native-scroll :is(#rail, #sky) {
+        height: 100lvh;
+        bottom: auto;
+    }
+}
+#releases {
+    height: 100%;
+    overflow-x: clip;
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    text-align: center;
+    text-transform: uppercase;
+    color: white;
+    font: bold calc(10 * var(--unit)) Arial, sans-serif;
+    letter-spacing: calc(0.85 * var(--unit));
+}
+#releases > div,
+#releases > div > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+#releases :is(i, span, time, small) {
+    transform: translate(-50%, -50%);
+}
+#releases i {
+    width: calc(6 * var(--unit));
+    height: calc(6 * var(--unit));
+    border-radius: 50%;
+    background: white;
+}
+#releases b {
+    height: 1.25px;
+    background: #ebf1ffd4;
+}
+#releases span {
+    display: grid;
+    place-items: center;
+    font: calc(17 * var(--unit))/1 Bebas, sans-serif;
+    background-repeat: no-repeat;
+}
+#releases span:has(canvas) {
+    background-image: none !important;
+}
+#releases canvas {
+    position: static;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+}
+#releases small, #releases time {
+    white-space: nowrap;
+}
+#releases small {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+#releases:not([hidden]) ~ :is(header,footer)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 16svh;
+    background: linear-gradient(#03040c 12%, #03040ce6 45%, transparent);
+    z-index: -1;
+}
+#releases:not([hidden]) ~ footer::before {
+    inset: auto 0 0;
+    transform: rotate(180deg);
+}
+html.scrolling :is(#catalog, #overview, #zoom) {
     backdrop-filter: none;
 }

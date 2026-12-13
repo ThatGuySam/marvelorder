@@ -238,3 +238,8 @@ Review found a temporary catalog background on narrow phones. Removed the color 
 Both reviewers accepted 41a05521. Repeat benchmark 46.5, touch, restore, history, fallback and mount checks passed. In-flight capture shifted, so confirm on iOS. Updating only existing marvelorder-timeline from 4d700604-043d-4f83-a5ea-bb4ef6141705.
 
 Deployed 20d7f4ae-6d83-4ea6-870c-c7e47fbe3519. Only main.js and style.css uploaded. Public bytes match and Phase Six canonical passes with and without the flag.
+
+## December 13 · iPhone scroll latency and browser chrome
+The previous build resized both canvases on six simulated toolbar changes. The new portrait ?scroll=native path uses a large viewport height for the fixed canvases and a dynamic viewport spacer. Logos, dates and connectors now scroll in the document. The phase stays fixed. Only nearby art upgrades after settling. Normal mode, overview and landscape still use canvas. Removing the native touchstart cancellation lets one-finger panning start without consulting that handler.
+
+Run preview/verify-native.cjs against the local mount using the same setup as preview/bench-scroll.cjs. It checks movement within the same task, toolbar heights, tap selection, zoom, overview and rotation. Test on physical Safari for actual input-to-display latency. Local Rust wasm32 visibility kernel (216 rows, 100,000 passes, matching checksum 90582352) took 0.000257 ms per pass vs JS 0.000262 ms warm. No runtime change justified. Browser comparison and review pending before rollout.
