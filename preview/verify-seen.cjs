@@ -28,7 +28,7 @@ async function check() {
         });
         await legacy.evaluate(() => localforage.setItem("seen-1726", true));
         const title = (slug) =>
-            page.goto(base + "/title/" + slug + "/?scroll=native", {
+            page.goto(base + "/title/" + slug + "/", {
                 waitUntil: "domcontentloaded",
             });
         const pressed = (value) =>

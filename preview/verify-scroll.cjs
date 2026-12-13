@@ -27,7 +27,8 @@ const url = base + "/phase-three/";
         await fail.goto(url);
         await fail.waitForSelector("#directory h1",{timeout:5000});
         console.log("PASS failed module fallback");
-        for (const native of [false,true]) {
+        for (const query of ["", "?scroll=legacy", "?scroll=native"]) {
+            const native = query !== "?scroll=legacy";
             const p=await browser.newPage(mobile);
             p.setDefaultTimeout(8000);
             const errors=[];
@@ -35,7 +36,7 @@ const url = base + "/phase-three/";
             let release;
             const blocked=new Promise(resolve=>release=resolve);
             await p.route("**/data.json",async r=>{await blocked;await r.continue()});
-            await p.goto(url+(native?"?scroll=native":""),{waitUntil:"domcontentloaded"});
+            await p.goto(url+query,{waitUntil:"domcontentloaded"});
             await p.waitForTimeout(350);
             assert(!await p.isVisible("#directory"));
             release();
@@ -56,7 +57,7 @@ const url = base + "/phase-three/";
             await p.fill("input[type=search]","Doomsday");
             await p.press("input[type=search]","Enter");
             await p.waitForSelector("dialog.details");
-            assert.equal(new URL(p.url()).search,native?"?scroll=native":"");
+            assert.equal(new URL(p.url()).search,query);
             await p.click("#close");
             await p.click("#settings");
             await p.getByText("Browse the text index").click();
@@ -68,9 +69,9 @@ const url = base + "/phase-three/";
             assert.equal(await p.textContent("#reset"),"75%");
             await p.setViewportSize({width:844,height:390});
             await p.waitForTimeout(350);
-            assert.equal(new URL(p.url()).search,native?"?scroll=native":"");
+            assert.equal(new URL(p.url()).search,query);
             assert.deepEqual(errors,[]);
-            console.log("PASS",native?"native":"control","swipe travel",distance,"search, close, text mode, zoom, rotate");
+            console.log("PASS",query || "default native","swipe travel",distance,"search, close, text mode, zoom, rotate");
         }
     } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -19,7 +19,7 @@ const sharp = require("sharp");
             hasTouch: true,
         });
         page.on("pageerror", (e) => console.error(e.message));
-        await page.goto(process.argv[2] + "/upcoming/?scroll=native");
+        await page.goto(process.argv[2] + "/upcoming/");
         let visibleBoxes;
         for (const load of ["cold", "reload"]) {
             if (load === "reload") await page.reload();

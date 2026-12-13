@@ -16,7 +16,7 @@ const assert = require("node:assert/strict");
         });
         const errors = [];
         page.on("pageerror", (e) => errors.push(e.message));
-        await page.goto(process.argv[2] + "/phase-six/?scroll=native");
+        await page.goto(process.argv[2] + "/phase-six/");
         await page.waitForSelector("body.ready");
         await page.waitForTimeout(1000);
         const result = await page.evaluate(async () => {

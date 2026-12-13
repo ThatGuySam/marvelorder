@@ -8,7 +8,7 @@ const wide = process.argv.includes("--wide");
 async function measure(page) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(base + "/phase-six/?scroll=native");
+    await page.goto(base + "/phase-six/");
     await page.waitForSelector("body.ready");
     await page.waitForTimeout(900);
     const session = await page.context().newCDPSession(page);

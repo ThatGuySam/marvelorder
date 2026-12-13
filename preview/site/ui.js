@@ -21,9 +21,12 @@ export const records = await fetch("/catalog.json")
     .catch(() => fetch("/data.json").then((r) => r.json()));
 export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
-const experiment = new URLSearchParams(location.search).get("scroll");
-export const nativeScroll = experiment === "native";
-const routeURL = (url) => nativeScroll ? url + "?scroll=native" : url;
+const scrollMode = new URLSearchParams(location.search).get("scroll");
+export const nativeScroll = scrollMode !== "legacy";
+const routeURL = (url) => {
+    if (!nativeScroll) return url + "?scroll=legacy";
+    return scrollMode === "native" ? url + "?scroll=native" : url;
+};
 const initial = locationIndex(data, path());
 if (initial >= 0) window.initialIndex = initial;
 function node(tag, value, parent = article, klass = "") {
