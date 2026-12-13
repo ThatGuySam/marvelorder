@@ -258,3 +258,5 @@ The screenshot showed the fixed Upcoming rail without any scrolling content. At 
 Added a handoff check for an undersized or unpositioned layer. The canvas keeps drawing if the layout is invalid. A deliberately clipped stylesheet passed the fallback screenshot test. Desktop WebKitGTK under a headless display with timer-driven frames showed artwork with both layouts, so the exact physical iPhone symptom remains unconfirmed.
 
 q9815 passed the 229 mount checks, logo tests, gestures, toolbar, rotation and route history. Deploying only the existing /timeline Worker from 4142f46c-96dd-4b94-9d83-3d8203bb713d.
+
+Deployed afad1513-a263-408d-a222-f7b44f1291f0. Live script and stylesheet matched. q9823 passed on the public Upcoming URL for cold load, reload and forced clipping.
