@@ -289,3 +289,6 @@ Deployed 97f13edf-598e-4acb-9767-0e795e389b9a. q10200 passed the public planner,
 Apply preview/mount/calendar.sql to the timeline ACCOUNT_DB. This adds isolated, revocable feed data and rate counters. No account reads or user data migration. Keep email sign-in off until sender setup.
 
 q10215 applied the calendar schema. Verify the slider endpoints, Seen, calendar downloads and the three ten-title watchlists before updating the /timeline mount from 97f13edf-598e-4acb-9767-0e795e389b9a. After release create one synthetic single-film feed, update the time, revoke it and confirm 404. No outreach sends.
+
+Deployed 42022b0 as 5dc93f1a-3d38-4788-8568-89cc54dc9c85. q10240 passed 233 mounted pages, share and feed checks. q10243 verified planner, guides, scroll modes and Seen. q10244 and q10246 checked creator editing, schedule persistence, calendar controls and DST in mobile Chromium. q10252 passed live planner, download, three watchlists, old links, sitemap and scroll modes. Calendar publishing is explicit and managed from the publishing browser. Email sign-in still needs the sender and secrets described in mount/account/README.md.
+q10253 verified the production feed with one synthetic film, confirmed the new start time after updating, deleted the feed and confirmed 404.
