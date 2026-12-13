@@ -268,3 +268,5 @@ Deployed 133ebe0d-c369-43a3-bb9a-b0630d4f604a. All three changed assets matched 
 
 ## December 13 · Native scroll by default
 Standard timeline URLs use native scrolling and keep clean paths. Existing ?scroll=native links still work. For comparison use ?scroll=legacy. The logo, toolbar, Seen and benchmark scripts now exercise ordinary URLs. The gesture suite covers all three modes and checks the URL after navigation. q9877 passed the 229 mount checks and measured 58.6 fps in Chromium. Roll out only the existing /timeline Worker from 133ebe0d-c369-43a3-bb9a-b0630d4f604a after the gesture and route checks pass.
+
+Deployed 69c4efc6-2da5-41ac-bf6e-a7bffc166212. Public ui.js matched the tested build. q9884 passed default native, explicit native, legacy, toolbar and logo checks. The local isolation check flagged Cloudflare /cdn-cgi/rum requests. q9890 passed desktop navigation and asset isolation with that one production analytics path allowed. Physical iPhone performance was not measured.
