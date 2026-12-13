@@ -24,6 +24,11 @@ for (const path of ["/", "/timeline-other", "/en/", "/robots.txt", "/timeline/pa
     assert.equal((await get(path)).status, 404);
 assert.equal((await get("/timeline/", "HEAD")).body, null);
 assert.equal((await get("/timeline/", "POST")).status, 405);
+const xml = await (await get("/timeline/sitemap.xml")).text();
+assert(!xml.includes("/title/"));
+for (const route of routes.filter(path => !path.startsWith("/title/"))) {
+    assert(xml.includes("<loc>" + origin + "/timeline" + route + "</loc>"));
+}
 const media = "/motion?url=" + encodeURIComponent("https://youtu.be/Q7GtCsXn1yE");
 assert.equal(await (await get("/timeline" + media)).text(), "https://media.invalid" + media);
 console.log("PASS", routes.length, "canonical, indexing, redirect, isolation and media checks");

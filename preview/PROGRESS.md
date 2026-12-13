@@ -197,3 +197,31 @@ the old origin redirect. Keep the route boundary narrow.
 The December 12 catalog audit records remaining regional and evidence
 gaps. See docs/research for the search priorities, outreach sources and
 storage comparison. The mount is a snapshot. Rebuild for future updates.
+
+## December 13 • startup, scroll experiment and guides
+
+The phone recording shows the server-rendered index during startup.
+A head script now defers display until the first draw, with a four-second
+fallback and immediate recovery on a failed module request. The original
+index and links are in HTML with JS disabled. Settings still opens it.
+
+Compare /timeline/phase-six/ with /timeline/phase-six/?scroll=native.
+The existing fixed canvas already uses document scroll. The experiment
+hands portrait panning to the browser, drops synthetic touch momentum,
+scales travel at settled zoom and avoids scroll writes during toolbar
+resizes. Search and phase navigation preserve the flag. Test a slow drag,
+abrupt stop, fling, pinch, rotate, and sheet dismissal on physical iOS
+before considering a default change. Canvas repaint still needs the main
+thread. No physical iOS latency or ranking measurement is claimed.
+
+The three static guides are linked in the catalog menu and HTML index
+and included at /timeline/sitemap.xml. The film-only first-time checklist
+links to the older MCU catalog. Refresh the dated guides at release time.
+Run preview/verify-scroll.cjs with Playwright on NODE_PATH and the mounted
+base URL as the argument. Route checks, mobile touch emulation, JS-off,
+delayed data, module failure, desktop wheel in both axes and corners passed.
+The independent code review accepted the source. The next deployment
+targets only marvelorder-timeline on the existing two route patterns.
+Previous version d807553d-945c-426b-b633-9d02e4782937.
+
+Final visual review passed on phone and desktop. Deploying the accepted build now.

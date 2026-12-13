@@ -1,0 +1,90 @@
+{
+  "title": "What to Watch Before Avengers: Doomsday",
+  "description": "Only one film? Pick The Fantastic Four: First Steps. Returning after Endgame? Add Thunderbolts if you have time. No time for homework? Skip the catch-up.",
+  "sections": [
+    {
+      "heading": "No homework: go straight to Doomsday",
+      "text": "Disney lists December 18, 2026 for the theatrical release. If your ticket is already booked, keep it. Disney says you can skip the marathon. You might miss a few references, but you can always go back to a character’s earlier films afterward.",
+      "films": []
+    },
+    {
+      "heading": "One film before opening night",
+      "text": "First Steps introduces the whole team in under two hours. You can start here even if you’ve never seen the earlier Fantastic Four films. Stay through the credits.",
+      "films": [
+        {
+          "slug": "the-fantastic-4-first-steps-617126",
+          "note": "Our pick for a newcomer.",
+          "minutes": 115
+        }
+      ]
+    },
+    {
+      "heading": "Two optional extras after First Steps",
+      "text": "Stopped after Endgame? The two extras below take 4 hours and 4 minutes together. For a two-film evening, pair First Steps with Thunderbolts (4 hours and 1 minute). All three take 5 hours and 59 minutes before breaks.",
+      "films": [
+        {
+          "slug": "thunderbolts-986056",
+          "note": "Meet the team and stay through the credits.",
+          "minutes": 126
+        },
+        {
+          "slug": "captain-america-brave-new-world-822119",
+          "note": "Catch up with Sam Wilson.",
+          "minutes": 118
+        }
+      ]
+    },
+    {
+      "heading": "Already seen those? Stop here",
+      "text": "If you’ve seen those three, save the rest of the evening. Disney’s Countdown collection has more ideas if you’re curious about a particular character.",
+      "films": []
+    },
+    {
+      "heading": "Optional longer route: meet the original X-Men",
+      "text": "Watch X-Men and X2 back to back for an introduction to the original cast. Both appear in Disney’s Countdown collection. You can leave the other branches for later.",
+      "films": [
+        {
+          "slug": "x-men-36657",
+          "note": "Start with the 2000 live-action film to meet the original ensemble.",
+          "minutes": 104
+        },
+        {
+          "slug": "x2-36658",
+          "note": "Continue with the 2003 sequel after X-Men.",
+          "minutes": 133
+        }
+      ]
+    },
+    {
+      "heading": "Do I need Loki or the Disney+ shows?",
+      "text": "You can follow our picks without a Disney+ series. For more on the multiverse, Disney also suggests Loki and Doctor Strange in the Multiverse of Madness.",
+      "films": []
+    }
+  ],
+  "sources": [
+    {
+      "label": "Disney+: Countdown to Doomsday — release date, optional viewing and collection; revised November 25, 2026",
+      "url": "https://www.disneyplus.com/explore/articles/countdown-to-avengers-doomsday"
+    },
+    {
+      "label": "Disney Movies: The Fantastic Four: First Steps — introduction and 115-minute runtime",
+      "url": "https://movies.disney.com/the-fantastic-four-first-steps"
+    },
+    {
+      "label": "Disney Movies: Thunderbolts — ensemble and 126-minute runtime",
+      "url": "https://movies.disney.com/thunderbolts"
+    },
+    {
+      "label": "Disney Movies: Captain America: Brave New World — Sam Wilson and 118-minute runtime",
+      "url": "https://movies.disney.com/captain-america-brave-new-world"
+    },
+    {
+      "label": "20th Century Studios: X-Men — 2000 release and 104-minute runtime",
+      "url": "https://www.20thcenturystudios.com/movies/x-men"
+    },
+    {
+      "label": "20th Century Studios: X2 — 2003 release and 133-minute runtime",
+      "url": "https://www.20thcenturystudios.com/movies/x2"
+    }
+  ]
+}

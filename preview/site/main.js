@@ -1,5 +1,5 @@
 import { space } from "./space.js";
-import { data, installUI } from "./ui.js";
+import { data, installUI, nativeScroll } from "./ui.js";
 const $ = (s) => document.querySelector(s),
     rail = $("#rail"),
     c = rail.getContext("2d"),
@@ -44,6 +44,12 @@ let pos = 0,
 let selected = null,
     selectedAt = 0;
 const pointers = new Map();
+document.documentElement.classList.toggle("native-scroll", nativeScroll);
+let scrollStep, painted = false;
+function setRange() {
+    scrollStep = step * (nativeScroll && z > 0.46 ? z : 1);
+    document.body.style.height = h + Math.ceil((rows.length - 1) * scrollStep) + "px";
+}
 const sky = space($("#sky"), () => {
     dirty = true;
 });
@@ -101,15 +107,23 @@ function setup(p) {
     previousPos = pos;
     layout();
 }
-function layout() {
+function layout(event) {
+    // A collapsing phone toolbar must not write scrollTop mid-fling.
+    const toolbar = nativeScroll && event?.type === "resize" &&
+        w === innerWidth && vertical && innerHeight > innerWidth;
+
     w = innerWidth;
     h = innerHeight;
     vertical = h > w;
-    step = vertical ? clamp(h / 6, 82, 170) : clamp(w / 10, 100, 220);
+    if (!toolbar) step = vertical ? clamp(h / 6, 82, 170) : clamp(w / 10, 100, 220);
     dpr = Math.min(devicePixelRatio, 2);
     rail.width = w * dpr;
     rail.height = h * dpr;
-    document.body.style.height = h + Math.ceil((rows.length - 1) * step) + "px";
+    setRange();
+    if (toolbar) {
+        dirty = true;
+        return;
+    }
     $("nav").replaceChildren();
     for (const g of groups) {
         const b = document.createElement("button");
@@ -133,18 +147,18 @@ function layout() {
 }
 function move(i) {
     pos = clamp(i, 0, rows.length - 1);
-    scrollTo(0, pos * step);
+    scrollTo(0, pos * scrollStep);
     dirty = true;
 }
 function jump(i) {
     velocity = 0;
     target = 1;
     hover = -1;
-    if (phase < 0 || z < 0.8 || reduced.matches || Math.abs(i - pos) > 10)
+    if ((nativeScroll && z !== 1) || phase < 0 || z < 0.8 || reduced.matches || Math.abs(i - pos) > 10)
         move(i);
     else
         scrollTo({
-            top: clamp(i, 0, rows.length - 1) * step,
+            top: clamp(i, 0, rows.length - 1) * scrollStep,
             behavior: "smooth",
         });
     dirty = true;
@@ -187,7 +201,7 @@ const ui = installUI({
 });
 addEventListener("resize", layout);
 addEventListener("scroll", () => {
-    pos = clamp(scrollY / step, 0, rows.length - 1);
+    pos = clamp(scrollY / scrollStep, 0, rows.length - 1);
     dirty = true;
 });
 document.fonts.load("36px Bebas").then(() => {
@@ -602,7 +616,21 @@ function frame(now) {
         }
         if (moving || dirty || now < 1800)
             sky(now, w, h, pos, moving, mode, dirty, mapAmount());
-        if (dirty) draw(now, pos, z);
+        if (dirty) {
+            if (nativeScroll && z === target && scrollStep !== step * (z > 0.46 ? z : 1)) {
+                setRange();
+                move(pos);
+            }
+            draw(now, pos, z);
+            if (!painted) {
+                painted = true;
+                clearTimeout(window.indexTimeout);
+                if (!document.documentElement.classList.contains("starting") &&
+                    $("#directory").scrollTop > 0) document.body.classList.add("reading");
+                document.body.classList.add("ready");
+                document.documentElement.classList.remove("starting");
+            }
+        }
     }
     requestAnimationFrame(frame);
 }
@@ -701,6 +729,8 @@ rail.onpointermove = (e) => {
     if (!start) return;
     if (!start.drag && Math.hypot(x - start.x, y - start.y) < 6) return;
     start.drag = true;
+    // A native pan dispatches pointercancel. Never synthesize a second fling.
+    if (nativeScroll && e.pointerType === "touch" && vertical) return;
     const dx = old.x - x,
         dy = old.y - y;
     if (z <= 0.46) return;
@@ -804,20 +834,11 @@ rail.addEventListener(
     },
     { passive: false }
 );
-rail.addEventListener(
-    "touchstart",
-    (e) => {
-        if (e.touches.length > 1) e.preventDefault();
-    },
-    { passive: false }
-);
-rail.addEventListener(
-    "touchmove",
-    (e) => {
-        if (e.touches.length > 1) e.preventDefault();
-    },
-    { passive: false }
-);
+function claimPinch(e) {
+    if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+}
+rail.addEventListener("touchstart", claimPinch, { passive: false });
+if (!nativeScroll) rail.addEventListener("touchmove", claimPinch, { passive: false });
 rail.onwheel = (e) => {
     velocity = 0;
     if (e.ctrlKey || e.metaKey) {

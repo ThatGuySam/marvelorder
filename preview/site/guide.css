@@ -1,0 +1,23 @@
+@font-face { font-family:Bebas; src:url(bebas.ttf); font-display:swap }
+* { box-sizing:border-box }
+html { color-scheme:dark; background:#070812; color:#f6f4ff; font:17px/1.55 system-ui,sans-serif }
+body { margin:0; background:linear-gradient(#07081255,#070812 34rem),url(dust0.webp) center top/auto 38rem no-repeat }
+main, header { margin:auto; max-width:50rem; padding:1.6rem clamp(1.2rem,5vw,3rem) }
+header { display:flex; justify-content:space-between; align-items:center; font-size:.88rem; color:#d5caff }
+header a { font-size:1.23rem; letter-spacing:-.05em; color:white; text-decoration:none }
+a { color:#dbceff; text-underline-offset:.22em }
+a:hover { color:white }
+a:focus-visible { outline:3px solid #ddbaff; outline-offset:4px }
+h1,h2 { font:clamp(3rem,8vw,5rem)/1 Bebas,sans-serif; margin:.35em 0; text-wrap:balance }
+h2 { font-size:2.25rem }
+.date, .runtime { color:#c6b6ff; font-size:.76rem; font-weight:bold; text-transform:uppercase; letter-spacing:.09em }
+.lead { font-size:1.23rem; text-wrap:pretty }
+nav { display:flex; gap:.6rem; flex-wrap:wrap; margin:1.5rem 0 }
+nav a { padding:.65rem 1rem; border-radius:2rem; corner-shape: squircle; border:1px solid #d9ceff55; background:#17152bc9; text-decoration:none; font-size:.9rem }
+nav a:hover { background:#30274b }
+section { border-top:1px solid #cec4ff33; padding:1.5rem 0 }
+ol,ul { padding-left:1.6rem }
+li { padding:.45rem 0 .45rem .4rem }
+li::marker,small { color:#b6a3eb }
+li div { color:#c6c5d8; font-size:.93rem }
+ol a { font-weight:650 }

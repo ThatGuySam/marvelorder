@@ -1,4 +1,5 @@
 import { trailerURL } from "./routes.js";
+import { guides } from "./guides.js";
 import { cinema } from "./cinema.js";
 import {
     phases,
@@ -20,6 +21,9 @@ export const records = await fetch("/catalog.json")
     .catch(() => fetch("/data.json").then((r) => r.json()));
 export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
+const experiment = new URLSearchParams(location.search).get("scroll");
+export const nativeScroll = experiment === "native";
+const routeURL = (url) => nativeScroll ? url + "?scroll=native" : url;
 const initial = locationIndex(data, path());
 if (initial >= 0) window.initialIndex = initial;
 function node(tag, value, parent = article, klass = "") {
@@ -52,7 +56,7 @@ const fold = (s) =>
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
 export function installUI(api) {
-    document.body.classList.add("ready");
+
     let active = null,
         returnPath = "";
     const titleFor = (p) => phases[p] + " — Marvel Order";
@@ -83,7 +87,7 @@ export function installUI(api) {
             history.replaceState(
                 null,
                 "",
-                returnPath || phasePath(api.getPhase())
+                routeURL(returnPath || phasePath(api.getPhase()))
             );
             document.title = titleFor(
                 api.getRows()[api.getIndex()]?.phase ?? 6
@@ -249,13 +253,13 @@ export function installUI(api) {
                 b.textContent = location.href;
             }
         });
-        if (!fromRoute) history.replaceState(null, "", titlePath(r));
+        if (!fromRoute) history.replaceState(null, "", routeURL(titlePath(r)));
         document.title = name(r) + " — Marvel Order";
     }
     function sync(p, i) {
         if (active || !phases[p]) return;
         const next = phasePath(p);
-        if (path() !== next) history.replaceState(null, "", next);
+        if (path() !== next) history.replaceState(null, "", routeURL(next));
         document.title = titleFor(p);
     }
     function route() {
@@ -290,9 +294,11 @@ export function installUI(api) {
                 close();
                 api.setAll(v);
             });
+        node("h3", "Viewing guides");
+        for (const guide of guides) link(guide.label, guide.path);
         node("h3", "Jump to an era");
         for (const p of new Set(api.getRows().map((r) => r.phase))) {
-            const a = link(phases[p], phasePath(p));
+            const a = link(phases[p], routeURL(phasePath(p)));
             a.onclick = (e) => {
                 if (e.metaKey || e.ctrlKey) return;
                 e.preventDefault();
@@ -414,7 +420,7 @@ export function installUI(api) {
             for (const r of records)
                 link(
                     name(r) + " · " + when(r),
-                    titlePath(r),
+                    routeURL(titlePath(r)),
                     node("li", "", list)
                 );
             document.body.classList.add("reading");

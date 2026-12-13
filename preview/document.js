@@ -7,6 +7,7 @@ import {
     when,
     liveRows,
 } from "./site/routes.js";
+import { guides } from "./site/guides.js";
 export function paths(rows) {
     return ["/", ...phases.map((_, p) => phasePath(p)), ...rows.map(titlePath)];
 }
@@ -69,13 +70,15 @@ export function page(rows, path) {
         "<h2>Explore eras</h2>" +
         phases.map((label, p) => link(phasePath(p), label)).join(" ") +
         " " +
-        link("/", "All releases");
+        link("/", "All releases") +
+        "<h2>Viewing guides</h2>" +
+        guides.map((g) => link(g.path, g.label)).join(" ");
     return { title, description, content };
 }
 export function sitemap(rows, origin) {
     return (
         '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-        paths(rows)
+        [...paths(rows), ...guides.map(g => g.path)]
             .map((p) => "<url><loc>" + escape(origin + p) + "</loc></url>")
             .join("") +
         "</urlset>"

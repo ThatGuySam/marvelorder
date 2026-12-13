@@ -16,6 +16,13 @@ export default {
             return redirect("/title/x-men-1293690/");
         if (pages.has(local + "/")) return redirect(local + "/");
         let response;
+        if (local === "/sitemap.xml") {
+            const urls = routes.filter(path => !path.startsWith("/title/"))
+                .map(path => "<url><loc>https://marvelorder.com/timeline" + path + "</loc></url>");
+            return new Response(request.method === "HEAD" ? null :
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>",
+                {headers: {"Content-Type":"application/xml; charset=utf-8"}});
+        }
         if (local === "/motion") {
             const video = url.searchParams.get("url");
             if (!/^https:\/\/youtu\.be\/[\w-]{11}$/.test(video)) return missing();

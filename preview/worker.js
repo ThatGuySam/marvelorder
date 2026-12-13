@@ -59,6 +59,12 @@ export default {
             path.includes(".")
         )
             return env.ASSETS.fetch(request);
+        if (path.startsWith("/guides/")) {
+            const asset = await env.ASSETS.fetch(request);
+            const response = new Response(asset.body, asset);
+            response.headers.set("X-Robots-Tag", "noindex");
+            return response;
+        }
         const rows = await releases(env);
         const headers = { "Cache-Control": "public, max-age=60" };
         if (url.hostname.endsWith(".workers.dev"))

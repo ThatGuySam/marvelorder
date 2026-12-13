@@ -1,0 +1,69 @@
+---
+import { guides } from "../../../site/guides.js";
+import rows from "../../../site/data.json";
+import { titlePath, name } from "../../../site/routes.js";
+export function getStaticPaths() {
+    return guides.map(g => ({params: {guide: g.path.split("/")[2]}, props: g}));
+}
+const {id, path} = Astro.props;
+const files = import.meta.glob("../../../guides/*.json", {eager:true, import:"default"});
+const guide = files["../../../guides/" + id + ".json"];
+const canonical = "https://marvelorder.com" + path;
+let nextFilm = 1;
+const sections = guide.sections.map(section => {
+    const films = (section.films || []).map(film => {
+        const row = rows.find(row => row.slug === film.slug);
+        if (!row || row.archived) throw Error("Unknown film " + film.slug);
+        return {...film, title: name(row), url: titlePath(row)};
+    });
+    const minutes = films.every(f => f.minutes > 0) ? films.reduce((n,f) => n+f.minutes,0) : 0;
+    const start = id === "first-time" ? nextFilm : 1;
+    nextFilm += films.length;
+    return {...section, films, minutes, start};
+});
+const duration = (n) => n < 60 ? n+" min" : Math.floor(n/60)+"h "+n%60+"m";
+const schema = {
+    "@context":"https://schema.org", "@type":"Article", headline:guide.title,
+    dateModified:"2026-12-13", description:guide.description, url:canonical,
+    citation:guide.sources.map(s => s.url),
+    hasPart:sections.map(s => ({"@type":"Article",headline:s.heading,articleBody:s.text,
+        mainEntity:s.films.length ? {"@type":"ItemList",name:s.heading,
+            itemListElement:s.films.map((f,i) => ({"@type":"ListItem",position:i+1,name:f.title}))} : undefined})),
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>{guide.title} | Marvel Order</title>
+    <meta name="description" content={guide.description}/>
+    <link rel="canonical" href={canonical}/>
+    <link rel="stylesheet" href="/guide.css"/>
+    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll("<","\\u003c")}></script>
+</head>
+<body>
+<header><a href="/">← Marvel<strong>Order</strong></a><span>Viewing guides</span></header>
+<main>
+    <p class="date">Updated 13 December 2026</p>
+    <h1>{guide.title}</h1>
+    <p class="lead">{guide.description}</p>
+    <nav aria-label="In this guide">{sections.map((s,i) => <a href={"#part-"+i}>{s.heading}</a>)}</nav>
+    {sections.map((s,i) => <section id={"part-"+i}>
+        <h2>{s.heading}</h2>
+        {s.minutes > 0 && <strong class="runtime">{duration(s.minutes)} · {s.films.length} {s.films.length === 1 ? "film" : "films"}</strong>}
+        <p>{s.text}</p>
+        {s.films.length > 0 && <ol start={s.start}>{s.films.map(f => <li>
+            <a href={f.url}>{f.title}</a>{f.minutes && <small> · {duration(f.minutes)}</small>}
+            {f.note && <div>{f.note}</div>}
+        </li>)}</ol>}
+    </section>)}
+    {id === "first-time" && <p><a href="https://marvelorder.com/marvel-cinematic-universe-movies-in-order/">See the complete MCU catalog with series →</a></p>}
+    <section><h2>Sources</h2>
+    <ul>{guide.sources.map(s => <li><a href={s.url}>{s.label}</a></li>)}</ul></section>
+    <section><h2>Keep exploring</h2>
+    <nav>{guides.filter(g => g.id !== id).map(g => <a href={g.path}>{g.label}</a>)}
+    <a href="/">Explore the timeline →</a></nav></section>
+</main>
+</body>
+</html>

@@ -38,6 +38,13 @@ canvas {
 #rail {
     cursor: grab;
 }
+html.native-scroll {
+    overflow-anchor: none;
+    overscroll-behavior-y: contain;
+}
+html.native-scroll #rail:not(.map) {
+    touch-action: pan-y;
+}
 #rail:active {
     cursor: grabbing;
 }
@@ -426,6 +433,7 @@ nav button[aria-current="true"]::after {
     width: auto;
     margin: 0 12px 6px 0;
 }
+html.starting #directory,
 body.ready:not(.reading) #directory {
     display: none;
 }

@@ -1,0 +1,239 @@
+{
+  "title": "Marvel Movies in Release Order: First-Time Watch Guide",
+  "description": "Start with Iron Man, follow release order, and watch the credits before moving on. Use this spoiler-free checklist of all 38 released MCU films.",
+  "sections": [
+    {
+      "heading": "Your first watch: choose release order",
+      "text": "Release order introduces each team as audiences first met them. Start with Iron Man. Save story chronology for a rewatch. This list covers MCU feature films through December 13, 2026 and leaves shows, shorts and specials for later.",
+      "films": []
+    },
+    {
+      "heading": "Credits: a simple spoiler-safe routine",
+      "text": "For this release-order checklist, turn off autoplay or cancel the next-title countdown and let each film run through the final credits. A scene may appear during the credits, at the very end, or both. Do not stop after the first one. Some films have no extra scene. Avoid searching for scene explanations or watching trailers for later films before you reach them. These instructions refer to the original releases. Bonus material added to later theatrical rereleases can preview newer films.",
+      "films": []
+    },
+    {
+      "heading": "If you choose timeline order instead",
+      "text": "Watching Captain Marvel or Ant-Man and the Wasp early? Save both films’ credits scenes until after Avengers: Infinity War and before Endgame. If you move Black Widow earlier, wait until after Endgame for its end-credits scene.",
+      "films": []
+    },
+    {
+      "heading": "Phase One: films 1–6",
+      "text": "Start here. Watch each section from top to bottom, then continue to the next phase.",
+      "films": [
+        {
+          "slug": "iron-man-1726",
+          "note": "Start with the film that launched the MCU."
+        },
+        {
+          "slug": "the-incredible-hulk-1724",
+          "note": "Use the 2008 film, not the earlier Hulk film."
+        },
+        {
+          "slug": "iron-man-2-10138",
+          "note": "Continue after Iron Man."
+        },
+        {
+          "slug": "thor-10195",
+          "note": "Meet another founding hero."
+        },
+        {
+          "slug": "captain-america-the-first-avenger-1771",
+          "note": "Keep this here despite its earlier historical setting."
+        },
+        {
+          "slug": "the-avengers-24428",
+          "note": "Finish the first team-up before Phase Two."
+        }
+      ]
+    },
+    {
+      "heading": "Phase Two: films 7–12",
+      "text": "Continue in release order. There is no need to rearrange overlapping stories.",
+      "films": [
+        {
+          "slug": "iron-man-3-68721",
+          "note": "Continue after The Avengers."
+        },
+        {
+          "slug": "thor-the-dark-world-76338",
+          "note": "Return to Thor’s series."
+        },
+        {
+          "slug": "captain-america-the-winter-soldier-100402",
+          "note": "Continue Captain America’s series."
+        },
+        {
+          "slug": "guardians-of-the-galaxy-118340",
+          "note": "Meet the Guardians before their sequels."
+        },
+        {
+          "slug": "avengers-age-of-ultron-99861",
+          "note": "Watch the second Avengers film here."
+        },
+        {
+          "slug": "ant-man-102899",
+          "note": "Meet Ant-Man before Phase Three."
+        }
+      ]
+    },
+    {
+      "heading": "Phase Three: films 13–23",
+      "text": "Keep Ant-Man and the Wasp and Captain Marvel after Infinity War. Their credits are designed for viewers who have reached that point.",
+      "films": [
+        {
+          "slug": "captain-america-civil-war-271110",
+          "note": "Begin Phase Three here."
+        },
+        {
+          "slug": "doctor-strange-284052",
+          "note": "Meet Doctor Strange before his crossover appearances."
+        },
+        {
+          "slug": "guardians-of-the-galaxy-vol-2-283995",
+          "note": "Continue the Guardians’ series."
+        },
+        {
+          "slug": "spider-man-homecoming-315635",
+          "note": "Watch after Civil War."
+        },
+        {
+          "slug": "thor-ragnarok-284053",
+          "note": "Continue Thor’s series before Infinity War."
+        },
+        {
+          "slug": "black-panther-284054",
+          "note": "Watch before Infinity War."
+        },
+        {
+          "slug": "avengers-infinity-war-299536",
+          "note": "Watch before the next two films, including their credits."
+        },
+        {
+          "slug": "ant-man-and-the-wasp-363088",
+          "note": "Watch both credits scenes now."
+        },
+        {
+          "slug": "captain-marvel-299537",
+          "note": "Watch both credits scenes now."
+        },
+        {
+          "slug": "avengers-endgame-299534",
+          "note": "Watch after Infinity War and the two intervening films."
+        },
+        {
+          "slug": "spider-man-far-from-home-429617",
+          "note": "Finish Phase Three after Endgame."
+        }
+      ]
+    },
+    {
+      "heading": "Phase Four: films 24–30",
+      "text": "These are the films in release order. The movie-only path leaves some television background unexplained. Add shows if you want that extra context.",
+      "films": [
+        {
+          "slug": "black-widow-497698",
+          "note": "Keep the film and its credits after Endgame."
+        },
+        {
+          "slug": "shang-chi-and-the-legend-of-the-ten-rings-566525",
+          "note": "Meet Shang-Chi here."
+        },
+        {
+          "slug": "eternals-524434",
+          "note": "Meet a new ensemble here."
+        },
+        {
+          "slug": "spider-man-no-way-home-634649",
+          "note": "Continue after Far From Home."
+        },
+        {
+          "slug": "doctor-strange-in-the-multiverse-of-madness-453395",
+          "note": "Continue after No Way Home; WandaVision offers extra context."
+        },
+        {
+          "slug": "thor-love-and-thunder-616037",
+          "note": "Continue Thor’s series."
+        },
+        {
+          "slug": "black-panther-wakanda-forever-505642",
+          "note": "Continue after Black Panther."
+        }
+      ]
+    },
+    {
+      "heading": "Phase Five: films 31–36",
+      "text": "Stay in release order. Deadpool & Wolverine is rated R in the US. Check age ratings before choosing a family viewing plan.",
+      "films": [
+        {
+          "slug": "ant-man-and-the-wasp-quantumania-640146",
+          "note": "Continue after both earlier Ant-Man films."
+        },
+        {
+          "slug": "guardians-of-the-galaxy-vol-3-447365",
+          "note": "The Guardians of the Galaxy Holiday Special is an optional companion before this."
+        },
+        {
+          "slug": "the-marvels-609681",
+          "note": "Continue after Captain Marvel; Ms. Marvel and WandaVision add background."
+        },
+        {
+          "slug": "deadpool-and-wolverine-533535",
+          "note": "Earlier Deadpool and X-Men films offer extra context outside this MCU list."
+        },
+        {
+          "slug": "captain-america-brave-new-world-822119",
+          "note": "The Falcon and the Winter Soldier adds background before this."
+        },
+        {
+          "slug": "thunderbolts-986056",
+          "note": "Watch after Black Widow; The Falcon and the Winter Soldier adds background."
+        }
+      ]
+    },
+    {
+      "heading": "Phase Six so far: films 37–38",
+      "text": "This completes the released MCU feature films as of December 13, 2026. Avengers: Doomsday is scheduled for December 18, 2026 and is not part of the released checklist.",
+      "films": [
+        {
+          "slug": "the-fantastic-4-first-steps-617126",
+          "note": "Use First Steps, not an earlier Fantastic Four adaptation."
+        },
+        {
+          "slug": "spider-man-brand-new-day-969681",
+          "note": "Continue after No Way Home."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Disney+: official release-order guide, revised November 25, 2026; streaming scope omits Spider-Man films",
+      "url": "https://www.disneyplus.com/explore/articles/marvel-movies-in-order"
+    },
+    {
+      "label": "Sony Pictures: Spider-Man: Homecoming",
+      "url": "https://www.sonypictures.com/movies/spidermanhomecoming"
+    },
+    {
+      "label": "Sony Pictures: Spider-Man: Far From Home",
+      "url": "https://www.sonypictures.com/movies/spidermanfarfromhome"
+    },
+    {
+      "label": "Sony Pictures: Spider-Man: No Way Home",
+      "url": "https://www.sonypictures.com/movies/spidermannowayhome"
+    },
+    {
+      "label": "Sony Pictures: Spider-Man: Brand New Day, the fourth Tom Holland film",
+      "url": "https://www.sonypictures.com/movies/spidermanbrandnewday"
+    },
+    {
+      "label": "D23: Endgame background confirming the Infinity War connection in Captain Marvel and Ant-Man and the Wasp credits; contains spoilers",
+      "url": "https://d23.com/everything-you-need-to-know-before-seeing-marvel-studios-avengers-endgame/"
+    },
+    {
+      "label": "D23: Hawkeye background confirming Black Widow’s credits follow Endgame; contains spoilers",
+      "url": "https://d23.com/what-to-know-before-you-watch-hawkeye/"
+    }
+  ]
+}

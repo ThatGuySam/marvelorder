@@ -24,6 +24,15 @@ const doc=page(rows,path)
         type="font/ttf"
         crossorigin
     />
+    <script is:inline>
+        // Hide the index before first paint only while the canvas is starting.
+        const root = document.documentElement;
+        root.classList.add("starting");
+        window.indexTimeout = setTimeout(() => root.classList.remove("starting"), 4000);
+        window.addEventListener("error", (event) => {
+            if (event.target?.id === "timeline-module") root.classList.remove("starting");
+        }, true);
+    </script>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/studio.css" /></head>
     <body>
@@ -100,6 +109,6 @@ const doc=page(rows,path)
             import { installEncoder } from '../encoder'
             installEncoder()
         </script>
-        <script is:inline type="module" src="/main.js"></script>
+        <script is:inline id="timeline-module" type="module" src="/main.js"></script>
     </body>
 </html>
