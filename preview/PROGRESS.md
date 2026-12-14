@@ -434,3 +434,7 @@ atmosphere texture. See docs/research/battleworld-1984.md for frame links.
 Corpus captured the transcript privately. No reference media ships.
 q11293 checked all sites. A second pass refined camera framing, canyon
 geometry and vegetation. Check the result on physical iOS next.
+
+q11294 passed all 55 stops, route and era checks, pinch reversal, embed and flight. Releasing 2943a32 to marvelorder-battleworld from a3882f7e-d5e4-4528-bde6-42f2f448bd33.
+
+q11295 released cdf29d41-cc9a-4e72-9998-b657153b3b51. Live HTML and JavaScript matched the tested build byte for byte.
