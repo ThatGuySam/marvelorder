@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta
+        name="viewport"
+        content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Battleworld · MarvelOrder</title>
+    <link rel="stylesheet" href="style.css" />
+    <body>
+        <main
+            id="stage"
+            tabindex="0"
+            aria-label="Drag or use arrow keys to orbit. Use plus and minus to zoom."
+        ></main>
+        <div id="mist">
+            <svg
+                viewBox="0 0 600 420"
+                preserveAspectRatio="xMidYMid slice"
+                width="100%"
+                height="100%"
+                aria-hidden="true"
+            >
+                <filter id="cloud" filterRes="600 420">
+                    <feTurbulence
+                        type="fractalNoise"
+                        baseFrequency=".008"
+                        numOctaves="5"
+                        seed="17"
+                    />
+                    <feColorMatrix
+                        values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3 0 0 0 -1"
+                    />
+                </filter>
+                <rect width="100%" height="100%" filter="url(#cloud)" />
+            </svg>
+        </div>
+        <header>
+            <a href="/timeline/">↖ Marvel<b>Order</b></a
+            ><button id="notes">Field notes ↗</button>
+        </header>
+        <section aria-live="polite">
+            <small id="tag">SECRET WARS　 /　 1984</small>
+            <h1>Battleworld</h1>
+            <p id="copy">
+                Six sites on a world stitched together from other planets. Drag
+                to orbit or choose a landing site.
+            </p>
+            <button id="back" hidden>↑　Return to orbit</button>
+        </section>
+        <aside>
+            <label hidden
+                >Renderer
+                <select>
+                    <option>Three.js</option>
+                    <option>Babylon.js</option>
+                    <option>PlayCanvas</option>
+                </select></label
+            >
+            <button id="plus" aria-label="Zoom in">+</button
+            ><button id="minus" aria-label="Zoom out">−</button>
+        </aside>
+        <nav aria-label="Landing sites"></nav>
+        <output>Preparing orbit…</output>
+        <dialog>
+            <form method="dialog"><button>Close ×</button></form>
+            <small>FIELD NOTES</small>
+            <h2>Secret Wars, 1984</h2>
+            <p>
+                The Beyonder pieced together a planet for a contest. Even a
+                neighborhood from Denver came along for the ride.
+            </p>
+            <p>
+                This fan atlas imagines six locations from the original series.
+                The coordinates, architecture and distances are artistic
+                interpretations. The sites span different issues.
+            </p>
+            <a
+                href="https://mshgamer.com/wp-content/uploads/2013/03/TSR6860.MHSP1_.Secret.Wars_.pdf#page=6"
+                target="_blank"
+                rel="noopener"
+                >Companion map · TSR, 1984 ↗</a
+            >
+            <p>
+                Drag to look around. Pinch or use + and − to zoom. On the
+                surface, compare the same view in three renderers. Escape
+                returns to orbit.
+            </p>
+        </dialog>
+        <script type="module" src="main.js"></script>
+    </body>
+</html>

@@ -1,0 +1,1 @@
+{"private":true,"type":"module","dependencies":{"babylonjs":"^9.39.0","esbuild":"^0.28.2","playcanvas":"^2.24.4","three":"^0.187.0"}}

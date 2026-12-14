@@ -296,3 +296,16 @@ q10253 verified the production feed with one synthetic film, confirmed the new s
 ## Cloudflare transactional mail
 Sign-in codes and live correction notices use the native EMAIL binding restricted to hello@notify.marvelorder.com. No sending domains were configured for MarvelOrder at the time of the check. Before enabling public sign-in, onboard the sending subdomain, verify DNS, confirm Workers Paid for arbitrary recipients and follow mount/account/README.md. No customer email or DNS change is part of this code update.
 q10282 passed account sync, single correction notice and Wrangler dry run using simulated email delivery. Production remains unchanged.
+
+## Battleworld atlas
+
+Preparing an isolated noindex prototype for the previously unused /battleworld/
+route on marvelorder.com. Only the marvelorder-battleworld Worker owns these
+two route patterns. No catalog, account or timeline deployment. Source notes
+in docs/research/battleworld-1984.md. The Three.js globe leads to six original
+scenes with optional lazy Babylon.js and PlayCanvas surface comparisons.
+Run npm ci --prefix preview/battle, node preview/battle/build.mjs and
+NODE_PATH="$PWD/../recap-stories/node_modules" node preview/battle/verify.cjs
+through the machine queue with .artifacts/battle present. Chromium software
+rendering covered desktop and phone dimensions, all sites and all renderers
+on Doombase. Physical phone performance remains to be checked.
