@@ -377,3 +377,13 @@ q11014 passed 53 sites, pinch in and out, and 42 frames of the interrupted
 tap flight. The second pass (q11020) narrows the foreground fade outside
 the tallest skylines, textures the lava and walls, staggers the weather and
 tests a closer turn in Technopolis.
+
+q11020 passed all 53 selections, pinch round trip, embed navigation, and
+44 sampled frames during the interrupted flight. Corners had no fixable
+errors. Release target is the existing marvelorder-battleworld Worker only,
+from 32a68a3c-6208-4759-a3b3-87bf369be71c to commit 6990355.
+
+q11031 released 6990355 as cfa630f2-6421-490f-846f-a3fc69507a94.
+The public HTML and JS hashes match dist. Only the atlas Worker changed.
+Manual pinch is tested with Chromium touch input. Real iOS performance,
+Safari GPU behavior and exhaustive obstruction checks remain unverified.
