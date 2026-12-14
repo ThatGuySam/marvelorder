@@ -345,3 +345,12 @@ the MCU reload and search, Studio, planner and both cross-origin iframe
 checks with local assets. Release the revised /timeline assets on the
 42022b0 backend described above. Then run preview/verify-interactives.cjs
 without --local against both live routes.
+
+q10910 deployed atlas fa068a9 as 32a68a3c-6208-4759-a3b3-87bf369be71c.
+The public JS SHA-256 matches the tested bundle. Embed HTML includes the
+copy control. iPhone timing and touch remain unmeasured.
+
+q10941 deployed the five changed timeline assets from 3073f04 on the
+existing backend as b8a44d4f-b7b9-4ecc-ba17-95c115383a2d. q10942 passed
+live scope, search, reload, planner, seven-title selection, iframe replay,
+copy code and full links in a simulated third-party page. No mail sent.
