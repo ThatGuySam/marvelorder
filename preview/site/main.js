@@ -1,5 +1,5 @@
 import { space } from "./space.js";
-import { data, installUI, nativeScroll } from "./ui.js";
+import { data, installUI, nativeScroll, mcuOnly } from "./ui.js";
 const $ = (s) => document.querySelector(s),
     rail = $("#rail"),
     c = rail.getContext("2d"),
@@ -20,7 +20,7 @@ const names = [
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let moving = !reduced.matches,
     mode = "Nebula",
-    all = true,
+    all = !mcuOnly,
     rows,
     groups,
     w,
@@ -80,6 +80,10 @@ function easeOut(t) {
 const fit = 0.12;
 const mapAmount = () => clamp((0.46 - z) / (0.46 - fit), 0, 1);
 function setup(p) {
+    const url = new URL(location.href);
+    if (!all) url.searchParams.set("scope", "mcu");
+    else if (url.searchParams.get("scope") === "mcu") url.searchParams.delete("scope");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
     const selected = rows?.[Math.round(pos)];
     rows = data.filter((r) => all || r.mcu);
     // Keep actual row indices even when a phase appears in several runs.

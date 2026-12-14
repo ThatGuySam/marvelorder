@@ -315,3 +315,12 @@ Browser check q10735 passed. Live /battleworld redirects to /battleworld/
 with 308. HTML, JS, CSS, both optional engine bundles and /timeline/ returned
 200. Share a site with #doombase, #herobase, #magneto, #village, #denver or
 #tower. Next check touch and GPU cost on an actual phone before promoting.
+
+## Publisher links and Battleworld expansion
+
+q10844 and q10872 passed the share and 233 mount checks. Prepare a scoped
+/timeline release from 5dc93f1a-3d38-4788-8568-89cc54dc9c85. Use the Worker
+and configuration from deployed 42022b0 with the rebuilt assets and routes
+to keep the separate email work out of this release. Verify ?scope=mcu,
+#studio, the planner and publisher iframes via preview/verify-interactives.cjs.
+No outreach is part of the deploy.

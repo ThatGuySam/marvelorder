@@ -29,7 +29,32 @@ async function embed(article, state, signal) {
     article.append(canvas, link);
     const draw = await prepare(state.records, state.sky);
     if (signal.aborted) return;
-    draw(canvas, 1, state.label || automaticLabel(state.records), state.dates);
+    const paint = t => draw(canvas, t, state.label || automaticLabel(state.records), state.dates);
+    paint(1);
+    const replay = document.createElement("button");
+    replay.className = "replay";
+    replay.textContent = "Play reveal";
+    article.append(replay);
+    let id = 0;
+    replay.onclick = () => {
+        if (id) {
+            cancelAnimationFrame(id);
+            id = 0;
+            paint(1);
+            replay.textContent = "Play reveal";
+            return;
+        }
+        const start = performance.now();
+        replay.textContent = "Skip reveal";
+        function step(now) {
+            const t = Math.max(0, Math.min(1, (now - start) / (1000 * state.seconds)));
+            paint(t);
+            id = t < 1 ? requestAnimationFrame(step) : 0;
+            if (!id) replay.textContent = "Play reveal";
+        }
+        id = requestAnimationFrame(step);
+    };
+    signal.addEventListener("abort", () => cancelAnimationFrame(id), { once: true });
 }
 
 function automaticLabel(records) {

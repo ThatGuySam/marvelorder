@@ -390,3 +390,13 @@ dialog.studio.embedded[open] {
         display: none;
     }
 }
+.embedded article .replay {
+    position: absolute;
+    inset: auto 8px 8px auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 10px;
+    background: #101020d9;
+    color: #ede5ff;
+    font: 550 13px system-ui;
+}

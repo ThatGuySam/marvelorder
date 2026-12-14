@@ -23,11 +23,14 @@ export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
 const scrollMode = new URLSearchParams(location.search).get("scroll");
 export const nativeScroll = scrollMode !== "legacy";
+export const mcuOnly = new URLSearchParams(location.search).get("scope") === "mcu";
 const routeURL = (url) => {
+    if (new URLSearchParams(location.search).get("scope") === "mcu")
+        return url + "?scope=mcu" + (["native", "legacy"].includes(scrollMode) ? "&scroll=" + scrollMode : "");
     if (!nativeScroll) return url + "?scroll=legacy";
     return scrollMode === "native" ? url + "?scroll=native" : url;
 };
-const initial = locationIndex(data, path());
+const initial = locationIndex(mcuOnly ? data.filter(r => r.mcu) : data, path());
 if (initial >= 0) window.initialIndex = initial;
 function node(tag, value, parent = article, klass = "") {
     const n = document.createElement(tag);
@@ -520,9 +523,13 @@ export function installUI(api) {
     );
     directory.prepend(back);
     const openStudio = async (items) => {
+        const starter = location.hash === "#studio";
         panel("studio", "Timeline studio");
         const cancel = new AbortController();
-        dispose = () => cancel.abort();
+        dispose = () => {
+            cancel.abort();
+            if (starter && location.hash === "#studio") history.replaceState(null, "", location.pathname + location.search);
+        };
         try {
             const { studio } = await import("./studio.js");
             if (!cancel.signal.aborted) await studio(article, api, data, cancel.signal, items);
@@ -532,6 +539,7 @@ export function installUI(api) {
     };
     $("#share").onclick = () => openStudio();
     if (/^#(studio|embed)=/.test(location.hash)) openStudio(location.hash);
+    else if (location.hash === "#studio") openStudio();
     else if (/\/for\/[^/]+\/$/.test(location.pathname)) openStudio({creator:location.pathname.split("/").at(-2)});
     return { sync, details };
 }
