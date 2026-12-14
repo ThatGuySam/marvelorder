@@ -30,3 +30,59 @@ test("fast flash, small slow pressure wave, and branched lightning", () => {
     update(12, 1, false);
     assert.ok(!blast.visible && !storm.visible);
 });
+
+import { optic } from "./optic.js";
+
+test("nine independent orbital events, with paused effects hidden", () => {
+    const scene = new T.Scene(),
+        advance = planet(T, scene);
+    const slots = scene.children.filter((o) => o.isGroup);
+    assert.equal(slots.length, 9);
+    advance(0);
+    for (let i = 0; i < 9; i++) {
+        advance(0.38 * i + 0.01);
+        assert.equal(slots[i].visible, true);
+    }
+    advance(4, 1, false);
+    assert.ok(slots.every((s) => !s.visible));
+});
+
+test("a grazing optic burst sweeps a finite cloud track, a sky burst leaves none", () => {
+    for (const low of [true, false]) {
+        const scene = new T.Scene();
+        const { update, uniforms } = optic(T, scene, () => (low ? 0.3 : 0.8));
+        const {
+            opticStart: { value: a },
+            opticEnd: { value: b },
+        } = uniforms;
+        const beam = scene.getObjectByName("Optic burst");
+        const eye = new T.Vector3(0, 0, 3);
+        update(0, true, eye);
+        update(1.6, true, eye);
+        update(1.74, true, eye);
+        assert.ok(beam.visible);
+        const midpoint = new T.Vector3().copy(b);
+        update(2, true, eye);
+        const { origin, tip } = beam.material.uniforms;
+        assert.equal(tip.value.length() > 1.2, !low);
+        if (low) {
+            assert.ok(a.w > 0 && b.w > 0);
+            assert.ok(midpoint.distanceTo(b) > 0.1);
+            assert.ok(
+                new T.Vector3()
+                    .copy(b)
+                    .distanceTo(tip.value.clone().normalize()) < 1e-6
+            );
+            assert.ok(
+                new T.Vector3()
+                    .copy(a)
+                    .distanceTo(origin.value.clone().normalize()) < 1e-6
+            );
+        } else assert.equal(a.w, 0);
+        update(3, true, eye);
+        assert.ok(!beam.visible && b.w === 0);
+        assert.equal(a.w > 0, low);
+        update(6.2, true, eye);
+        assert.equal(a.w, 0);
+    }
+});

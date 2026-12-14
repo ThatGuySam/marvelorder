@@ -400,3 +400,20 @@ q11089 confirmed the flash, wave and storm in centered close-ups. Update only
 marvelorder-battleworld from cfa630f2-6421-490f-846f-a3fc69507a94 to 1d30fa5.
 
 q11093 deployed d8cf2fc1-f76f-43a1-8b8e-162bbdf4d8a7. Public main.js matches the tested file byte for byte.
+
+### Orbit effects inventory
+
+- Implemented previously and retained here — eruptions with sparks and a
+  pressure front, chained blasts, branching lightning, violet implosions
+  and blue energy columns. Surface views have distant storms, beams and
+  explosions. Orbital disturbances can brighten seams and push clouds aside.
+- This pass — nine staggered event slots instead of three. A separate red
+  optic burst chooses a fresh origin and direction every six to ten seconds.
+  A low shot opens a temporary channel in the clouds along its trajectory.
+  A skyward shot leaves the clouds alone.
+- Proposed by the council, still unbuilt — an eclipse lighting up coastal
+  waters, a fragmented moon crossing the horizon, auroral filaments forming
+  a magnetic lattice, and a rift drawing in fragments before closing.
+
+Run node --test preview/battle/planet.test.mjs to check scale, timing,
+event count, pause and the directional cloud wake.

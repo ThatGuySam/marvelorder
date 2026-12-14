@@ -1,3 +1,4 @@
+import { optic } from "./optic.js";
 // All surfaces use the same world space. The map stays fixed as the camera orbits.
 const sphereVertex = /* glsl */ `
   varying vec3 world;
@@ -19,6 +20,7 @@ const sunlight = /* glsl */ `
 `;
 
 // Wave radii, cloud displacement and light falloff share local blast units.
+const eventCount = 9;
 const blastScale = 0.1;
 const waveDurationFactor = 5;
 const ground = /* glsl */ `
@@ -28,15 +30,11 @@ const ground = /* glsl */ `
   uniform float wind, assembly;
   uniform int octaves;
   const float blastScale = ${blastScale};
-  uniform vec4 quakes[3];
+  uniform vec4 opticStart, opticEnd;
+  uniform vec4 quakes[${eventCount}];
   // Each wave packs radius, clearing strength, front brightness and hue.
-  uniform vec4 waves[3];
+  uniform vec4 waves[${eventCount}];
   varying float crust;
-  float rift(vec4 origin, vec3 n) {
-    vec3 delta = (n - origin.xyz) / blastScale;
-    return origin.w * max(0., 1. - 4. * dot(delta, delta));
-  }
-
   vec4 field(vec3 p) {
     return texture(volume, p / 64.) - .5;
   }
@@ -121,11 +119,16 @@ const ground = /* glsl */ `
     vec3 air = n;
     float clearing = 0., wall = 0.;
     vec3 reflected = vec3(0.);
-    for (int j = 0; j < 3; j++) {
+    float force = .6 * (1. - smoothstep(.72,1.,assembly));
+    for (int j = 0; j < ${eventCount}; j++) {
       vec4 wave = waves[j];
       if (wave.y > 0.) {
         vec3 delta = n - quakes[j].xyz;
-        float d = length(delta) / blastScale + .028 * terrain.b;
+        // Outside a fault's footprint skip lighting and cloud work.
+        float dist2=dot(delta,delta)/(blastScale*blastScale);
+        if(dist2>.42) continue;
+        force += quakes[j].w * max(0.,1.-4.*dist2);
+        float d = sqrt(dist2) + .028 * terrain.b;
         float edge = d - wave.x;
         float rim = wave.y * (1. - smoothstep(.006,.069,abs(edge)));
         clearing = max(clearing, wave.y * (1. - smoothstep(-.073,.01,edge)));
@@ -135,6 +138,17 @@ const ground = /* glsl */ `
         hue = mix(hue,vec3(.52,.08,1.),max(0.,wave.w-1.));
         reflected += hue * wave.z * (rim*.47 + 1.6*max(0.,1.-d*4.));
       }
+    }
+    if(opticStart.w>0.){
+      vec3 span=opticEnd.xyz-opticStart.xyz;
+      float along=clamp(dot(n-opticStart.xyz,span)/max(.000001,dot(span,span)),0.,1.);
+      vec3 away=n-normalize(opticStart.xyz+span*along);
+      float gapWidth=length(away)+.006*terrain.b;
+      float corridor=opticStart.w*(1.-smoothstep(.009,.032,gapWidth));
+      clearing=max(clearing,corridor);
+      wall+=.65*opticStart.w*(1.-smoothstep(.0,.014,abs(gapWidth-.033)));
+      air-=away*corridor*.62;
+      reflected+=vec3(1.,.026,.014)*opticEnd.w*corridor;
     }
     air.xz = mat2(cos(wind), -sin(wind), sin(wind), cos(wind)) * air.xz;
     vec3 flow = field(air * 3.6 + 12.).rgb;
@@ -152,8 +166,6 @@ const ground = /* glsl */ `
     color = mix(color, vec3(.78,.86,.95) * (ambient + key * max(mu,0.)), cloud);
     color += reflected * (.72 + cloud);
     // A pressure wave opens the same irregular seams that divide the terrain.
-    float force = rift(quakes[0],n) + rift(quakes[1],n) + rift(quakes[2],n)
-                + .6 * (1. - smoothstep(.72,1.,assembly));
     float width = force * (.006 + .009 * hot);
     color += force * (vec3(2.9,.65,.07) * (1. - smoothstep(width,width+.002,gap))
               + vec3(.97,.084,.005) * exp(-gap * 43.));
@@ -211,10 +223,11 @@ export function planet(THREE, scene) {
     const assembly = { value: 1 };
     const octaves = { value: 6 };
     const quakes = Array.from(
-        { length: 3 },
+        { length: eventCount },
         () => new THREE.Vector4(0, 0, 0, 0)
     );
     const waves = quakes.map(() => new THREE.Vector4(0, 0, 0, 0));
+    const ray = optic(THREE, scene);
     const globe = new THREE.Mesh(
         sphere,
         new THREE.ShaderMaterial({
@@ -224,6 +237,7 @@ export function planet(THREE, scene) {
                 wind,
                 assembly,
                 octaves,
+                ...ray.uniforms,
                 quakes: { value: quakes },
                 waves: { value: waves },
                 volume: { value: volume },
@@ -315,6 +329,7 @@ export function planet(THREE, scene) {
             globe.material.side = THREE.FrontSide;
             debris.trails.visible = false;
         }
+        ray.update(seconds, activity && progress >= 1, eye);
         for (const update of events)
             update(seconds, activity && progress >= 1, eye);
     };
@@ -665,25 +680,35 @@ function disturbance(T, scene, centers, quake, wave, slot) {
         count = 0;
     let waveDuration = 1;
     function schedule(seconds, eye) {
-        const longitude =
-            (slot * 2 * Math.PI) / 3 + (Math.random() - 0.5) * 1.3;
+        const longitude = slot * 2.39996 + (Math.random() - 0.5) * 1.3;
         const target = new T.Vector3().setFromSphericalCoords(
             1,
             Math.PI / 2 + Math.random() * 1.8 - 0.9,
             longitude
         );
-        // Let one fault in each round lie on the hemisphere being watched.
-        if (slot === 0 && eye)
-            target.applyQuaternion(
-                new T.Quaternion().setFromUnitVectors(
-                    axis,
-                    eye.clone().normalize()
+        // Spread three faults across the visible hemisphere.
+        if (slot % 3 === 0)
+            target
+                .setFromSphericalCoords(
+                    1,
+                    Math.PI / 2 + (Math.random() - 0.5) * 1.65,
+                    (slot / 3 - 1) * 0.69 + (Math.random() - 0.5) * 0.36
                 )
-            );
+                .applyQuaternion(
+                    new T.Quaternion().setFromUnitVectors(
+                        axis,
+                        eye ? eye.clone().normalize() : axis
+                    )
+                );
         const [a, b] = [...centers].sort(
             (a, b) => target.dot(b) - target.dot(a)
         );
-        group.position.copy(a).add(b).normalize();
+        group.position
+            .copy(a)
+            .add(b)
+            .normalize()
+            .lerp(target, 0.18)
+            .normalize();
         group.quaternion.setFromUnitVectors(axis, group.position);
         quake.set(group.position.x, group.position.y, group.position.z, 0);
         kind.value = kinds[(count + slot * 2) % kinds.length];
@@ -695,7 +720,7 @@ function disturbance(T, scene, centers, quake, wave, slot) {
                 : 0;
         ring.material.color.setHex(colors[wave.w]);
         duration = 2.7 + Math.random() * 0.9;
-        start = seconds + (count === 0 ? slot * 1.14 : 0);
+        start = seconds + (count === 0 ? slot * 0.38 : 0);
         waveDuration =
             duration *
             ([eruption, chain, column].includes(kind.value)
