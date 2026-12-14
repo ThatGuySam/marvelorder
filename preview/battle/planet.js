@@ -18,18 +18,22 @@ const sunlight = /* glsl */ `
   }
 `;
 
+// Wave radii, cloud displacement and light falloff share local blast units.
+const blastScale = 0.1;
+const waveDurationFactor = 5;
 const ground = /* glsl */ `
   ${sunlight}
   uniform highp sampler3D volume;
   uniform vec3 centers[26];
   uniform float wind, assembly;
   uniform int octaves;
+  const float blastScale = ${blastScale};
   uniform vec4 quakes[3];
   // Each wave packs radius, clearing strength, front brightness and hue.
   uniform vec4 waves[3];
   varying float crust;
   float rift(vec4 origin, vec3 n) {
-    vec3 delta = n - origin.xyz;
+    vec3 delta = (n - origin.xyz) / blastScale;
     return origin.w * max(0., 1. - 4. * dot(delta, delta));
   }
 
@@ -121,7 +125,7 @@ const ground = /* glsl */ `
       vec4 wave = waves[j];
       if (wave.y > 0.) {
         vec3 delta = n - quakes[j].xyz;
-        float d = length(delta) + .028 * terrain.b;
+        float d = length(delta) / blastScale + .028 * terrain.b;
         float edge = d - wave.x;
         float rim = wave.y * (1. - smoothstep(.006,.069,abs(edge)));
         clearing = max(clearing, wave.y * (1. - smoothstep(-.073,.01,edge)));
@@ -506,6 +510,7 @@ function disturbance(T, scene, centers, quake, wave, slot) {
             ...additive,
             uniforms: { age, kind },
             vertexShader: /* glsl */ `
+            const float blastScale = ${blastScale};
             uniform float age,kind;
             varying float brightness,ember;
             void main(){
@@ -527,11 +532,12 @@ function disturbance(T, scene, centers, quake, wave, slot) {
                     float u=chain-.85;
                     lateral=lateral*.53+vec2(.17*u,.053*u*u);
                 }
-                vec3 p=vec3(lateral,h+.012-.5*dot(lateral,lateral));
+                lateral *= blastScale;
+                vec3 p=vec3(lateral,blastScale*(h+.012)-.5*dot(lateral,lateral));
                 vec4 mv=modelViewMatrix*vec4(p,1.);
                 gl_Position=projectionMatrix*mv;
                 float diameter=mix(.24+t*.33,.019,ember);
-                gl_PointSize=clamp(diameter * projectionMatrix[1][1]*260./max(.1,-mv.z),1.,120.);
+                gl_PointSize=max(1.,blastScale*min(120.,diameter * projectionMatrix[1][1]*260./max(.1,-mv.z)));
                 brightness=smoothstep(0.,.09,t)*(1.-smoothstep(.24,1.,t))*mix(.18,1.,ember);
                 if(kind==2.) brightness*=1.-smoothstep(.62,.73,t);
             }
@@ -556,7 +562,7 @@ function disturbance(T, scene, centers, quake, wave, slot) {
     );
     const bolts = new T.LineSegments(
         new T.BufferGeometry(),
-        new T.LineBasicMaterial({ ...additive, color: 0x9eedff })
+        new T.LineBasicMaterial({ ...additive, vertexColors: true })
     );
     // A thin tapered column with a white core, viewed from either side.
     const beam = new T.Mesh(
@@ -585,37 +591,64 @@ function disturbance(T, scene, centers, quake, wave, slot) {
         })
     );
     beam.rotation.x = Math.PI / 2;
-    beam.position.z = 0.74;
+    beam.scale.setScalar(blastScale);
+    beam.position.z = 0.74 * blastScale;
     group.add(ring, bolts, plume, beam);
-    const strike = new T.Float32BufferAttribute(
-        new Float32Array(7 * 3 * 12 * 6),
-        3
-    );
-    bolts.geometry.setAttribute("position", strike);
+    // Seven leaders, each splitting into three forks with two fine tendrils.
+    // Reuse a single draw and fade thinner channels towards their tips.
+    const leaders = 7,
+        steps = [24, 10, 5];
+    const vertices = 2 * leaders * (steps[0] + 3 * (steps[1] + 2 * steps[2]));
+    function channel(name) {
+        const attr = new T.BufferAttribute(
+            new Float32Array(vertices * 3),
+            3
+        ).setUsage(T.DynamicDrawUsage);
+        bolts.geometry.setAttribute(name, attr);
+        return attr;
+    }
+    const strike = channel("position"),
+        glow = channel("color");
     bolts.frustumCulled = false;
     function fork() {
         let cursor = 0;
-        function branch(x, y, a, r, main) {
-            for (let i = 0; i < 12; i++) {
-                const z = (u, v) => 0.036 - 0.5 * (u * u + v * v);
-                strike.setXYZ(cursor++, x, y, z(x, y));
-                const angle = a + (Math.random() - 0.5) * 1.9;
-                x += Math.cos(angle) * r;
-                y += Math.sin(angle) * r;
-                strike.setXYZ(cursor++, x, y, z(x, y));
-                if (main && (i === 3 || i === 7))
-                    branch(x, y, a + (i === 3 ? 0.9 : -0.9), r * 0.41, false);
+        function point(x, y, energy) {
+            strike.setXYZ(cursor, x, y, Math.sqrt(1 - x * x - y * y) - 0.982);
+            glow.setXYZ(cursor++, energy * 0.58, energy * 0.83, energy);
+        }
+        function branch(x, y, heading, length, depth) {
+            const count = steps[depth];
+            let angle = heading;
+            const power = 1.3 * 0.55 ** depth;
+            for (let i = 0; i < count; i++) {
+                const energy = power * (1 - (0.79 * i) / count);
+                point(x, y, energy);
+                angle +=
+                    (heading - angle) * 0.42 + (Math.random() - 0.5) * 1.02;
+                const step = angle + (Math.random() - 0.5) * 1.7;
+                x += Math.cos(step) * length;
+                y += Math.sin(step) * length;
+                point(x, y, energy);
+                if (
+                    (depth === 0 && i % 7 === 4) ||
+                    (depth === 1 && i % 5 === 2)
+                ) {
+                    const split =
+                        (0.57 + 0.67 * Math.random()) *
+                        (Math.random() < 0.5 ? -1 : 1);
+                    branch(x, y, angle + split, length * 0.65, depth + 1);
+                }
             }
         }
-        for (let i = 0; i < 7; i++)
+        for (let i = 0; i < leaders; i++)
             branch(
                 0,
                 0,
-                i * 0.898 + Math.random() * 0.6,
-                0.028 + Math.random() * 0.018,
-                true
+                (i * 2 * Math.PI) / leaders + Math.random() * 0.6,
+                0.014 + Math.random() * 0.009,
+                0
             );
-        strike.needsUpdate = true;
+        strike.needsUpdate = glow.needsUpdate = true;
     }
     const axis = new T.Vector3(0, 0, 1);
     const eruption = 0,
@@ -623,13 +656,14 @@ function disturbance(T, scene, centers, quake, wave, slot) {
         implosion = 2,
         chain = 3,
         column = 4;
-    const kinds = [column, storm, implosion, chain, eruption];
+    const kinds = [eruption, column, storm, implosion, chain];
     const colors = [0xffb857, 0x6bcaff, 0xc58aff];
     let next = 0,
         start = 0,
         duration = 1,
         beat = -1,
         count = 0;
+    let waveDuration = 1;
     function schedule(seconds, eye) {
         const longitude =
             (slot * 2 * Math.PI) / 3 + (Math.random() - 0.5) * 1.3;
@@ -662,17 +696,26 @@ function disturbance(T, scene, centers, quake, wave, slot) {
         ring.material.color.setHex(colors[wave.w]);
         duration = 2.7 + Math.random() * 0.9;
         start = seconds + (count === 0 ? slot * 1.14 : 0);
-        next = start + duration + 0.35 + Math.random() * 1.35;
+        waveDuration =
+            duration *
+            ([eruption, chain, column].includes(kind.value)
+                ? waveDurationFactor
+                : 1);
+        next = start + waveDuration + 0.35 + Math.random() * 1.35;
         beat = -1;
         count++;
     }
     return (seconds, active, eye) => {
         if (active && seconds >= next) schedule(seconds, eye);
-        const t = (seconds - start) / duration;
+        // Keep ignition and debris on their original clock. Only the pressure
+        // front and its wake linger after the sparks burn out.
+        const t = (seconds - start) / waveDuration;
+        const ignition = Math.min(1, (seconds - start) / duration);
         group.visible = active && t >= 0 && t < 1;
         quake.w = wave.y = 0;
         if (!group.visible) return;
-        age.value = t;
+        age.value = ignition;
+        plume.visible = ignition < 1;
         const lens = kind.value === implosion;
         const pulse = Math.sin(t * Math.PI);
         const collapse = Math.min(1, t / 0.58);
@@ -681,15 +724,18 @@ function disturbance(T, scene, centers, quake, wave, slot) {
             : 0.46 * (1 - (1 - Math.min(t * 1.6, 1)) ** 3);
         const flash = lens ? Math.exp(-Math.abs(t - 0.58) * 16) : (1 - t) ** 2;
         const strength =
-            Math.min(1, t * 9) * (1 - T.MathUtils.smoothstep(t, 0.49, 1));
+            Math.min(1, ignition * 9) *
+            (1 - T.MathUtils.smoothstep(t, 0.49, 1));
         wave.set(radius, strength, flash, wave.w);
         quake.w = lens
             ? flash
             : pulse * (kind.value === eruption ? 1.32 : 0.26);
-        ring.scale.setScalar(radius);
-        ring.position.z = Math.sqrt(1 - radius * radius) - 0.982;
+        const worldRadius = radius * blastScale;
+        ring.scale.setScalar(worldRadius);
+        ring.position.z =
+            Math.sqrt(1 - worldRadius ** 2) - 1 + 0.018 * blastScale;
         ring.material.opacity = lens ? strength * (0.48 + flash) : flash * 0.83;
-        beam.visible = kind.value === column && t < 0.49;
+        beam.visible = kind.value === column && ignition < 0.49;
         bolts.visible = kind.value === storm || (lens && flash > 0.25);
         if (bolts.visible) {
             const step = Math.floor(t * 9);

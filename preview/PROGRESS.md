@@ -387,3 +387,11 @@ q11031 released 6990355 as cfa630f2-6421-490f-846f-a3fc69507a94.
 The public HTML and JS hashes match dist. Only the atlas Worker changed.
 Manual pinch is tested with Chromium touch input. Real iOS performance,
 Safari GPU behavior and exhaustive obstruction checks remain unverified.
+
+### Orbital scale
+
+q11085 passed the planet timing and geometry test plus phone-size orbit and
+surface rendering. The plume, wake and pressure ring share a 0.1 scale.
+The wave clock runs at one fifth speed independently of the initial burst.
+Lightning retains its reach with two generations of offshoots. The next
+check is a centered view of each effect before updating the atlas Worker.

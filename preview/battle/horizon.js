@@ -28,7 +28,8 @@ export function horizon(group) {
                     return mix(hash(floor(y)),hash(floor(y)+1.),fract(y))-.5;
                 }
                 float bolt(vec2 p,float seed){
-                    float x=p.x+.105*knot(p.y*11.+seed)+.035*knot(p.y*36.+seed);
+                    float x=p.x+.105*knot(p.y*11.+seed)+.035*knot(p.y*36.+seed)
+                            +.019*knot(p.y*83.+seed)+.008*knot(p.y*176.+seed);
                     return 1.-smoothstep(.001,.006,abs(x));
                 }
                 void main(){
@@ -51,6 +52,12 @@ export function horizon(group) {
                         float seed=floor(clock*14.);
                         float streak=bolt(p,seed)+bolt(vec2(p.x-.51*(.25-p.y),p.y),seed)
                                      *(1.-smoothstep(.16,.25,p.y));
+                        // Child channels share the parent offset at the split.
+                        float left=max(0.,.29-p.y);
+                        float right=max(0.,.19-p.y);
+                        streak+=.54*bolt(p+vec2(left*.69,0.),seed)*smoothstep(.0,.026,left);
+                        streak+=.34*bolt(p+vec2(-right*1.08,0.),seed)*smoothstep(.0,.014,right);
+                        streak+=.27*bolt(p+vec2(left*.69+right*.44,0.),seed)*smoothstep(.0,.014,right);
                         float charge=pulse*(streak*(1.-smoothstep(.31,.37,p.y))
                                      +exp(-length(vec2(p.x,y))*8.));
                         rgb=mix(vec3(.19,.16,.33),vec3(.72,.82,1.),smoothstep(.01,.11,y));
