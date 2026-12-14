@@ -395,3 +395,8 @@ surface rendering. The plume, wake and pressure ring share a 0.1 scale.
 The wave clock runs at one fifth speed independently of the initial burst.
 Lightning retains its reach with two generations of offshoots. The next
 check is a centered view of each effect before updating the atlas Worker.
+
+q11089 confirmed the flash, wave and storm in centered close-ups. Update only
+marvelorder-battleworld from cfa630f2-6421-490f-846f-a3fc69507a94 to 1d30fa5.
+
+q11093 deployed d8cf2fc1-f76f-43a1-8b8e-162bbdf4d8a7. Public main.js matches the tested file byte for byte.
