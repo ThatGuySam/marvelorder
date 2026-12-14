@@ -1,3 +1,4 @@
+import { terrain } from "./terrain.js";
 // All dimensions are local to the site. Rebuilding a site preserves the same terrain.
 export function landscape(T, index) {
     const root = new T.Group();
@@ -63,70 +64,35 @@ export function landscape(T, index) {
         ["244a63", "67bdc7", "455181", "fff2af"],
     ][index];
     const [dark, light, stone, shine] = palette;
-    const base = new T.Color("#" + dark);
-    const high = new T.Color("#" + light);
-    const far = new T.Color("#" + stone);
     const level = tower ? 0.03 : magnet ? -0.14 : doom ? -0.29 : -1;
-    function relief(x, z) {
+    function lowland(x, z) {
         const r = hypot(x, z);
         const variation =
             0.46 * sin(x * 0.84 + sin(z * 0.4) * 2) +
             0.38 * cos(z * 1.17 + x * 0.42) +
             0.16 * sin(3 * x - z * 1.9);
-        const ridge = max(0, min(1, (r - 17) / 14));
         const rise = min(1, max(0, (r - 4) * 0.38));
         const hills = village ? 1.4 : tower ? 0.08 : doom ? 1 : 0.45;
+        const bridge =
+            doom && z > 0 && z < 12 ? min(1, max(0, (abs(x) - 1.3) * 1.4)) : 1;
         return (
-            rise * (variation * hills + 0.42 * sin(0.2 * x + 0.4 * z)) +
-            ridge *
-                (2.2 +
-                    3 * sin(x * 0.35 + z * 0.09) +
-                    3 * cos(z * 0.36) +
-                    2 * variation) *
-                (doom ? 1 : village ? 0.37 : tower ? 0 : 0.13)
+            rise *
+            (bridge * (variation * hills + 0.42 * sin(0.2 * x + 0.4 * z)) -
+                (1 - bridge) * 0.65)
         );
     }
-    // Quadratic spacing reserves most facets for the close foreground.
-    const steps = 114;
-    const ground = new T.PlaneGeometry(1, 1, steps, steps);
-    const pos = ground.attributes.position;
-    const pigment = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
-    function axis(v) {
-        return v * (23 + abs(v) * 52) + (rand() - 0.5) * 0.15;
-    }
-    for (let i = 0; i < pos.count; i++) {
-        const x = axis(pos.getX(i) * 2),
-            z = axis(-pos.getY(i) * 2);
-        const r = hypot(x, z);
-        const y = relief(x, z);
-        const col = base
-            .clone()
-            .lerp(
-                high,
-                min(
-                    1,
-                    max(
-                        0,
-                        0.44 +
-                            0.25 * sin(0.52 * x + 0.23 * z) +
-                            y * 0.27 +
-                            rand() * 0.14
-                    )
-                )
-            );
-        col.lerp(far, min(1, max(0, (r - 16) / 12)));
-        col.multiplyScalar(0.43 + 0.57 * min(1, max(0, (r - 3) * 0.35)));
-        pos.setXYZ(i, x, y, z);
-        pigment.setXYZ(i, col.r, col.g, col.b);
-    }
-    ground.setAttribute("color", pigment);
-    ground.computeVertexNormals();
-    const terrain = new T.Mesh(
-        ground,
-        new T.MeshStandardMaterial({ vertexColors: true, flatShading: true })
+    const relief = terrain(
+        T,
+        root,
+        ["doombase", "herobase", "magneto", "village", "denver", "tower"][
+            index
+        ],
+        index,
+        dark,
+        light,
+        stone,
+        lowland
     );
-    terrain.receiveShadow = true;
-    root.add(terrain);
     if (doom || magnet || tower) {
         box(tower ? "2c90ac" : "+" + shine, 0, level - 0.05, 0, 125, 0.1, 125);
     }
@@ -141,22 +107,6 @@ export function landscape(T, index) {
             rock(x, y, z, size, rand() < 0.65 ? stone : dark);
         }
     }
-    if (doom)
-        around(65, 31, (x, z, a) => {
-            const r = 1 + rand() ** 2 * 6;
-            put(
-                "stone",
-                stone,
-                x,
-                relief(x, z) - 1,
-                z,
-                r,
-                3 + rand() * 9,
-                r * 1.4,
-                a,
-                0.2
-            );
-        });
     const ink = "192137",
         iron = "424863",
         brass = "d99446",
@@ -165,7 +115,46 @@ export function landscape(T, index) {
         cyan = "+58ebff",
         amber = "+ffe190";
     if (doom) {
-        const green = "22645d";
+        const green = "166556";
+        // The curtain wall runs between the keeps. A stepped exterior follows
+        // the basalt apron and leaves only the gatehouse open to the causeway.
+        around(12, 5.45, (x, z, a, i) => {
+            if (!i) return;
+            box(ink, x, 0.62, z, 2.98, 3.1, 0.88, a);
+            box(green, x, 2.12, z, 3.03, 0.31, 1.1, a);
+            box(brass, x, 2.32, z, 3.01, 0.08, 1.12, a);
+            for (let j = -3; j <= 3; j++) {
+                const u = x + j * 0.405 * cos(a),
+                    v = z - j * 0.405 * sin(a);
+                box(iron, u, 2.49, v, 0.26, 0.36, 0.72, a);
+                if (j % 2 === 0)
+                    box(
+                        mint,
+                        u + sin(a) * 0.45,
+                        1.46,
+                        v + cos(a) * 0.45,
+                        0.057,
+                        0.47,
+                        0.055,
+                        a
+                    );
+            }
+            for (const sign of [-1, 1]) {
+                const u = x + sign * 1.15 * cos(a),
+                    v = z - sign * 1.15 * sin(a);
+                box(
+                    "343848",
+                    u + 0.51 * sin(a),
+                    0.83,
+                    v + 0.51 * cos(a),
+                    0.53,
+                    3.35,
+                    0.79,
+                    a,
+                    -0.29
+                );
+            }
+        });
         disk(ink, 0, 0.42, 0, 5, 0.9, "oct");
         disk(green, 0, 1, 0, 4.65, 0.45, "oct");
         disk(iron, 0, 1.35, 0, 3.95, 0.55, "oct");
@@ -209,21 +198,73 @@ export function landscape(T, index) {
                 box(ink, x + dx, h + 0.22, z + dz, r * 0.32, 0.97, r * 0.35, a);
             });
             disk(mint, x, h + 0.52, z, r * 0.52, 0.12);
+            around(8, r * 0.78, (dx, dz, a, i) => {
+                const spire = i % 2 ? 1.02 : 1.66;
+                disk(iron, x + dx, h + 0.35, z + dz, r * 0.18, 0.98, "oct");
+                disk(
+                    green,
+                    x + dx,
+                    h + 0.77 + spire / 2,
+                    z + dz,
+                    r * 0.21,
+                    spire,
+                    "cone"
+                );
+                disk(
+                    brass,
+                    x + dx,
+                    h + 0.77 + spire,
+                    z + dz,
+                    0.028,
+                    0.4,
+                    "oct"
+                );
+            });
+            around(
+                8,
+                r * 0.93,
+                (dx, dz, a) => {
+                    for (let j = 0; j < 4; j++)
+                        box(
+                            j % 3 ? "+fbad57" : mint,
+                            x + dx,
+                            h - 1.12 - j * 0.37,
+                            z + dz,
+                            0.079,
+                            0.19,
+                            0.048,
+                            a
+                        );
+                },
+                PI / 8
+            );
         }
-        keep(0, -0.65, 6.6, 1.66);
+        keep(0, -0.65, 7.12, 2.01);
         around(
             6,
-            4.22,
+            4.96,
             (x, z, a, i) =>
-                keep(x, z, [3.4, 4.65, 5.4, 5.8, 4.6, 3.3][i], 0.84),
+                keep(x, z, [3.64, 4.82, 5.74, 5.74, 4.82, 3.64][i], 1.09),
             PI / 6
         );
-        disk("27534d", 0, 7.69, -0.65, 0.74, 1.1, "taper");
-        disk(brass, 0, 8.64, -0.65, 0.43, 0.98, "cone");
-        box(ink, 0, 1.51, 4.04, 2.18, 3.03, 1.3);
-        box(green, 0, 2.94, 4.04, 2.57, 0.31, 1.6);
-        box(mint, 0, 1.24, 4.72, 1.51, 2.28, 0.11);
-        box("0c2029", 0, 1.17, 4.82, 1.34, 2.19, 0.12);
+        disk("27534d", 0, 8.2, -0.65, 1.03, 1.18, "taper");
+        disk(brass, 0, 9.32, -0.65, 0.54, 1.32, "cone");
+        box(ink, 0, 1.6, 4.74, 3.14, 3.28, 1.42);
+        box(green, 0, 3.33, 4.74, 3.51, 0.34, 1.69);
+        box("080d18", 0, 1.32, 5.5, 1.59, 2.6, 0.16);
+        for (const k of [-1, 1]) {
+            box(iron, k * 1.1, 1.5, 5.52, 0.53, 3.14, 0.66);
+            box(mint, k * 0.79, 1.26, 5.79, 0.065, 2.48, 0.06);
+            box(mint, k * 0.4, 2.68, 5.79, 0.067, 0.94, 0.06, 0, 0, k * 1.07);
+            box(brass, k * 1.1, 3.29, 5.52, 0.66, 0.21, 0.76);
+            disk(green, k * 1.1, 3.96, 5.52, 0.43, 1.21, "cone");
+            for (let j = 0; j < 6; j++) {
+                const z = 6 + j * 0.95;
+                box(ink, k * 1.27, 0.19, z, 0.24, 0.96, 0.28);
+                box(brass, k * 1.27, 0.69, z, 0.27, 0.06, 0.31);
+                disk(mint, k * 1.27, 0.84, z, 0.069, 0.27, "oct");
+            }
+        }
         box(iron, 0, -0.46, 8, 2.62, 1.3, 6.6);
         for (let i = 0; i < 15; i++) {
             box(i % 2 ? ink : green, 0, 0.2, 5 + i * 0.42, 2.6, 0.15, 0.4);
@@ -240,20 +281,6 @@ export function landscape(T, index) {
         }
     }
     if (hero) {
-        around(23, 22, (x, z) => {
-            const r = 1.5 + rand() * 3;
-            for (let j = 0; j < 8; j++) {
-                disk(
-                    ["a96350", "d89362", "f4c983", "b37a54"][j % 4],
-                    x,
-                    j * 0.74 - 1,
-                    z,
-                    r * (1 - j * 0.06 + 0.1 * rand()),
-                    0.82,
-                    "oct"
-                );
-            }
-        });
         function dome(x, z, r, h) {
             disk(iron, x, h / 2 - 0.24, z, r, h + 0.52);
             disk(snow, x, h * 0.43, z, r * 1.06, h * 0.78);

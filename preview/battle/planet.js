@@ -25,6 +25,8 @@ const ground = /* glsl */ `
   uniform float wind, assembly;
   uniform int octaves;
   uniform vec4 quakes[3];
+  // Each wave packs radius, clearing strength, front brightness and hue.
+  uniform vec4 waves[3];
   varying float crust;
   float rift(vec4 origin, vec3 n) {
     vec3 delta = n - origin.xyz;
@@ -113,6 +115,23 @@ const ground = /* glsl */ `
 
     // A drifting high cloud deck with sheared bands and small broken wisps.
     vec3 air = n;
+    float clearing = 0., wall = 0.;
+    vec3 reflected = vec3(0.);
+    for (int j = 0; j < 3; j++) {
+      vec4 wave = waves[j];
+      if (wave.y > 0.) {
+        vec3 delta = n - quakes[j].xyz;
+        float d = length(delta) + .028 * terrain.b;
+        float edge = d - wave.x;
+        float rim = wave.y * (1. - smoothstep(.006,.069,abs(edge)));
+        clearing = max(clearing, wave.y * (1. - smoothstep(-.073,.01,edge)));
+        wall += rim;
+        air -= delta * (.16 * rim);
+        vec3 hue = mix(vec3(1.,.22,.023),vec3(.056,.49,1.),min(wave.w,1.));
+        hue = mix(hue,vec3(.52,.08,1.),max(0.,wave.w-1.));
+        reflected += hue * wave.z * (rim*.47 + 1.6*max(0.,1.-d*4.));
+      }
+    }
     air.xz = mat2(cos(wind), -sin(wind), sin(wind), cos(wind)) * air.xz;
     vec3 flow = field(air * 3.6 + 12.).rgb;
     vec3 q = (air + .22 * flow + .065 * field(air * 13.).rgb) * vec3(6., 13., 6.);
@@ -123,9 +142,11 @@ const ground = /* glsl */ `
       q = q.zxy * 2.14 + 3.7;
       weight *= .68;
     }
+    vapor = mix(vapor, -.07, clearing) + .28 * wall;
     float cloud = smoothstep(.046, .36, vapor) * .83;
     color *= 1. - .24 * smoothstep(.005,.14,vapor);
     color = mix(color, vec3(.78,.86,.95) * (ambient + key * max(mu,0.)), cloud);
+    color += reflected * (.72 + cloud);
     // A pressure wave opens the same irregular seams that divide the terrain.
     float force = rift(quakes[0],n) + rift(quakes[1],n) + rift(quakes[2],n)
                 + .6 * (1. - smoothstep(.72,1.,assembly));
@@ -189,6 +210,7 @@ export function planet(THREE, scene) {
         { length: 3 },
         () => new THREE.Vector4(0, 0, 0, 0)
     );
+    const waves = quakes.map(() => new THREE.Vector4(0, 0, 0, 0));
     const globe = new THREE.Mesh(
         sphere,
         new THREE.ShaderMaterial({
@@ -199,6 +221,7 @@ export function planet(THREE, scene) {
                 assembly,
                 octaves,
                 quakes: { value: quakes },
+                waves: { value: waves },
                 volume: { value: volume },
                 centers: { value: centers },
             },
@@ -270,10 +293,10 @@ export function planet(THREE, scene) {
     sky.frustumCulled = false;
     scene.add(sky);
     const events = quakes.map((quake, i) =>
-        disturbance(THREE, scene, centers, quake, i)
+        disturbance(THREE, scene, centers, quake, waves[i], i)
     );
     let debris;
-    return (seconds, progress = 1, activity = true) => {
+    return (seconds, progress = 1, activity = true, eye) => {
         wind.value = seconds * 0.0028;
         assembly.value = progress;
         octaves.value = activity || seconds === 0 ? 6 : 4;
@@ -288,7 +311,8 @@ export function planet(THREE, scene) {
             globe.material.side = THREE.FrontSide;
             debris.trails.visible = false;
         }
-        for (const update of events) update(seconds, activity && progress >= 1);
+        for (const update of events)
+            update(seconds, activity && progress >= 1, eye);
     };
 }
 
@@ -459,13 +483,13 @@ function fragments(T, scene, sphere, assembly, random) {
     return { shell, trails };
 }
 
-// Each pool slot alternates between a plasma storm and a volcanic eruption.
+// Reuse each slot for a storm, a collapsing lens, a sky beam or an eruption.
 // A tangent frame keeps sparks, shock waves and forked bolts anchored to one fault.
-function disturbance(T, scene, centers, quake, slot) {
+function disturbance(T, scene, centers, quake, wave, slot) {
     const group = new T.Group();
     scene.add(group);
     const age = { value: 0 },
-        electric = { value: 0 };
+        kind = { value: 0 };
     const additive = {
         transparent: true,
         depthWrite: false,
@@ -480,33 +504,46 @@ function disturbance(T, scene, centers, quake, slot) {
         particles,
         new T.ShaderMaterial({
             ...additive,
-            uniforms: { age, electric },
+            uniforms: { age, kind },
             vertexShader: /* glsl */ `
-            uniform float age,electric;
+            uniform float age,kind;
             varying float brightness,ember;
             void main(){
                 ember=step(62.,float(gl_VertexID));
-                float t=clamp((age-position.z*.21)*1.35,0.,1.);
+                float delay=position.z*.16;
+                float chain=mod(float(gl_VertexID),4.);
+                if(kind==3.) delay+=chain*.105;
+                float t=clamp((age-delay)*(kind==3.?1.94:1.3),0.,1.);
                 vec2 dir=vec2(cos(position.x),sin(position.x));
                 float speed=.27+.8*position.y;
                 vec2 lateral=dir*(.32+.27*ember)*speed*t;
                 float h=t*(.96-.87*t)*(.5+position.z)*(.7+ember*.62);
-                vec3 p=vec3(lateral,h-.48*dot(lateral,lateral));
-                if(electric>.5) p.z*=.28;
+                if(kind==1.) h*=.28;
+                if(kind==2.) {
+                    lateral=dir*speed*.49*(1.-smoothstep(0.,.67,t));
+                    h=.19*speed*sin(4.68*t)*(1.-smoothstep(.38,.66,t));
+                }
+                if(kind==3.) {
+                    float u=chain-.85;
+                    lateral=lateral*.53+vec2(.17*u,.053*u*u);
+                }
+                vec3 p=vec3(lateral,h+.012-.5*dot(lateral,lateral));
                 vec4 mv=modelViewMatrix*vec4(p,1.);
                 gl_Position=projectionMatrix*mv;
                 float diameter=mix(.24+t*.33,.019,ember);
                 gl_PointSize=clamp(diameter * projectionMatrix[1][1]*260./max(.1,-mv.z),1.,120.);
-                brightness=smoothstep(0.,.09,t)*(1.-smoothstep(.24,1.,t))*mix(.23,1.,ember);
+                brightness=smoothstep(0.,.09,t)*(1.-smoothstep(.24,1.,t))*mix(.18,1.,ember);
+                if(kind==2.) brightness*=1.-smoothstep(.62,.73,t);
             }
         `,
             fragmentShader: /* glsl */ `
-            uniform float electric;
+            uniform float kind;
             varying float brightness,ember;
             void main(){
                 vec2 p=gl_PointCoord-.5;
                 float glow=max(0.,1.-4.*dot(p,p));
-                vec3 hue=mix(vec3(1.,.31,.045),vec3(.15,.56,1.),electric);
+                vec3 hue=kind==2.?vec3(.63,.26,1.):vec3(.19,.65,1.);
+                if(kind==0.||kind==3.) hue=vec3(1.,.31,.045);
                 gl_FragColor=vec4(mix(hue,vec3(1.,.95,.75),.6*ember),brightness*glow*glow);
             }
         `,
@@ -521,7 +558,35 @@ function disturbance(T, scene, centers, quake, slot) {
         new T.BufferGeometry(),
         new T.LineBasicMaterial({ ...additive, color: 0x9eedff })
     );
-    group.add(ring, bolts, plume);
+    // A thin tapered column with a white core, viewed from either side.
+    const beam = new T.Mesh(
+        new T.CylinderGeometry(0.025, 0.102, 1.48, 12, 1, true),
+        new T.ShaderMaterial({
+            ...additive,
+            uniforms: { age },
+            vertexShader: `
+                varying float height, facing;
+                void main(){
+                    vec4 mv=modelViewMatrix*vec4(position,1.);
+                    height=uv.y;
+                    facing=dot(normalMatrix*normal,normalize(-mv.xyz));
+                    gl_Position=projectionMatrix*mv;
+                }`,
+            fragmentShader: `
+                uniform float age;
+                varying float height, facing;
+                void main(){
+                    float core=pow(clamp(facing,0.,1.),32.);
+                    float fade=smoothstep(0.,.08,age)*(1.-smoothstep(.19,.49,age));
+                    float surge=1.-smoothstep(0.,.22,abs(height-age*3.2));
+                    gl_FragColor=vec4(mix(vec3(.13,.58,1.),vec3(1.),core),
+                        fade*(1.-height*height)*(.18*max(facing,0.)+.4*surge+core));
+                }`,
+        })
+    );
+    beam.rotation.x = Math.PI / 2;
+    beam.position.z = 0.74;
+    group.add(ring, bolts, plume, beam);
     const strike = new T.Float32BufferAttribute(
         new Float32Array(7 * 3 * 12 * 6),
         3
@@ -553,53 +618,88 @@ function disturbance(T, scene, centers, quake, slot) {
         strike.needsUpdate = true;
     }
     const axis = new T.Vector3(0, 0, 1);
+    const eruption = 0,
+        storm = 1,
+        implosion = 2,
+        chain = 3,
+        column = 4;
+    const kinds = [column, storm, implosion, chain, eruption];
+    const colors = [0xffb857, 0x6bcaff, 0xc58aff];
     let next = 0,
         start = 0,
-        duration = 0,
-        beat = -1;
-    function schedule(seconds) {
+        duration = 1,
+        beat = -1,
+        count = 0;
+    function schedule(seconds, eye) {
         const longitude =
-            (slot * 2 * Math.PI) / 3 + (Math.random() - 0.5) * 1.6;
+            (slot * 2 * Math.PI) / 3 + (Math.random() - 0.5) * 1.3;
         const target = new T.Vector3().setFromSphericalCoords(
             1,
             Math.PI / 2 + Math.random() * 1.8 - 0.9,
             longitude
         );
+        // Let one fault in each round lie on the hemisphere being watched.
+        if (slot === 0 && eye)
+            target.applyQuaternion(
+                new T.Quaternion().setFromUnitVectors(
+                    axis,
+                    eye.clone().normalize()
+                )
+            );
         const [a, b] = [...centers].sort(
             (a, b) => target.dot(b) - target.dot(a)
         );
         group.position.copy(a).add(b).normalize();
         group.quaternion.setFromUnitVectors(axis, group.position);
         quake.set(group.position.x, group.position.y, group.position.z, 0);
-        electric.value =
-            duration === 0 ? slot % 2 : Number(Math.random() < 0.46);
-        ring.material.color.setHex(electric.value ? 0x6bcaff : 0xffb857);
-        duration = 1.8 + Math.random() * 1.4;
-        start = seconds + (next === 0 ? slot * 0.72 : 0);
-        next = start + duration + 0.3 + Math.random() * 1.5;
+        kind.value = kinds[(count + slot * 2) % kinds.length];
+        wave.w =
+            kind.value === implosion
+                ? 2
+                : kind.value === column || kind.value === storm
+                ? 1
+                : 0;
+        ring.material.color.setHex(colors[wave.w]);
+        duration = 2.7 + Math.random() * 0.9;
+        start = seconds + (count === 0 ? slot * 1.14 : 0);
+        next = start + duration + 0.35 + Math.random() * 1.35;
         beat = -1;
+        count++;
     }
-    return (seconds, active) => {
-        if (active && seconds >= next) schedule(seconds);
+    return (seconds, active, eye) => {
+        if (active && seconds >= next) schedule(seconds, eye);
         const t = (seconds - start) / duration;
         group.visible = active && t >= 0 && t < 1;
-        quake.w = 0;
+        quake.w = wave.y = 0;
         if (!group.visible) return;
         age.value = t;
+        const lens = kind.value === implosion;
         const pulse = Math.sin(t * Math.PI);
-        quake.w = electric.value ? 0.18 * pulse : pulse * 1.38;
-        const radius = 0.53 * (1 - (1 - t) ** 3);
+        const collapse = Math.min(1, t / 0.58);
+        const radius = lens
+            ? 0.47 * (1 - collapse ** 2) + 0.04
+            : 0.46 * (1 - (1 - Math.min(t * 1.6, 1)) ** 3);
+        const flash = lens ? Math.exp(-Math.abs(t - 0.58) * 16) : (1 - t) ** 2;
+        const strength =
+            Math.min(1, t * 9) * (1 - T.MathUtils.smoothstep(t, 0.49, 1));
+        wave.set(radius, strength, flash, wave.w);
+        quake.w = lens
+            ? flash
+            : pulse * (kind.value === eruption ? 1.32 : 0.26);
         ring.scale.setScalar(radius);
-        ring.position.z = 0.045 - radius * radius * 0.48 + t * 0.085;
-        ring.material.opacity = (1 - t) ** 2 * 0.86;
-        bolts.visible = !!electric.value;
+        ring.position.z = Math.sqrt(1 - radius * radius) - 0.982;
+        ring.material.opacity = lens ? strength * (0.48 + flash) : flash * 0.83;
+        beam.visible = kind.value === column && t < 0.49;
+        bolts.visible = kind.value === storm || (lens && flash > 0.25);
         if (bolts.visible) {
-            const step = Math.floor(t * 10);
+            const step = Math.floor(t * 9);
             if (step !== beat) {
                 fork();
                 beat = step;
             }
-            bolts.material.opacity = pulse * (0.68 + 0.32 * Math.sin(t * 36));
+            bolts.material.opacity = lens
+                ? flash
+                : pulse * (0.68 + 0.32 * Math.sin(t * 22));
         }
     };
 }

@@ -1,3 +1,5 @@
+import { curtainWall, gemstone } from "./city-materials.js";
+
 // Simplified NYC Open Data, in scene units relative to the Brooklyn Bridge.
 // Borough boundaries https://data.cityofnewyork.us/d/gthc-hcne
 // prettier-ignore
@@ -89,25 +91,47 @@ export function city(T, slug) {
     const { sin, cos, PI, hypot, abs, max, min } = Math;
     const tau = PI * 2;
     let seed = 1984;
-    const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const rand = () =>
+        (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     const pick = (colors) => colors[Math.floor(rand() * colors.length)];
     const batches = new Map();
+    const clock = { value: 0 };
+    const traffic = [];
+    let route;
+    // Each vehicle and its lights share one displacement. Only the two moving
+    // instance buffers change, leaving building matrices and shadows cached.
+    function travel(axis, speed, length, offset, draw, bounce = 0) {
+        route = { axis, speed, length, offset, bounce };
+        traffic.push(route);
+        draw();
+        route = null;
+    }
     const part = new T.Object3D();
     const axis = new T.Vector3(0, 1, 0);
     function put(shape, color, x, y, z, w, h, d, yaw = 0, pitch = 0, roll = 0) {
-        const key = (color.startsWith("+") ? "+" : "") + shape;
+        const key =
+            (color.startsWith("+") ? "+" : "") + (route ? "moving" : shape);
         if (!batches.has(key)) batches.set(key, []);
         part.position.set(x, y, z);
         part.scale.set(w, h, d);
         if (typeof yaw === "number") part.rotation.set(pitch, yaw, roll, "YXZ");
         else part.quaternion.setFromUnitVectors(axis, yaw);
         part.updateMatrix();
-        batches.get(key).push([part.matrix.clone(), new T.Color("#" + color.replace("+", ""))]);
+        batches
+            .get(key)
+            .push([
+                part.matrix.clone(),
+                new T.Color("#" + color.replace("+", "")),
+                route,
+            ]);
     }
     const box = (...args) => put("box", ...args);
     const drum = (c, x, y, z, r, h) => put("drum", c, x, y, z, r, h, r);
     function beam(c, a, b, r, depth = r) {
-        const v = new T.Vector3().subVectors(new T.Vector3(...b), new T.Vector3(...a));
+        const v = new T.Vector3().subVectors(
+            new T.Vector3(...b),
+            new T.Vector3(...a)
+        );
         const length = v.length();
         box(
             c,
@@ -119,6 +143,136 @@ export function city(T, slug) {
             depth,
             v.normalize()
         );
+    }
+    function walkers(x, y, z, length, count, size) {
+        for (let i = 0; i < count; i++) {
+            const skin = pick(["a26a47", "e0a783", "794832"]);
+            const coat = pick([
+                "28547f",
+                "ce6141",
+                "3f374b",
+                "eac279",
+                "6c8b86",
+            ]);
+            const side = i % 2 ? 1 : -1;
+            travel(
+                2,
+                side * size * (0.65 + rand() * 0.44),
+                length,
+                rand() * length,
+                () => {
+                    const lane = x + side * size * 0.24;
+                    box(
+                        "252434",
+                        lane,
+                        y + size * 0.21,
+                        z,
+                        size * 0.23,
+                        size * 0.42,
+                        size * 0.17
+                    );
+                    box(
+                        coat,
+                        lane,
+                        y + size * 0.6,
+                        z,
+                        size * 0.34,
+                        size * 0.44,
+                        size * 0.22
+                    );
+                    box(
+                        skin,
+                        lane,
+                        y + size * 0.91,
+                        z,
+                        size * 0.19,
+                        size * 0.21,
+                        size * 0.2
+                    );
+                },
+                size * 0.032
+            );
+        }
+    }
+    function cars(x, y, z, length, count, size, speed) {
+        for (const sign of [-1, 1]) {
+            const lane = x + sign * size * 0.81;
+            for (let i = 0; i < count; i++) {
+                const paint = pick([
+                    "ffc433",
+                    "fce5c9",
+                    "953f43",
+                    "485d72",
+                    "e2e8ea",
+                ]);
+                travel(
+                    2,
+                    sign * speed,
+                    length,
+                    (length * (i + rand() * 0.55)) / count,
+                    () => {
+                        box(
+                            paint,
+                            lane,
+                            y + size * 0.18,
+                            z,
+                            size * 0.61,
+                            size * 0.26,
+                            size * 1.35
+                        );
+                        box(
+                            "243349",
+                            lane,
+                            y + size * 0.38,
+                            z,
+                            size * 0.54,
+                            size * 0.21,
+                            size * 0.76
+                        );
+                        box(
+                            paint,
+                            lane,
+                            y + size * 0.49,
+                            z,
+                            size * 0.51,
+                            size * 0.05,
+                            size * 0.63
+                        );
+                        for (const edge of [-1, 1]) {
+                            const a = lane + edge * size * 0.2;
+                            box(
+                                "+fff6ca",
+                                a,
+                                y + size * 0.22,
+                                z + sign * 0.68 * size,
+                                size * 0.13,
+                                size * 0.08,
+                                size * 0.04
+                            );
+                            box(
+                                "+ff4830",
+                                a,
+                                y + size * 0.21,
+                                z - sign * 0.68 * size,
+                                size * 0.14,
+                                size * 0.07,
+                                size * 0.04
+                            );
+                            for (const end of [-1, 1])
+                                box(
+                                    "22232b",
+                                    lane + edge * size * 0.29,
+                                    y + 0.09 * size,
+                                    z + end * size * 0.42,
+                                    size * 0.085,
+                                    size * 0.17,
+                                    size * 0.21
+                                );
+                        }
+                    }
+                );
+            }
+        }
     }
     function sea(color, highlights) {
         box(color, 0, -0.27, 0, 180, 0.4, 180);
@@ -151,10 +305,18 @@ export function city(T, slug) {
         sea("407c99", ["5ba6bd", "89c5d3", "316482"]);
         const islands = [Manhattan, Brooklyn, Queens];
         for (const coast of islands) {
-            const polygon = new T.Shape(coast.map(([x, z]) => new T.Vector2(x, -z)));
-            const geo = new T.ExtrudeGeometry(polygon, { depth: 0.24, bevelEnabled: false });
+            const polygon = new T.Shape(
+                coast.map(([x, z]) => new T.Vector2(x, -z))
+            );
+            const geo = new T.ExtrudeGeometry(polygon, {
+                depth: 0.24,
+                bevelEnabled: false,
+            });
             geo.rotateX(-PI / 2).translate(0, -0.24, 0);
-            const bank = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x85827d }));
+            const bank = new T.Mesh(
+                geo,
+                new T.MeshStandardMaterial({ color: 0x444650 })
+            );
             bank.receiveShadow = bank.castShadow = true;
             root.add(bank);
         }
@@ -164,33 +326,109 @@ export function city(T, slug) {
             if (!streets.has(z)) {
                 const crossings = [];
                 for (const coast of islands) {
-                    for (let i = 0, j = coast.length - 1; i < coast.length; j = i++) {
+                    for (
+                        let i = 0, j = coast.length - 1;
+                        i < coast.length;
+                        j = i++
+                    ) {
                         const [a, b] = coast[i],
                             [c, d] = coast[j];
-                        if (b > z !== d > z) crossings.push(a + ((c - a) * (z - b)) / (d - b));
+                        if (b > z !== d > z)
+                            crossings.push(a + ((c - a) * (z - b)) / (d - b));
                     }
                 }
-                const nearby = roofs.filter(([, b, w, d]) => abs(b - z) < 0.44 + max(w, d) / 2);
+                const nearby = roofs.filter(
+                    ([, b, w, d]) => abs(b - z) < 0.44 + max(w, d) / 2
+                );
                 streets.set(z, { crossings, nearby });
             }
             const { crossings, nearby } = streets.get(z);
             let inside = false;
             for (const edge of crossings) if (x < edge) inside = !inside;
             return (
-                inside && !nearby.some(([a, b, w, d]) => hypot(a - x, b - z) < 0.44 + max(w, d) / 2)
+                inside &&
+                !nearby.some(
+                    ([a, b, w, d]) => hypot(a - x, b - z) < 0.44 + max(w, d) / 2
+                )
             );
         }
-        const facades = ["4c6474", "6b8494", "698fa3", "c5b4a2", "907569", "465163"];
-        for (let x = -34; x < 40; x += 1.15)
-            for (let z = -38; z < 34; z += 1.1) {
+        const facades = [
+            "4c6474",
+            "6b8494",
+            "698fa3",
+            "c5b4a2",
+            "907569",
+            "465163",
+        ];
+        for (let x = -54; x < 57; x += 1.15)
+            for (let z = -56; z < 54; z += 1.1) {
                 if (!emptyLot(x, z)) continue;
-                if (hypot(x - 9, z - 15) < 6 || (abs(x - 3) < 0.95 && z > -6 && z < 13)) continue;
-                const h = (z > 0 ? 0.22 : 1) * (0.22 + rand() ** 2 * (z < -15 ? 5 : 1.3));
-                box(pick(facades), x, h / 2, z, 0.7, h, 0.87);
+                if (
+                    hypot(x + 3, z + 4) < 1.6 ||
+                    (abs(x - 3) < 0.95 && z > -9 && z < 15)
+                )
+                    continue;
+                const waterfront = z > 0 && z < 24;
+                const midtown = Math.exp(
+                    -((x - 21) ** 2 + (z + 30) ** 2) / 390
+                );
+                const h =
+                    (waterfront ? 0.26 : 1) *
+                    (0.24 +
+                        rand() ** 2 * (1.3 + midtown * 6 + (z > 24 ? 2.2 : 0)));
+                const w = 0.64 + rand() * 0.21,
+                    d = 0.67 + rand() * 0.2;
+                const color = pick(facades);
+                if (hypot(x, z) < 26)
+                    box("928e89", x, 0.009, z, 0.95, 0.022, 0.96);
+                put("facade", color, x, h / 2, z, w, h, d);
+                if (h > 2.5) {
+                    put(
+                        "facade",
+                        color,
+                        x,
+                        h * 1.08,
+                        z,
+                        w * 0.72,
+                        h * 0.16,
+                        d * 0.74
+                    );
+                    box("96a9b6", x, h * 1.16, z, w * 0.74, 0.06, d * 0.76);
+                    if (h > 5.1)
+                        drum("c3d2de", x, h * 1.16 + 0.46, z, 0.023, 0.97);
+                }
                 if (hypot(x, z) < 17) {
-                    box("adaba5", x, h, z, 0.72, 0.04, 0.89);
+                    box("adaba5", x, h, z, w + 0.02, 0.04, d + 0.02);
                     box("665956", x, h + 0.06, z, 0.29, 0.12, 0.3);
                     if (rand() < 0.45) tree(x + 0.45, z, 0.12);
+                    if (rand() < 0.22) {
+                        drum(
+                            "474451",
+                            x - 0.19,
+                            h + 0.11,
+                            z - 0.19,
+                            0.07,
+                            0.21
+                        );
+                        drum(
+                            "976a47",
+                            x - 0.19,
+                            h + 0.27,
+                            z - 0.19,
+                            0.106,
+                            0.19
+                        );
+                        put(
+                            "crown",
+                            "4e4948",
+                            x - 0.19,
+                            h + 0.39,
+                            z - 0.19,
+                            0.12,
+                            0.07,
+                            0.12
+                        );
+                    }
                 }
             }
         for (const [x, z, width, depth, height, yaw] of roofs) {
@@ -199,21 +437,13 @@ export function city(T, slug) {
                 d = depth * 0.93,
                 h = height * 1.65;
             const stone = pick(facades);
-            box(stone, x, h / 2, z, w, h, d, yaw);
+            put("facade", stone, x, h / 2, z, w, h, d, yaw);
             box("bbc7c9", x, h, z, w + 0.02, 0.045, d + 0.02, yaw);
             box(stone, x, h + 0.09, z, w * 0.59, 0.21, d * 0.65, yaw);
             if (h > 4.5) drum("b4c3cf", x, h + 0.65, z, 0.025, 1.3);
-            for (let y = 0.15; y < h - 0.06; y += 0.24) {
-                box(
-                    rand() < 0.14 ? "+ffe4a6" : "30455c",
-                    x,
-                    y,
-                    z,
-                    w + 0.013,
-                    0.082,
-                    d + 0.013,
-                    yaw
-                );
+            if (h > 2.2) {
+                box("bac3c8", x, h * 0.77, z, w + 0.025, 0.043, d + 0.025, yaw);
+                if (h > 3.3) drum("+ff7454", x, h + 0.29, z, 0.025, 0.046);
             }
             for (const sign of [-1, 1])
                 for (const edge of [-1, 1]) {
@@ -231,38 +461,126 @@ export function city(T, slug) {
                     );
                 }
         }
-        // Offset glazed crown, cantilevered landing deck and illuminated insignia.
+        // Tapered curtain wall, split silver spine and overhanging flight deck.
         const steel = "c9d9e2",
-            glass = "2d5878";
-        box(glass, -3, 3.42, -4, 1.33, 6.84, 1.4);
-        for (let i = 1; i < 47; i++) box("7ca9c5", -3, i * 0.145, -4, 1.36, 0.03, 1.44);
-        for (const z of [-4.72, -3.28]) {
-            beam(steel, [-3.61, 0, z], [-3.61, 9.42, z], 0.16);
-            beam(steel, [-2.28, 0, z], [-2.28, 5, z], 0.14);
-            beam(steel, [-2.28, 5, z], [-1.31, 7, z], 0.15);
-            beam(steel, [-3.65, 9.42, z], [-2.21, 8.25, z], 0.12);
-            box(glass, -3, 7.83, z, 1.34, 1.67, 0.12);
+            glass = "386f91",
+            edge = "+a7f8ff";
+        put("facade", "9bafa9", -3, 0.53, -4, 2.1, 1.06, 1.93);
+        put("facade", glass, -3, 3.42, -4, 1.38, 6.84, 1.4);
+        for (let i = 1; i < 47; i++)
+            box("7797a9", -3, i * 0.145, -4, 1.4, 0.02, 1.44);
+        for (const z of [-4.74, -3.26]) {
+            beam(steel, [-3.7, 0, z], [-3.7, 9.65, z], 0.16);
+            beam(edge, [-3.58, 0.6, z], [-3.58, 9.48, z], 0.04);
+            beam(steel, [-2.28, 0, z], [-2.28, 4.65, z], 0.13);
+            const spine = [
+                [-2.28, 4.65],
+                [-2.23, 5.45],
+                [-2.07, 6.06],
+                [-1.78, 6.47],
+                [-1.18, 6.93],
+            ];
+            for (let i = 1; i < spine.length; i++) {
+                const [ax, ay] = spine[i - 1],
+                    [bx, by] = spine[i];
+                beam(steel, [ax, ay, z], [bx, by, z], 0.14);
+                beam(edge, [ax - 0.11, ay, z], [bx - 0.11, by, z], 0.04);
+            }
+            beam(steel, [-3.73, 9.66, z], [-1.94, 8.33, z], 0.12);
+            beam(steel, [-1.94, 8.33, z], [-1.94, 7.13, z], 0.11);
         }
-        box(glass, -3, 7.67, -4, 1.4, 1.9, 1.4);
-        box(steel, -2.99, 8.86, -4, 1.86, 0.12, 1.5, 0, 0, -0.67);
-        drum(steel, -2.18, 6.99, -4, 1.39, 0.2);
-        drum("+92f4ff", -2.18, 7.1, -4, 1.32, 0.04);
-        drum(glass, -2.18, 7.13, -4, 1.22, 0.04);
-        for (const x of [-3.42, -2.57])
-            beam("+efffff", [x, 7.38, -3.18], [-2.86, 8.34, -3.18], 0.105);
-        box("+efffff", -2.95, 7.77, -3.17, 0.68, 0.103, 0.1);
+        const crown = new T.Shape();
+        crown.moveTo(-3.7, 7.1);
+        crown.lineTo(-1.94, 7.1);
+        crown.lineTo(-1.94, 8.33);
+        crown.lineTo(-3.7, 9.66);
+        const loft = new T.Mesh(
+            new T.ExtrudeGeometry(crown, { depth: 1.45, bevelEnabled: false }),
+            new T.MeshStandardMaterial({
+                color: 0x173a50,
+                metalness: 0.25,
+                roughness: 0.24,
+            })
+        );
+        loft.position.z = -4.725;
+        loft.castShadow = loft.receiveShadow = true;
+        root.add(loft);
+        for (let i = 0; i < 7; i++)
+            box(
+                "83afc8",
+                -2.83,
+                9.01,
+                -4.6 + i * 0.2,
+                2.24,
+                0.037,
+                0.05,
+                0,
+                0,
+                -0.64
+            );
+        drum(steel, -1.98, 6.99, -4, 1.39, 0.2);
+        drum(edge, -1.98, 7.1, -4, 1.34, 0.04);
+        drum("2d4859", -1.98, 7.13, -4, 1.24, 0.04);
+        for (let i = 0; i < 20; i++) {
+            const a = (tau * i) / 20;
+            box(
+                "+fff0b5",
+                -1.98 + 1.15 * sin(a),
+                7.16,
+                -4 + 1.15 * cos(a),
+                0.08,
+                0.018,
+                0.05,
+                a
+            );
+        }
+        // Backlit slanted A, crossbar and broken orbit on both broad faces.
+        for (const side of [-1, 1]) {
+            const mark = (u, v) => [
+                -2.82 + u * side,
+                7.94 + v,
+                -4 + side * 0.805,
+            ];
+            for (let i = 0; i < 27; i++) {
+                const a = i * 0.194 - 2.24,
+                    b = a + 0.195;
+                beam(
+                    edge,
+                    mark(0.638 * cos(a), 0.638 * sin(a)),
+                    mark(0.638 * cos(b), 0.638 * sin(b)),
+                    0.049
+                );
+            }
+            beam("+ffffff", mark(-0.57, -0.57), mark(0.19, 0.69), 0.142);
+            beam("+ffffff", mark(0.19, 0.69), mark(0.19, -0.47), 0.141);
+            beam("+ffffff", mark(-0.3, -0.12), mark(0.41, -0.12), 0.118);
+            for (const r of [-1, 1])
+                beam(
+                    "+ffffff",
+                    mark(0.31, -0.12 + r * 0.11),
+                    mark(0.44, -0.12),
+                    0.075
+                );
+        }
         // Brooklyn Bridge, twin Gothic portals and parabolic wire ropes.
         box("404552", 3, 1.02, 3, 1.22, 0.16, 17);
         for (const z of [0.44, 6.28]) {
             for (const x of [2.28, 3, 3.72]) {
                 box("a68b73", x, 1.56, z, 0.21, 3.25, 0.57);
-                for (const y of [0.45, 1, 3.02, 3.24]) box("d3b999", x, y, z, 0.28, 0.11, 0.66);
+                for (const y of [0.45, 1, 3.02, 3.24])
+                    box("d3b999", x, y, z, 0.28, 0.11, 0.66);
             }
             box("aa917e", 3, 3.13, z, 1.68, 0.31, 0.6);
             box("847466", 3, 0.39, z, 1.74, 0.97, 0.66);
             for (const x of [2.64, 3.36])
                 for (const s of [-1, 1])
-                    beam("d9bda1", [x + s * 0.29, 2.41, z], [x, 2.96, z], 0.14, 0.57);
+                    beam(
+                        "d9bda1",
+                        [x + s * 0.29, 2.41, z],
+                        [x, 2.96, z],
+                        0.14,
+                        0.57
+                    );
         }
         for (const x of [2.42, 3.58]) {
             box("a8aeb2", x, 1.2, 3, 0.04, 0.16, 17);
@@ -275,7 +593,11 @@ export function city(T, slug) {
                 for (let i = 0; i <= 32; i++) {
                     const u = i / 32,
                         z = start + (end - start) * u;
-                    const y = 1.29 + 1.98 * (side === 0 ? 2 * u - 1 : side === 1 ? 1 - u : u) ** 2;
+                    const y =
+                        1.29 +
+                        1.98 *
+                            (side === 0 ? 2 * u - 1 : side === 1 ? 1 - u : u) **
+                                2;
                     if (prev) beam("263543", prev, [x, y, z], 0.039);
                     box("343b48", x, (1.14 + y) / 2, z, 0.012, y - 1.14, 0.012);
                     prev = [x, y, z];
@@ -283,41 +605,68 @@ export function city(T, slug) {
             }
         }
         for (let i = 0; i < 36; i++) {
-            box("ffe7a2", 3, 1.107, i * 0.46 - 5, 0.044, 0.012, 0.24);
-            if (rand() < 0.46)
+            for (const side of [-1, 1])
                 box(
-                    pick(["fbc52e", "f4ece4", "b04631"]),
-                    3 + (i % 2 ? 0.29 : -0.29),
-                    1.17,
+                    "ffe7a2",
+                    3 + side * 0.12,
+                    1.107,
                     i * 0.46 - 5,
-                    0.14,
-                    0.12,
-                    0.28
+                    0.024,
+                    0.012,
+                    0.24
                 );
+        }
+        cars(3, 1.104, 3, 16.7, 15, 0.226, 1.28);
+        walkers(3, 1.118, 3, 16.7, 30, 0.102);
+        box("b99471", 3, 1.108, 3, 0.173, 0.015, 16.95);
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < 13; i++) {
+                const x = 3 + side * 0.556,
+                    z = -5.18 + i * 1.36;
+                box("364050", x, 1.36, z, 0.022, 0.48, 0.022);
+                box("+ffdda2", x, 1.61, z, 0.052, 0.072, 0.052);
+            }
+            box(
+                "494750",
+                3,
+                0.535,
+                3 + side * 10.04,
+                1.22,
+                0.14,
+                3.33,
+                0,
+                side * 0.32
+            );
         }
         for (const [x, z] of [
             [-4, 4],
-            [8, 6],
+            [8, 5],
             [-9, 6],
         ]) {
-            box("f6f2db", x, 0.024, z, 0.95, 0.16, 0.31);
-            box("eaa238", x, 0.16, z, 0.51, 0.17, 0.24);
-            box("364966", x, 0.21, z, 0.52, 0.06, 0.26);
-            for (const s of [-1, 1])
-                beam(
-                    "abdeeb",
-                    [x - 0.37, -0.055, z + s * 0.12],
-                    [x - 2.2, -0.055, z + s * 0.47],
-                    0.04
-                );
+            travel(0, 0.43, 5, 2.5, () => {
+                box("f6f2db", x, 0.024, z, 0.95, 0.16, 0.31);
+                box("eaa238", x, 0.16, z, 0.51, 0.17, 0.24);
+                box("364966", x, 0.21, z, 0.52, 0.06, 0.26);
+                for (const s of [-1, 1])
+                    beam(
+                        "abdeeb",
+                        [x - 0.37, -0.055, z + s * 0.12],
+                        [x - 2.2, -0.055, z + s * 0.47],
+                        0.04
+                    );
+            });
         }
     }
     if (slug === "technopolis" || slug === "2099") {
         const future = slug === "2099";
         const dark = future ? "171835" : "382c38",
             trim = future ? "899dd9" : "c89673";
-        const neon = future ? ["+f454ba", "+71f8ff", "+8797ff"] : ["+ffd397", "+ffc25d", "+fff4db"];
-        const glass = future ? ["33316c", "24466a", "222441"] : ["694b48", "3c3c50", "936856"];
+        const neon = future
+            ? ["+f454ba", "+71f8ff", "+8797ff"]
+            : ["+ffd397", "+ffc25d", "+fff4db"];
+        const glass = future
+            ? ["33316c", "24466a", "222441"]
+            : ["694b48", "3c3c50", "936856"];
         root.rotation.y = 0.36;
         box(dark, 0, -0.2, 0, 150, 0.4, 150);
         for (let i = -10; i <= 10; i++)
@@ -333,22 +682,70 @@ export function city(T, slug) {
                 const w = 1.4 + rand() * 1.56,
                     light = pick(neon),
                     wall = pick(glass);
-                box(wall, x, h * 0.5, z, w, h, w);
+                put("facade", wall, x, h * 0.5, z, w, h, w);
                 box(dark, x, h + 0.23, z, w * 0.72, 0.46, w * 0.72);
                 if (!near) {
                     for (let k = 0; k < 4; k++)
-                        box(light, x, h * (0.2 + k * 0.21), z, w + 0.04, 0.055, w + 0.04);
+                        box(
+                            light,
+                            x,
+                            h * (0.2 + k * 0.21),
+                            z,
+                            w + 0.04,
+                            0.055,
+                            w + 0.04
+                        );
                     continue;
                 }
-                for (let y = 0.3; y < h; y += 0.31)
-                    box(rand() < 0.3 ? light : dark, x, y, z, w + 0.03, 0.105, w + 0.03);
+                for (let y = 0.3; y < h; y += 1.24)
+                    box(
+                        rand() < 0.3 ? light : dark,
+                        x,
+                        y,
+                        z,
+                        w + 0.03,
+                        0.105,
+                        w + 0.03
+                    );
                 for (const s of [-1, 1]) {
                     for (let k = -2; k <= 2; k++) {
-                        box(dark, x + w * k * 0.21, h / 2, z + s * w * 0.51, 0.08, h, 0.11);
-                        box(dark, x + s * w * 0.51, h / 2, z + w * k * 0.21, 0.11, h, 0.08);
+                        box(
+                            dark,
+                            x + w * k * 0.21,
+                            h / 2,
+                            z + s * w * 0.51,
+                            0.08,
+                            h,
+                            0.11
+                        );
+                        box(
+                            dark,
+                            x + s * w * 0.51,
+                            h / 2,
+                            z + w * k * 0.21,
+                            0.11,
+                            h,
+                            0.08
+                        );
                     }
-                    box(trim, x + s * w * 0.51, h * 0.47, z, 0.33, h * 0.94, w * 0.63);
-                    box(light, x + s * w * 0.51, h * 0.45, z + w * 0.33, 0.09, h * 0.82, 0.08);
+                    box(
+                        trim,
+                        x + s * w * 0.51,
+                        h * 0.47,
+                        z,
+                        0.33,
+                        h * 0.94,
+                        w * 0.63
+                    );
+                    box(
+                        light,
+                        x + s * w * 0.51,
+                        h * 0.45,
+                        z + w * 0.33,
+                        0.09,
+                        h * 0.82,
+                        0.08
+                    );
                 }
                 if (future) {
                     for (let y = 1.2; y < h; y += 2.3) {
@@ -357,10 +754,24 @@ export function city(T, slug) {
                         drum(trim, x, y + 0.32, z, w * 0.69, 0.16);
                     }
                     put("crown", wall, x, h + 1, z, w * 0.54, 2.1, w * 0.54);
-                    beam(light, [x - 0.6, h + 0.2, z + 0.5], [x + 0.32, h + 1.98, z + 0.5], 0.1);
+                    beam(
+                        light,
+                        [x - 0.6, h + 0.2, z + 0.5],
+                        [x + 0.32, h + 1.98, z + 0.5],
+                        0.1
+                    );
                 } else {
                     drum(dark, x, h + 0.46, z, w * 0.47, 0.32);
-                    put("dome", "db9252", x, h + 0.63, z, w * 0.44, w * 0.55, w * 0.44);
+                    put(
+                        "dome",
+                        "db9252",
+                        x,
+                        h + 0.63,
+                        z,
+                        w * 0.44,
+                        w * 0.55,
+                        w * 0.44
+                    );
                     for (let k = 0; k < 8; k++)
                         put(
                             "rib",
@@ -377,6 +788,17 @@ export function city(T, slug) {
                 }
                 drum(light, x, h + w * 0.53 + 1.45, z, 0.08, 0.1);
             }
+        for (const side of [-1, 1]) {
+            const x = side * 2;
+            box("292331", x, 0.025, 0, 1.42, 0.05, 70);
+            for (let i = -20; i <= 20; i++) {
+                box(trim, x, 0.057, i, 0.04, 0.012, 0.45);
+                box(dark, x + side * 0.77, 0.34, i, 0.06, 0.7, 0.06);
+                box(neon[0], x + side * 0.77, 0.71, i, 0.087, 0.08, 0.087);
+            }
+            cars(x, 0.05, 0, 39, 13, 0.37, 2.2);
+            walkers(x + side * 0.59, 0.05, 0, 29, 18, 0.21);
+        }
         // Open steel arches and paired elevated railway tracks.
         for (const [z, y] of [
             [-2, 4.4],
@@ -388,7 +810,8 @@ export function city(T, slug) {
             for (const side of [-0.41, 0.41]) {
                 box(trim, 0, y + 0.25, z + side, 62, 0.047, 0.05);
                 box(pick(neon), 0, y, z + side, 62, 0.07, 0.04);
-                for (let i = -30; i < 30; i++) box(dark, i, y + 0.17, z + side, 0.05, 0.32, 0.06);
+                for (let i = -30; i < 30; i++)
+                    box(dark, i, y + 0.17, z + side, 0.05, 0.32, 0.06);
                 for (let i = -3; i <= 3; i++) {
                     const x = i * 10;
                     box(dark, x + 5, y * 0.5, z + side, 0.32, y, 0.26);
@@ -396,31 +819,65 @@ export function city(T, slug) {
                     for (let k = -10; k <= 10; k++) {
                         const p = [
                             x + k * 0.5,
-                            y - 0.22 - min(y * 0.82, 2.8) * (1 - Math.sqrt(1 - (k * k) / 100)),
+                            y -
+                                0.22 -
+                                min(y * 0.82, 2.8) *
+                                    (1 - Math.sqrt(1 - (k * k) / 100)),
                             z + side,
                         ];
                         if (prev) beam(dark, prev, p, 0.14);
-                        box(trim, p[0], (y + p[1]) / 2, z + side, 0.052, y - p[1], 0.06);
+                        box(
+                            trim,
+                            p[0],
+                            (y + p[1]) / 2,
+                            z + side,
+                            0.052,
+                            y - p[1],
+                            0.06
+                        );
                         prev = p;
                     }
                 }
             }
-            for (let k = 0; k < 4; k++) {
-                const x = z * 0.44 + k * 1.41;
-                box(trim, x, y + 0.4, z, 1.35, 0.51, 0.63);
-                box(dark, x, y + 0.45, z, 1.36, 0.22, 0.65);
-                for (let n = -2; n <= 2; n++)
-                    box(pick(neon), x + n * 0.24, y + 0.45, z, 0.18, 0.15, 0.66);
-            }
+            travel(0, z > 0 ? 2.7 : -3.3, 55, 27.5 + z * 0.96, () => {
+                for (let k = 0; k < 4; k++) {
+                    const x = (k - 1.5) * 1.41;
+                    box(trim, x, y + 0.71, z, 1.18, 0.09, 0.43);
+                    for (const s of [-1, 1])
+                        box(
+                            neon[0],
+                            x + s * 0.68,
+                            y + 0.4,
+                            z,
+                            0.025,
+                            0.08,
+                            0.49
+                        );
+                    box(trim, x, y + 0.4, z, 1.35, 0.51, 0.63);
+                    box(dark, x, y + 0.45, z, 1.36, 0.22, 0.65);
+                    for (let n = -2; n <= 2; n++)
+                        box(
+                            pick(neon),
+                            x + n * 0.24,
+                            y + 0.45,
+                            z,
+                            0.18,
+                            0.15,
+                            0.66
+                        );
+                }
+            });
         }
         if (future) {
             for (let i = 0; i < 55; i++) {
-                const x = rand() * 26 - 13,
-                    y = 1.4 + rand() * 7,
-                    z = rand() * 19 - 10;
-                box("798dbf", x, y, z, 0.66, 0.13, 0.3);
-                box(dark, x, y + 0.09, z, 0.34, 0.12, 0.25);
-                box("+5ffcff", x - 0.44, y, z, 0.28, 0.04, 0.15);
+                const x = 0,
+                    y = 2.6 + rand() * 7,
+                    z = pick([-6, 10, 14]) + rand() * 0.39;
+                travel(0, 2.6 + rand() * 2, 38, rand() * 38, () => {
+                    box("798dbf", x, y, z, 0.66, 0.13, 0.3);
+                    box(dark, x, y + 0.09, z, 0.34, 0.12, 0.25);
+                    box("+5ffcff", x - 0.44, y, z, 0.28, 0.04, 0.15);
+                });
             }
         }
     }
@@ -432,19 +889,66 @@ export function city(T, slug) {
         function shard(x, y, z, w, h, tilt, stone) {
             const c = cos(tilt),
                 s = sin(tilt);
-            put("crystal", stone, x - (s * h) / 2, y + (c * h) / 2, z, w, h, w, 0, 0, tilt);
+            put(
+                "crystal",
+                stone,
+                x - (s * h) / 2,
+                y + (c * h) / 2,
+                z,
+                w,
+                h,
+                w,
+                0,
+                0,
+                tilt
+            );
+            put(
+                "core",
+                stone,
+                x - s * h * 0.44,
+                y + c * h * 0.44,
+                z,
+                w * 0.67,
+                h * 0.88,
+                w * 0.67,
+                0,
+                0,
+                tilt
+            );
             const point = (u, v, d) => [
                 x + u * w * c - v * h * s,
                 y + v * h * c + u * w * s,
                 z + d * w,
             ];
-            beam("3e132c", point(-0.7, 0.08, 0.71), point(-0.7, 0.74, 0.71), w * 0.053);
-            beam("ff906b", point(-0.7, 0.74, 0.71), point(0.33, 1, 0), w * 0.042);
+            beam(
+                "3e132c",
+                point(-0.7, 0.08, 0.71),
+                point(-0.7, 0.74, 0.71),
+                w * 0.053
+            );
+            beam(
+                "ff906b",
+                point(-0.7, 0.74, 0.71),
+                point(0.33, 1, 0),
+                w * 0.042
+            );
             beam("4b1231", point(0, 0.02, 1), point(0, 0.64, 1), w * 0.065);
-            beam("+ff7152", point(0.12, 0.16, 0.96), point(0.12, 0.58, 0.96), w * 0.042);
+            beam(
+                "+ff7152",
+                point(0.12, 0.16, 0.96),
+                point(0.12, 0.58, 0.96),
+                w * 0.042
+            );
         }
         for (let k = 0; k < 6; k++)
-            drum(k % 2 ? "6a263a" : "422439", 0, 0.17 * k, -1, 8 - k * 0.56, 0.36);
+            drum(
+                k % 2 ? "6a263a" : "422439",
+                0,
+                0.17 * k,
+                -1,
+                8 - k * 0.56,
+                0.36
+            );
         for (let i = 0; i < 120; i++) {
             const a = rand() * tau,
                 r = 3.4 + rand() * 4.5,
@@ -477,7 +981,15 @@ export function city(T, slug) {
         shard(1.02, 0.88, -1, 1.46, 8.44, -0.04, "ff432a");
         shard(0, 0.88, -0.4, 1.72, 9.42, 0, "ed2e26");
         for (let k = 0; k < 36; k++)
-            box(k % 4 ? "844053" : "c86058", 0, 0.042 * k, 7.49 - k * 0.151, 3.25, 0.1, 0.19);
+            box(
+                k % 4 ? "844053" : "c86058",
+                0,
+                0.042 * k,
+                7.49 - k * 0.151,
+                3.25,
+                0.1,
+                0.19
+            );
         for (const s of [-1, 1]) {
             for (let i = 0; i < 7; i++)
                 shard(
@@ -492,18 +1004,37 @@ export function city(T, slug) {
             for (let i = 0; i < 35; i++) {
                 const x = s * (9 + rand() * 24),
                     z = rand() * 28 - 24;
-                shard(x, -0.25, z, 1 + rand(), 1 + rand() * 6, 0.27 * rand(), pick(base));
+                shard(
+                    x,
+                    -0.25,
+                    z,
+                    1 + rand(),
+                    1 + rand() * 6,
+                    0.27 * rand(),
+                    pick(base)
+                );
             }
         }
         box("270e25", 0, 2.57, 2.29, 1.49, 2.47, 0.32);
         for (const s of [-1, 1]) {
-            beam("+ff7456", [s * 0.77, 1.54, 2.48], [s * 0.77, 3.78, 2.48], 0.07);
+            beam(
+                "+ff7456",
+                [s * 0.77, 1.54, 2.48],
+                [s * 0.77, 3.78, 2.48],
+                0.07
+            );
             beam("+ff7456", [s * 0.77, 3.78, 2.48], [0, 4.58, 2.48], 0.07);
         }
     }
     if (slug === "denver") {
         root.scale.setScalar(1.28);
         box("834d3c", 0, -4, 0, 170, 1, 170);
+        for (let i = -3; i < 3; i++) {
+            const street = 5.6 * i + 2.8;
+            const length = Math.abs(street) > 10 ? 31 : 40;
+            cars(street, -0.012, 0, length, 4, 0.4, 1.58);
+            walkers(street - 0.56, 0.087, 0, length, 10, 0.255);
+        }
         // A sheared-off fragment of suburbia, with truncated streets.
         for (let i = -4; i <= 4; i++)
             for (let j = -3; j <= 3; j++) {
@@ -513,17 +1044,45 @@ export function city(T, slug) {
                 box("a5684b", x, -2.18, z, 5.6, 4.2, 6.7);
                 box("52505a", x, -0.057, z, 5.61, 0.08, 6.71);
                 box("cec2a3", x, 0.015, z, 4.65, 0.08, 5.47);
-                box(pick(["80964e", "99a64f", "859858"]), x, 0.052, z, 4.38, 0.075, 5.21);
+                box(
+                    pick(["80964e", "99a64f", "859858"]),
+                    x,
+                    0.052,
+                    z,
+                    4.38,
+                    0.075,
+                    5.21
+                );
                 for (let k = -3; k <= 3; k++)
-                    box("ffda77", x + 2.8, -0.01, z + k * 0.91, 0.04, 0.011, 0.5);
+                    box(
+                        "ffda77",
+                        x + 2.8,
+                        -0.01,
+                        z + k * 0.91,
+                        0.04,
+                        0.011,
+                        0.5
+                    );
+                if (i === -1 && j === -2) continue;
                 for (const s of [-1, 1])
                     for (const b of [-1, 1]) {
                         const a = x + b * 1.09,
                             f = z + s * 1.04;
                         const h = pick([0.87, 1.08, 1.44]);
-                        const roof = pick(["5c3932", "8e4736", "3f4b55", "713933"]);
+                        const roof = pick([
+                            "5c3932",
+                            "8e4736",
+                            "3f4b55",
+                            "713933",
+                        ]);
                         box(
-                            pick(["eac092", "e2d6bc", "ab6952", "97b1ac", "d39574"]),
+                            pick([
+                                "eac092",
+                                "e2d6bc",
+                                "ab6952",
+                                "97b1ac",
+                                "d39574",
+                            ]),
                             a,
                             h / 2 + 0.09,
                             f,
@@ -532,21 +1091,161 @@ export function city(T, slug) {
                             1.56
                         );
                         for (const r of [-1, 1])
-                            box(roof, a + r * 0.47, h + 0.26, f, 1.09, 0.11, 1.86, 0, 0, -r * 0.43);
-                        box("925543", a + 0.48, h + 0.37, f - 0.38, 0.22, 0.78, 0.24);
+                            box(
+                                roof,
+                                a + r * 0.47,
+                                h + 0.26,
+                                f,
+                                1.09,
+                                0.11,
+                                1.86,
+                                0,
+                                0,
+                                -r * 0.43
+                            );
+                        box(
+                            "925543",
+                            a + 0.48,
+                            h + 0.37,
+                            f - 0.38,
+                            0.22,
+                            0.78,
+                            0.24
+                        );
                         box("dbc4a1", a, h + 0.18, f, 1.08, 0.37, 1.57);
                         box("733e36", a, 0.41, f + s * 0.79, 0.34, 0.68, 0.06);
                         for (const r of [-1, 1]) {
-                            box("fff2d6", a + r * 0.52, 0.57, f + s * 0.79, 0.47, 0.44, 0.06);
-                            box("476278", a + r * 0.52, 0.57, f + s * 0.8, 0.39, 0.36, 0.06);
-                            box("fff2d6", a + r * 0.52, 0.57, f + s * 0.81, 0.04, 0.38, 0.06);
-                            box("456177", a + 0.84 * r, 0.56, f, 0.04, 0.4, 0.79);
+                            box(
+                                "fff2d6",
+                                a + r * 0.52,
+                                0.57,
+                                f + s * 0.79,
+                                0.47,
+                                0.44,
+                                0.06
+                            );
+                            box(
+                                "476278",
+                                a + r * 0.52,
+                                0.57,
+                                f + s * 0.8,
+                                0.39,
+                                0.36,
+                                0.06
+                            );
+                            box(
+                                "fff2d6",
+                                a + r * 0.52,
+                                0.57,
+                                f + s * 0.81,
+                                0.04,
+                                0.38,
+                                0.06
+                            );
+                            box(
+                                "456177",
+                                a + 0.84 * r,
+                                0.56,
+                                f,
+                                0.04,
+                                0.4,
+                                0.79
+                            );
                         }
                         box("d6cbbc", a, 0.1, f + s * 1.21, 0.36, 0.03, 0.8);
                         tree(a + 0.63 * b, f + 1.23 * s, 0.27 + rand() * 0.31);
+                        if (hypot(a, f) < 14) {
+                            const front = f + s * 0.88;
+                            box("f1e4c9", a, 0.83, front, 0.65, 0.058, 0.32);
+                            for (const side of [-1, 1]) {
+                                box(
+                                    "e1d5c6",
+                                    a + 0.28 * side,
+                                    0.45,
+                                    front + 0.12 * s,
+                                    0.036,
+                                    0.72,
+                                    0.036
+                                );
+                                box(
+                                    "fff2d6",
+                                    a + side * 0.52,
+                                    0.37,
+                                    f + s * 0.83,
+                                    0.55,
+                                    0.04,
+                                    0.1
+                                );
+                                if (h > 1.1) {
+                                    box(
+                                        "e7ded0",
+                                        a + side * 0.43,
+                                        1.23,
+                                        f + s * 0.8,
+                                        0.39,
+                                        0.35,
+                                        0.05
+                                    );
+                                    box(
+                                        "325069",
+                                        a + side * 0.43,
+                                        1.23,
+                                        f + s * 0.82,
+                                        0.31,
+                                        0.27,
+                                        0.04
+                                    );
+                                }
+                            }
+                            box(
+                                "623c2d",
+                                a - 0.32 * b,
+                                0.24,
+                                f + 1.41 * s,
+                                0.045,
+                                0.32,
+                                0.045
+                            );
+                            box(
+                                "454f5d",
+                                a - 0.32 * b,
+                                0.42,
+                                f + 1.41 * s,
+                                0.12,
+                                0.1,
+                                0.19
+                            );
+                            box(
+                                "aa4734",
+                                a - 0.26 * b,
+                                0.47,
+                                f + 1.41 * s,
+                                0.03,
+                                0.1,
+                                0.042
+                            );
+                            for (let k = 0; k < 4; k++)
+                                box(
+                                    "6c8a4b",
+                                    a + 0.52 * b,
+                                    0.22,
+                                    f + s * (0.88 + k * 0.17),
+                                    0.27,
+                                    0.23,
+                                    0.18
+                                );
+                        }
                     }
                 if (rand() < 0.7) {
-                    box(pick(["ae3b2f", "e4be51", "688197"]), x, 0.18, z + 3.58, 1.32, 0.34, 0.55);
+                    box(
+                        pick(["ae3b2f", "e4be51", "688197"]),
+                        x,
+                        0.18,
+                        z + 3.58,
+                        1.32,
+                        0.34,
+                        0.55
+                    );
                     box("344457", x, 0.43, z + 3.58, 0.73, 0.25, 0.53);
                     box("e6d5b0", x, 0.57, z + 3.58, 0.77, 0.05, 0.56);
                 }
@@ -568,6 +1267,30 @@ export function city(T, slug) {
                         );
                     }
             }
+        // Water tower on the far side of the residential blocks.
+        const tankX = -5.6,
+            tankZ = -13.4;
+        for (const dx of [-0.66, 0.66])
+            for (const dz of [-0.66, 0.66]) {
+                const x = tankX + dx,
+                    z = tankZ + dz;
+                beam(
+                    "605958",
+                    [x, 0, z],
+                    [tankX + dx * 0.74, 4.4, tankZ + dz * 0.74],
+                    0.085
+                );
+                beam(
+                    "827772",
+                    [x, 0.8, z],
+                    [tankX - dx * 0.8, 3.7, tankZ + dz * 0.8],
+                    0.045
+                );
+            }
+        drum("d6c6ae", tankX, 4.65, tankZ, 1.06, 1.41);
+        for (const y of [4.02, 4.35, 5.21])
+            drum("954438", tankX, y, tankZ, 1.08, 0.095);
+        put("crown", "685657", tankX, 5.51, tankZ, 1.13, 0.34, 1.13);
         for (let i = 0; i < 75; i++) {
             const a = (i * tau) / 75,
                 r = 27 + rand() * 7;
@@ -601,6 +1324,9 @@ export function city(T, slug) {
     }
     const shapes = {
         box: () => new T.BoxGeometry(),
+        moving: () => new T.BoxGeometry(),
+        facade: () => new T.BoxGeometry(),
+        core: crystal,
         drum: () => new T.CylinderGeometry(1, 1, 1, 20),
         leaf: () => new T.IcosahedronGeometry(),
         crown: () => new T.CylinderGeometry(0.46, 1, 1, 8),
@@ -608,18 +1334,58 @@ export function city(T, slug) {
         rib: () => new T.TorusGeometry(1, 0.022, 4, 16, PI),
         crystal,
     };
+    const moving = [];
     for (const [name, items] of batches) {
         const lit = name.startsWith("+");
-        const material = lit
-            ? new T.MeshBasicMaterial()
-            : new T.MeshStandardMaterial({ roughness: 0.61, metalness: 0.12 });
-        const mesh = new T.InstancedMesh(shapes[name.replace("+", "")](), material, items.length);
+        const material =
+            name === "facade"
+                ? curtainWall(T, slug)
+                : name === "crystal"
+                ? gemstone(T, clock)
+                : lit
+                ? new T.MeshBasicMaterial()
+                : new T.MeshStandardMaterial({
+                      roughness: 0.61,
+                      metalness: 0.12,
+                  });
+        const mesh = new T.InstancedMesh(
+            shapes[name.replace("+", "")](),
+            material,
+            items.length
+        );
         items.forEach(([m, c], i) => {
             mesh.setMatrixAt(i, m);
             mesh.setColorAt(i, c);
         });
-        mesh.castShadow = mesh.receiveShadow = !lit;
+        if (name.endsWith("moving")) {
+            mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+            mesh.frustumCulled = false;
+            moving.push({ mesh, items });
+        } else mesh.castShadow = mesh.receiveShadow = !lit;
         root.add(mesh);
     }
+    root.userData.update = (seconds) => {
+        clock.value = seconds;
+        for (const path of traffic) {
+            const distance = seconds * path.speed + path.offset;
+            path.shift =
+                distance -
+                path.length * (Math.floor(distance / path.length) + 0.5);
+            if (path.bounce)
+                path.lift = path.bounce * sin((distance / path.bounce) * 0.4);
+        }
+        for (const { mesh, items } of moving) {
+            const buffer = mesh.instanceMatrix.array;
+            for (let i = 0; i < items.length; i++) {
+                const [matrix, , path] = items[i];
+                const index = 12 + path.axis;
+                buffer[16 * i + index] = matrix.elements[index] + path.shift;
+                if (path.bounce)
+                    buffer[16 * i + 13] = matrix.elements[13] + path.lift;
+            }
+            mesh.instanceMatrix.needsUpdate = true;
+        }
+    };
+    root.userData.update(0);
     return root;
 }

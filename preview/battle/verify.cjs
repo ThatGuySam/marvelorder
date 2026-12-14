@@ -28,6 +28,7 @@ server.listen(0, "127.0.0.1", async () => {
         const page = await browser.newPage({
             viewport: { width: 1000, height: 660 },
             reducedMotion: "reduce",
+            hasTouch: true,
         });
         page.on("pageerror", (e) => {
             console.error(e);
@@ -54,7 +55,7 @@ server.listen(0, "127.0.0.1", async () => {
         const count = await page.locator("nav button").count();
         if (count < 53) throw Error("Missing destinations: " + count);
         await page.setViewportSize({ width: 390, height: 800 });
-        for (let i = 1; i < count; i++) {
+        for (let i = 0; i < count; i++) {
             await page.selectOption("select", String(i));
             if (
                 !(await page
@@ -63,11 +64,48 @@ server.listen(0, "127.0.0.1", async () => {
                     .evaluate((b) => b.hasAttribute("aria-current")))
             )
                 throw Error("Failed " + i);
-            if (i < 10 || i === 20 || i >= 47) await snap("mobile" + i);
+            if (i < 10 || i === 20 || i === 21 || i >= 47)
+                await snap("mobile" + i);
         }
+        await page.selectOption("select", "7");
+        for (let k = 0; k < 3; k++) await page.click("#plus");
+        for (let k = 0; k < 5; k++) await page.keyboard.press("ArrowRight");
+        await snap("near-tech");
         console.log(count, "destinations");
         await page.click("#back");
         await snap("mobile");
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, r) =>
+            cdp.send("Input.dispatchTouchEvent", {
+                type,
+                touchPoints: r
+                    ? [
+                          { id: 1, x: 195, y: 400 - r },
+                          { id: 2, x: 195, y: 400 + r },
+                      ]
+                    : [],
+            });
+        const pinch = async (a, b) => {
+            await touch("touchStart", a);
+            for (let k = 1; k <= 6; k++)
+                await touch("touchMove", a + ((b - a) * k) / 6);
+            await touch("touchEnd");
+        };
+        await pinch(55, 140);
+        const approach = await page.getAttribute("#stage", "data-approach");
+        if (!approach) throw Error("No pinch destination");
+        await pinch(75, 210);
+        await snap("pinched");
+        if (!page.url().endsWith("#" + approach))
+            throw Error("Gesture lost destination");
+        await pinch(210, 75);
+        await pinch(140, 55);
+        await page.waitForSelector('[data-phase="orbit"]');
+        if (
+            page.url().includes("#") ||
+            (await page.getAttribute("#stage", "data-approach"))
+        )
+            throw Error("Pinch failed to reverse");
         await page.setViewportSize({ width: 320, height: 460 });
         await page.goto(
             "http://127.0.0.1:" + server.address().port + "/?embed=1#manhattan"

@@ -1,3 +1,4 @@
+import { terrain } from "./terrain.js";
 // Domain names follow the Secret Wars #2 map. The scenes are original interpretations.
 const atlas = [
     [
@@ -291,6 +292,8 @@ export function realm(T, slug) {
     root.rotation.y = 0.54;
     const shapes = {
         box: () => new T.BoxGeometry(),
+        cap: () => new T.SphereGeometry(1, 32, 12, 0, turn, 0, PI / 2),
+        rib: () => new T.TorusGeometry(1, 0.013, 5, 24, PI),
         stone: () => new T.IcosahedronGeometry(),
         dome: () => new T.SphereGeometry(1, 16, 10),
         disk: () => new T.CylinderGeometry(1, 1, 1, 32),
@@ -397,7 +400,6 @@ export function realm(T, slug) {
         "mutopia",
     ].includes(slug);
     if (slug !== "battlerealm") {
-        disk(land, 0, -0.62, 0, 86, 1);
         if (sea) disk("75914f", 0, -0.1, -3, 7, 0.24);
         const urban = [
             "regency",
@@ -413,10 +415,23 @@ export function realm(T, slug) {
             "monarchy",
             "mutopia",
             "doomstadt",
-            "new-mars",
             "arcadia",
             "attilan",
         ].includes(slug);
+        const mars = slug === "new-mars";
+        const mountains = (!urban && !sea) || slug === "ta-lo";
+        if (!mountains || sea) disk(land, 0, -0.62, 0, 86, 1);
+        const elevation = mountains
+            ? terrain(
+                  T,
+                  root,
+                  slug,
+                  index,
+                  sea ? "285c50" : land,
+                  mars ? "ff9155" : forest ? "91af5b" : wall,
+                  dark
+              )
+            : () => -0.12;
         if (urban) {
             for (let row = 0; row < 3; row++)
                 for (let i = -11; i <= 11; i++) {
@@ -433,36 +448,6 @@ export function realm(T, slug) {
                     box(dark, 0, -0.11, i * 5, 34, 0.035, 1.5);
                 }
         }
-        if ((!urban && !sea) || slug === "ta-lo")
-            circle(64, 31, (x, z, a, i) => {
-                const h =
-                    (slug === "ta-lo" || slug === "kun-lun" ? 12 : 3) +
-                    rand() * 9;
-                const r = rand() * 0.6 + 0.72;
-                put(
-                    "peak",
-                    i % 3 ? land : dark,
-                    x * r,
-                    h / 2 - 0.4,
-                    z * r,
-                    6,
-                    h,
-                    6,
-                    a
-                );
-                if (slug === "kun-lun")
-                    put(
-                        "peak",
-                        white,
-                        x * r,
-                        h * 0.87,
-                        z * r,
-                        3.2,
-                        h * 0.33,
-                        3.2,
-                        a
-                    );
-            });
         circle(160, 10, (x, z, a, i) => {
             const r = 1 + rand() * 1.1;
             if (forest && (!sea || z < 0))
@@ -471,25 +456,38 @@ export function realm(T, slug) {
                     z * r,
                     rand() * (z > 5 ? 0.42 : 1.35) + 0.46,
                     i % 4 ? green : "36806a",
-                    -0.21
+                    elevation(x * r, z * r) - 0.09
                 );
-            else if (!sea && !urban)
+            else if (!sea && !urban && !mars)
                 rock(
                     i % 4 ? land : dark,
                     x * r,
-                    -0.05,
+                    elevation(x * r, z * r) - 0.03,
                     z * r,
-                    1 + rand(),
-                    0.3 + rand() * 1.5,
-                    1.6,
+                    0.3 + rand(),
+                    0.1 + rand() ** 3 * 0.84,
+                    0.78,
                     a
                 );
         });
         if (!urban || sea)
-            for (let i = 0; i < 210; i++) {
+            for (let i = 0; i < (mars ? 980 : 210); i++) {
                 const x = rand() * 34 - 17,
                     z = rand() * 30 - 12;
-                if (sea)
+                if (mars) {
+                    const scale = 0.023 + rand() ** 4 * 0.24;
+                    rock(
+                        i % 3 ? "933822" : "632e27",
+                        x,
+                        elevation(x, z),
+                        z,
+                        scale,
+                        scale * (0.29 + rand() * 0.5),
+                        scale * 0.84,
+                        rand() * turn,
+                        rand()
+                    );
+                } else if (sea)
                     box(
                         i % 3 ? "5ab9bd" : "8ededa",
                         x,
@@ -503,7 +501,7 @@ export function realm(T, slug) {
                     rock(
                         i % 4 ? land : dark,
                         x,
-                        -0.13,
+                        elevation(x, z),
                         z,
                         0.04 + rand() * 0.28,
                         0.05 + rand() * 0.13,
@@ -789,17 +787,6 @@ export function realm(T, slug) {
             sides((k) => {
                 pagoda(4.1 * k, -2, 1, 0.82);
                 tree(k * 3, 1.5, 1.15, "ee9193");
-                for (let i = 0; i < 6; i++)
-                    put(
-                        "peak",
-                        "35604c",
-                        k * (5 + i),
-                        3,
-                        -5 - i,
-                        2,
-                        6 + rand() * 5,
-                        2
-                    );
             });
             for (let i = 0; i < 24; i++) {
                 box(wood, 0, 0.2, 1.4 + i * 0.32, 1.8, 0.22, 0.3);
@@ -921,7 +908,6 @@ export function realm(T, slug) {
                 put("cone", dark, 0, 5.6, -3, 1.72, 0.9, 1.72);
                 if (slug === "valley-doom")
                     sides((k) => {
-                        put("peak", land, k * 5, 4, -11, 4, 8, 3);
                         box(wood, k * 1.7, 1.5, 0, 0.15, 3.4, 0.15);
                         box(wood, 0, 3.2, 0, 4.2, 0.27, 0.27);
                     });
@@ -1092,7 +1078,6 @@ export function realm(T, slug) {
             }
             web(0, 3.61, 0.5, 3.55);
             break;
-        case "utopolis":
         case "arcadia":
         case "doomgard":
             steps(0, 5, 9, 6);
@@ -1110,20 +1095,148 @@ export function realm(T, slug) {
                     box(gold, k * 2, 0.18, 7, 0.19, 0.27, 6);
                 });
             if (slug === "arcadia") sides((k) => tree(k * 5, 0.36, 1.42));
-            if (slug === "utopolis") put("dome", gold, 0, 5.9, -1, 2.7);
+
             break;
-        case "new-mars":
-            circle(7, 5, (x, z, a) => {
-                put("dome", "75bbc8", x, 0, z, 1.6);
-                box(wall, x / 2, 0.28, z / 2, 1, 0.73, 5, a);
-                disk(wall, x, 0.21, z, 1.68, 0.51);
+        case "utopolis": {
+            const marble = "fff7df",
+                sandstone = "c5a17b",
+                bronze = "96672c";
+            // A raised peristyle with a darker inner sanctuary, visible through
+            // the columns from the front, sides and back.
+            for (let i = 0; i < 5; i++)
+                box(
+                    i % 2 ? marble : sandstone,
+                    0,
+                    0.04 + i * 0.31,
+                    -1.5,
+                    11 - i * 0.39,
+                    0.32,
+                    8.2 - i * 0.38
+                );
+            steps(0, 6.5, 13, 5.7, 0.111);
+            box(dark, 0, 3.18, -1.5, 5.8, 3.52, 3.64);
+            function column(x, z) {
+                box(sandstone, x, 1.55, z, 0.78, 0.24, 0.78);
+                disk(marble, x, 1.72, z, 0.39, 0.16);
+                disk(gold, x, 1.86, z, 0.31, 0.12);
+                disk(wall, x, 3.23, z, 0.26, 2.72);
+                circle(12, 0.25, (dx, dz, a) =>
+                    box(marble, x + dx, 3.22, z + dz, 0.089, 2.63, 0.059, a)
+                );
+                disk(gold, x, 4.6, z, 0.32, 0.15);
+                disk(marble, x, 4.76, z, 0.4, 0.2);
+                box(sandstone, x, 4.91, z, 0.8, 0.12, 0.8);
+            }
+            sides((k) => {
+                for (let j = 0; j < 8; j++)
+                    column((j - 3.5) * 1.18, -1.5 + k * 2.68);
+                for (let j = -1; j <= 1; j++) column(k * 4.13, -1.5 + j * 1.34);
+                box(bronze, 0, 3.02, -1.5 + k * 1.84, 2.26, 3.16, 0.14);
+                box("202938", 0, 2.91, -1.5 + k * 1.93, 1.85, 2.95, 0.1);
+                box(gold, 0, 2.91, -1.5 + k * 2, 0.07, 2.95, 0.08);
+                for (let i = 0; i < 5; i++) {
+                    const z = 3 + i * 1.76;
+                    box(sandstone, k * 3.36, 0.25, z, 0.83, 0.79, 0.83);
+                    disk(marble, k * 3.36, 1.1, z, 0.26, 1);
+                    disk(gold, k * 3.36, 1.61, z, 0.44, 0.14);
+                    put("dome", glow, k * 3.36, 1.73, z, 0.26, 0.27, 0.26);
+                    tree(
+                        k * (6.2 + i * 0.74),
+                        2 - i * 2.8,
+                        0.76 + i * 0.17,
+                        "46674a"
+                    );
+                }
             });
-            put("dome", "75bbc8", 0, 0, 0, 3.5);
-            disk(wall, 0, 0.53, 0, 3.61, 1.15);
-            circle(6, 1, (_, v, a) =>
-                put("ring", white, 0, 0, 0, 3.52, 3.52, 1.5, a / 2)
+            box(marble, 0, 5.1, -1.5, 9.44, 0.32, 6.43);
+            box(dark, 0, 5.43, -1.5, 9.37, 0.35, 6.37);
+            box(gold, 0, 5.65, -1.5, 9.78, 0.12, 6.77);
+            box(marble, 0, 5.81, -1.5, 9.88, 0.21, 6.87);
+            sides((k) => {
+                for (let i = -16; i <= 16; i++)
+                    box(gold, i * 0.28, 5.43, -1.5 + k * 3.2, 0.12, 0.31, 0.09);
+                for (let i = -10; i <= 10; i++)
+                    box(gold, k * 4.7, 5.43, -1.5 + i * 0.29, 0.09, 0.31, 0.12);
+            });
+            disk(sandstone, 0, 6.23, -1.5, 2.49, 0.66);
+            circle(32, 2.45, (x, z, a) =>
+                box(marble, x, 6.22, z - 1.5, 0.2, 0.61, 0.19, a)
             );
+            disk(gold, 0, 6.6, -1.5, 2.65, 0.15);
+            put("cap", "b77c30", 0, 6.66, -1.5, 2.51, 1.94, 2.51);
+            circle(12, 1, (_, v, a) =>
+                put("rib", gold, 0, 6.66, -1.5, 2.52, 1.96, 2.52, a / 2)
+            );
+            disk(marble, 0, 8.62, -1.5, 0.48, 0.24);
+            put("cone", gold, 0, 9.18, -1.5, 0.41, 1.11, 0.41);
             break;
+        }
+        case "new-mars": {
+            function habitat(x, z, r) {
+                const y = r * 0.31;
+                disk("462e31", x, y / 2 - 0.11, z, r * 1.04, y + 0.26);
+                disk(wall, x, y * 0.54, z, r * 1.06, y * 0.64);
+                disk(glow, x, y * 0.97, z, r * 1.025, r * 0.025);
+                put("cap", "327894", x, y, z, r, 0.91 * r, r);
+                circle(8, 1, (_, v, a) =>
+                    put(
+                        "rib",
+                        white,
+                        x,
+                        y,
+                        z,
+                        r * 1.006,
+                        0.92 * r,
+                        r * 1.006,
+                        a / 2
+                    )
+                );
+                for (const t of [0.24, 0.47, 0.71, 0.89]) {
+                    const w = r * Math.sqrt(1 - t * t);
+                    disk(
+                        t === 0.89 ? glow : "b7d1d4",
+                        x,
+                        y + t * r * 0.91,
+                        z,
+                        w * 1.013,
+                        r * 0.017
+                    );
+                }
+                circle(16, r * 1.053, (u, v, a) =>
+                    box(
+                        "6f5147",
+                        x + u,
+                        y * 0.46,
+                        z + v,
+                        r * 0.09,
+                        y * 0.85,
+                        r * 0.07,
+                        a
+                    )
+                );
+                disk(wall, x, y + 0.91 * r, z, r * 0.17, r * 0.068);
+            }
+            habitat(0, -0.65, 3.12);
+            circle(6, 5.21, (x, z, a, i) => {
+                const r = [1.13, 1.57, 1.18, 1.42, 1.6, 1.28][i];
+                habitat(x, z - 0.65, r);
+                box(wall, x * 0.66, 0.21, z * 0.66 - 0.65, 0.71, 0.64, 2.19, a);
+                for (let j = 0; j < 6; j++) {
+                    const d = 0.57 + j * 0.055;
+                    box(
+                        "72544e",
+                        x * d,
+                        0.21,
+                        z * d - 0.65,
+                        0.8,
+                        0.71,
+                        0.068,
+                        a
+                    );
+                }
+            });
+            break;
+        }
         case "deadlands":
             house(0, -4, 1.65);
             tower(-1.62, -3, 4.42, 0.86);

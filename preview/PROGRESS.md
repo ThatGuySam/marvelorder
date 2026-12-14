@@ -354,3 +354,26 @@ q10941 deployed the five changed timeline assets from 3073f04 on the
 existing backend as b8a44d4f-b7b9-4ecc-ba17-95c115383a2d. q10942 passed
 live scope, search, reload, planner, seven-title selection, iframe replay,
 copy code and full links in a simulated third-party page. No mail sent.
+
+### Battleworld surface and gesture pass
+
+The atlas now blends the globe with the nearest modeled landing scene under
+a pinch. Reversing the gesture retraces the altitude range. It uses discrete
+sites rather than a fully tiled planetary surface. Compare the 390 × 800
+captures for Manhattan, Technopolis, Bar Sinister, Utopolis and New Mars.
+Run preview/battle/verify.cjs after building, then check timing and foreground
+coverage on iOS hardware. Automated browser check q11014 queued.
+
+Tulsa's viewer caps the longer dimension and pixel ratio on small screens.
+Here we use a 1080 pixel mobile long edge, one static shadow map, instanced
+facades and one reusable noise tile. Check shader errors and flight frames
+again whenever the Three.js version changes.
+
+Other orbit ideas worth testing are an eclipse that lights the coastlines,
+a fragmented moon grazing the horizon, magnetic filaments blooming into a
+lattice, and a seam pulling loose shards inward before sealing behind them.
+
+q11014 passed 53 sites, pinch in and out, and 42 frames of the interrupted
+tap flight. The second pass (q11020) narrows the foreground fade outside
+the tallest skylines, textures the lava and walls, staggers the weather and
+tests a closer turn in Technopolis.

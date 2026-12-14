@@ -1,3 +1,7 @@
+import { atmosphere } from "./optics.js";
+import { crossing, nearest } from "./descent.js";
+import { horizon as events } from "./horizon.js";
+import { flock } from "./life.js";
 import * as T from "three";
 import { planet } from "./planet.js";
 import { landscape } from "./lands.js";
@@ -68,6 +72,7 @@ renderer.setClearColor(0x03050b);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 stage.append(renderer.domElement);
+const blend = crossing(renderer, space);
 const wind = planet(T, space);
 let site = -1,
     yaw = 0,
@@ -175,7 +180,13 @@ const pins = sites.map(([name, a, b], i) => {
     return { pin, item, point: vector(a, b, 1.02) };
 });
 function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(
+        Math.min(
+            devicePixelRatio,
+            innerWidth < 761 ? 1.25 : 1.5,
+            (innerWidth < 761 ? 1080 : 1700) / Math.max(innerWidth, innerHeight)
+        )
+    );
     renderer.setSize(innerWidth, innerHeight, false);
     dirty = true;
 }
@@ -193,6 +204,10 @@ function makeSite(i) {
     const horizon =
         {
             manhattan: 0x9acdef,
+            "new-mars": 0xe7a478,
+            utopolis: 0xb5ddfa,
+            doombase: 0xb77355,
+            limbo: 0xbc5755,
             denver: 0xbbe2ff,
             technopolis: 0xffad58,
             sinister: 0xfa927d,
@@ -201,7 +216,7 @@ function makeSite(i) {
             tower: 0xabeefa,
             magneto: 0xaa7296,
         }[slug] ?? (i < 6 ? 0xffbd80 : 0xb7bbcd);
-    surface.fog = new T.FogExp2(horizon, 0.012);
+    surface.fog = new T.FogExp2(horizon, 0.009);
     const sun = new T.DirectionalLight(0xffd09c, 3.2);
     sun.position.set(-18, 18, -20);
     sun.castShadow = true;
@@ -219,7 +234,8 @@ function makeSite(i) {
         far: 75,
     });
     sun.shadow.normalBias = 0.035;
-    sun.shadow.mapSize.set(1024, 1024);
+    const mapSize = innerWidth < 761 ? 768 : 1024;
+    sun.shadow.mapSize.set(mapSize, mapSize);
     surface.add(model, sun, new T.HemisphereLight(0xd8deff, 0x80504e, 1.6));
     if (slug === "sinister" || slug === "technopolis") {
         const fill = new T.DirectionalLight(
@@ -229,26 +245,15 @@ function makeSite(i) {
         fill.position.set(8, 5, 9);
         surface.add(fill);
     }
-    const sky = new T.Mesh(
-        new T.SphereGeometry(180, 40, 24),
-        new T.ShaderMaterial({
-            side: T.BackSide,
-            depthWrite: false,
-            vertexShader:
-                "varying vec3 ray; void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-            uniforms: { horizon: { value: new T.Color(horizon) } },
-            fragmentShader: `varying vec3 ray; uniform vec3 horizon;
- void main(){
- vec3 d=normalize(ray);
- float sun=max(0.,dot(d,normalize(vec3(-.65,.21,-.73))));
- vec3 sky=mix(horizon,horizon*.23,smoothstep(.0,.23,d.y));
- sky=mix(sky,vec3(.032,.022,.071),smoothstep(.15,.8,d.y));
- gl_FragColor=vec4(sky+vec3(1.,.65,.36)*(.52*pow(sun,12.)+2.*pow(sun,500.)),1.);
- #include <colorspace_fragment>
- }`,
-        })
-    );
-    surface.add(sky);
+    const air = atmosphere(surface, model, horizon, slug);
+    const life = flock(surface, slug);
+    const skyEvent = events(surface);
+    surface.userData.update = (seconds, eye, target) => {
+        air(seconds, eye, target);
+        model.userData.update?.(seconds);
+        life(seconds);
+        skyEvent(seconds + i * 2.71, !paused);
+    };
     return surface;
 }
 const warmTarget = new T.WebGLRenderTarget(16, 16);
@@ -260,7 +265,7 @@ function dispose(scene) {
     });
 }
 function enter(i, next) {
-    dispose(surface);
+    if (surface !== saved) dispose(surface);
     surface = next;
     site = i;
     history.replaceState(
@@ -303,6 +308,17 @@ function enter(i, next) {
     dirty = true;
 }
 function travel(i, instant = false) {
+    if (saved && saved !== surface) dispose(saved);
+    saved = null;
+    if (path && site < 0) {
+        yaw = sites[path.i][1];
+        pitch = sites[path.i][2];
+        radius = 2;
+    }
+    path = null;
+    delete stage.dataset.approach;
+    $("#tag").textContent = site < 0 ? tag : $("#tag").textContent;
+
     if (flight && i === flight.i) return;
     if (flight && !flight.entered) {
         dispose(flight.next);
@@ -390,17 +406,34 @@ function animate(dt) {
     }
     if (u === 1) flight = null;
 }
-let last = -Infinity;
+let last = -Infinity,
+    elapsed = 0;
+const gate = 1.86,
+    overlap = 0.36;
+let path, saved;
+function orbitPose(cam, w, h, a, b, r, offset) {
+    cam.position.copy(vector(a, b, r));
+    cam.lookAt(0, 0, 0);
+    cam.fov =
+        (2 * Math.atan(0.414 * Math.max(1, (h / w) * 0.92)) * 180) / Math.PI;
+    cam.setViewOffset(
+        w,
+        h,
+        w >= 761 ? -0.14 * w * offset : 0,
+        w < 761 ? -0.036 * h * offset : 0,
+        w,
+        h
+    );
+    cam.updateMatrixWorld();
+}
+const highCamera = camera.clone();
+
 function frame(t) {
     requestAnimationFrame(frame);
     const dt = clamp(t - last, 0, 42);
-    if (
-        !dirty &&
-        !flight &&
-        assembly === 1 &&
-        (site >= 0 || paused || t - last < 32)
-    )
+    if (!dirty && !flight && assembly === 1 && (paused || t - last < 32))
         return;
+    if (!paused) elapsed += dt / 1000;
     if (flight) animate(dt);
     assembly = Math.min(1, assembly + dt / 3000);
     dirty = false;
@@ -420,6 +453,8 @@ function frame(t) {
                 : 4.5
             : site >= 6 && site <= 9
             ? 5
+            : site === 0
+            ? 4.2
             : 2.7,
         0
     );
@@ -428,8 +463,9 @@ function frame(t) {
     const eye = vector(
         yaw,
         pitch,
-        radius * (!orbit && portrait ? 1.55 : 1)
+        radius * (!orbit && portrait ? 1.55 : site === 0 ? 1.23 : 1)
     ).add(target);
+    camera.near = orbit ? 0.01 : 0.12;
     camera.position.copy(eye);
     camera.lookAt(target);
     camera.fov = orbit
@@ -444,8 +480,28 @@ function frame(t) {
         h
     );
     camera.updateMatrixWorld();
-    if (orbit) wind(paused ? 0 : t / 1000, assembly, !paused && !flight);
-    renderer.render(orbit ? space : surface, camera);
+    if (orbit) {
+        if (path) orbitPose(camera, w, h, yaw, pitch, radius, 1 - path.depth);
+        wind(elapsed, assembly, !paused && !flight, camera.position);
+        renderer.render(space, camera);
+    } else {
+        surface.userData.update(elapsed, camera, target);
+        renderer.render(surface, camera);
+        if (path && path.depth < 1 + overlap) {
+            const u = (path.depth - 1) / overlap;
+            orbitPose(
+                highCamera,
+                w,
+                h,
+                sites[site][1],
+                sites[site][2],
+                1.13 - 0.095 * u,
+                0
+            );
+            wind(elapsed, 1, false, highCamera.position);
+            blend(highCamera, 1 - T.MathUtils.smoothstep(u, 0, 1));
+        }
+    }
     const phase = flight
         ? "flight"
         : assembly < 1
@@ -457,7 +513,11 @@ function frame(t) {
     const occupied = [];
     for (const { pin, point } of pins) {
         const visible =
-            orbit && !flight && assembly === 1 && point.dot(eye) > 1.12;
+            orbit &&
+            !path &&
+            !flight &&
+            assembly === 1 &&
+            point.dot(eye) > 1.12;
         if (visible) {
             const v = point.clone().project(camera);
             const x = ((v.x + 1) * w) / 2,
@@ -481,23 +541,106 @@ function frame(t) {
     }
 }
 const pointers = new Map();
-function zoom(f) {
-    if (flight) return;
-    radius = site < 0 ? clamp(radius * f, 1.45, 5) : clamp(radius * f, 9, 42);
+// Log distance is additive, so reversing a pinch retraces its path even
+// across multiple gestures. Lock the destination only at the approach gate.
+function zoom(f, x = innerWidth / 2, y = innerHeight / 2) {
+    if (flight || !Number.isFinite(f) || f <= 0) return;
+    assembly = 1;
     dirty = true;
+    if (!path) {
+        if (site < 0) {
+            if (radius * f >= gate) {
+                radius = Math.min(5, radius * f);
+                return;
+            }
+            const i = nearest(pins, camera, x, y);
+            path = { i, yaw, pitch, depth: Math.log(gate / radius) / 0.58 };
+        } else {
+            if (radius * f <= 22) {
+                radius = Math.max(7, radius * f);
+                return;
+            }
+            path = {
+                i: site,
+                yaw: sites[site][1],
+                pitch: sites[site][2],
+                depth: 2 + Math.log(22 / radius) / 0.58,
+                lowYaw: yaw,
+                lowPitch: pitch,
+            };
+        }
+    }
+    const p = path;
+    p.depth -= Math.log(f) / 0.58;
+    const [, a, b] = sites[p.i];
+    const u = clamp(p.depth, 0, 1),
+        k = T.MathUtils.smoothstep(u, 0, 1);
+    if (p.depth < 1) {
+        if (site < 0 && !saved && p.depth > 0.48) saved = makeSite(p.i);
+        if (site >= 0) {
+            saved = surface;
+            enter(-1, null);
+        }
+        const angle = a - p.yaw;
+        yaw = p.yaw + Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
+        pitch = T.MathUtils.lerp(p.pitch, b, k);
+        radius = gate * Math.exp(-0.498 * p.depth);
+        $("#tag").textContent = "Approaching · " + sites[p.i][0];
+        if (p.depth <= 0) {
+            radius = Math.min(5, gate * Math.exp(-0.58 * p.depth));
+            path = null;
+            dispose(saved);
+            saved = null;
+            $("#tag").textContent = tag;
+        }
+    } else {
+        if (site < 0) {
+            enter(p.i, saved || makeSite(p.i));
+            saved = null;
+        }
+        const v = T.MathUtils.smoothstep(p.depth, 1, 2);
+        radius = Math.max(
+            7,
+            22 * Math.exp((2 - p.depth) * (p.depth > 2 ? 0.58 : 1.08))
+        );
+        pitch = T.MathUtils.lerp(1.38, p.lowPitch ?? 0.33, v);
+        yaw = T.MathUtils.lerp(0.24, p.lowYaw ?? 0.54, v);
+        if (p.depth >= 2) path = null;
+    }
+    $("#mist").style.opacity =
+        path?.depth > 0
+            ? 0.38 * Math.max(0, 1 - Math.abs(path.depth - 1.16) / 0.45)
+            : 0;
+    if (path) stage.dataset.approach = slugs[p.i];
+    else delete stage.dataset.approach;
 }
 function turn(x, y) {
-    if (flight) return;
+    if (flight || path) return;
     yaw += x;
     pitch = clamp(pitch + y, site < 0 ? -1.35 : 0.08, 1.4);
     dirty = true;
 }
 stage.onpointerdown = (e) => {
-    if (e.target.closest("button")) return;
-    stage.setPointerCapture(e.pointerId);
+    if (pointers.size >= 2) return;
+    if (e.target.closest("button") && e.pointerType === "mouse") return;
+    if (!e.target.closest("button")) stage.setPointerCapture(e.pointerId);
+    if (pointers.size === 1) {
+        for (const id of [pointers.keys().next().value, e.pointerId])
+            if (stage.hasPointerCapture(id) === false && e.isTrusted)
+                stage.setPointerCapture(id);
+    }
     pointers.set(e.pointerId, e);
 };
-stage.onlostpointercapture = (e) => pointers.delete(e.pointerId);
+stage.onpointercancel =
+    stage.onpointerup =
+    stage.onlostpointercapture =
+        (e) => {
+            if (
+                e.type !== "lostpointercapture" ||
+                !stage.hasPointerCapture(e.pointerId)
+            )
+                pointers.delete(e.pointerId);
+        };
 stage.onpointermove = (e) => {
     const old = pointers.get(e.pointerId);
     if (!old) return;
@@ -514,12 +657,20 @@ stage.onpointermove = (e) => {
                 1,
                 Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY)
             );
-        zoom(distance(old) / distance(e));
+        zoom(
+            distance(old) / distance(e),
+            (e.clientX + other.clientX) / 2,
+            (e.clientY + other.clientY) / 2
+        );
     }
 };
 stage.onwheel = (e) => {
     e.preventDefault();
-    zoom(Math.exp(e.deltaY * 0.001));
+    zoom(
+        Math.exp(clamp(e.deltaY * (e.ctrlKey ? 0.01 : 0.001), -0.45, 0.45)),
+        e.clientX,
+        e.clientY
+    );
 };
 $("#plus").onclick = () => zoom(0.83);
 $("#minus").onclick = () => zoom(1.2);
@@ -566,6 +717,7 @@ $("#replay").onclick = () => {
     if (flight) return;
     $("dialog").close();
     pause(false);
+    travel(-1, true);
     assembly = 0;
     yaw = pitch = 0;
     radius = 3.4;
