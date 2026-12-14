@@ -25,7 +25,7 @@ const sites = [
         "Magneto’s fortress",
         0.61,
         -0.09,
-        "Suspended metal rings mark a solitary refuge above the Plain of Worms.",
+        "Twin steel wings stretch over the pink coils and steaming pools of the Plain of Worms.",
     ],
     [
         "Zsaji’s village",
@@ -214,7 +214,12 @@ function makeSite(i) {
             2099: 0x553977,
             village: 0xffdcab,
             tower: 0xabeefa,
-            magneto: 0xaa7296,
+            magneto: 0xf6d6aa,
+            swamp: 0x98cacc,
+            shield: 0xc39794,
+            weirdworld: 0xc2deae,
+            attilan: 0x678ca6,
+            "valley-doom": 0xffcb82,
         }[slug] ?? (i < 6 ? 0xffbd80 : 0xb7bbcd);
     surface.fog = new T.FogExp2(horizon, 0.009);
     const sun = new T.DirectionalLight(0xffd09c, 3.2);
@@ -447,6 +452,8 @@ function frame(t) {
         0,
         orbit
             ? 0
+            : slugs[site] === "attilan"
+            ? 7.9
             : portrait
             ? site === 6 || site === 8
                 ? 6
@@ -463,7 +470,16 @@ function frame(t) {
     const eye = vector(
         yaw,
         pitch,
-        radius * (!orbit && portrait ? 1.55 : site === 0 ? 1.23 : 1)
+        radius *
+            (slugs[site] === "attilan"
+                ? portrait
+                    ? 1.97
+                    : 1.29
+                : !orbit && portrait
+                ? 1.55
+                : site === 0
+                ? 1.23
+                : 1)
     ).add(target);
     camera.near = orbit ? 0.01 : 0.12;
     camera.position.copy(eye);

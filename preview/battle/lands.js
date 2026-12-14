@@ -58,7 +58,7 @@ export function landscape(T, index) {
     const palette = [
         ["623642", "c47752", "422639", "ff6518"],
         ["966545", "ffc983", "94564b", "4fc8ef"],
-        ["422340", "aa5377", "4b2f5f", "f96dba"],
+        ["76294c", "ec8ca4", "ad4369", "ffda63"],
         ["225449", "9fbf60", "457a64", "35dbce"],
         ["715953", "ba805a", "724c54", "ffcb6c"],
         ["244a63", "67bdc7", "455181", "fff2af"],
@@ -314,9 +314,7 @@ export function landscape(T, index) {
         }
     }
     if (magnet) {
-        const violet = "764da8",
-            ruby = "bf356b",
-            plasma = "+ff82e2";
+        const plasma = "+ff82e2";
         for (let i = 0; i < 110; i++) {
             const a = rand() * tau,
                 r = 4 + rand() * 10;
@@ -347,26 +345,64 @@ export function landscape(T, index) {
                 pz += dz;
             }
         }
-        disk(ink, 0, 0.36, 0, 3.5, 0.74, "oct");
-        disk(violet, 0, 1.3, 0, 3.1, 1.28, "taper");
-        disk(plasma, 0, 2, 0, 1.6, 0.12);
-        disk(ink, 0, 4, 0, 1.44, 4);
-        disk(ruby, 0, 6, 0, 1.93, 1.14, "taper");
-        disk(plasma, 0, 6.62, 0, 0.84, 0.14);
-        disk(ink, 0, 7.28, 0, 0.84, 1.2, "cone");
-        around(12, 1.39, (x, z, a, i) => {
-            box(i % 2 ? plasma : violet, x, 3.96, z, 0.25, 3.24, 0.24, a);
-            box(ink, x * 1.45, 1.45, z * 1.45, 0.34, 3, 0.6, a, -0.33);
-        });
-        for (const s of [-1, 1]) {
-            put("ring", ruby, 0, 4.32, 0, 4.1, 4.1, 4.1, 0.46, s * 0.46);
-            put("ring", plasma, 0, 4.32, 0, 3.68, 3.68, 3.68, 0.46, s * 0.46);
-            put("ring", violet, 0, 4.32, 0, 3.19, 3.19, 3.19, 0.46, -s * 0.46);
-            disk(ink, s * 3.61, 1.98, -s * 1.8, 0.65, 4.05, "taper");
+        // Cantilevered wings leave the underside and the worm fields visible.
+        const steel = "92b8ce",
+            shadow = "132538";
+        disk(steel, 0, 1.25, 0, 2.1, 2.7, "taper");
+        disk(shadow, 0, 2.7, 0, 1.75, 0.42, "oct");
+        disk(steel, 0, 3.58, 0, 2.35, 1.55, "oct");
+        disk(shadow, 0, 4.39, 0, 2.45, 0.14, "oct");
+        disk(steel, 0, 4.84, 0, 1.94, 0.83, "oct");
+        for (const side of [-1, 1]) {
+            const x = side * 3.28;
+            box(shadow, x, 4, 0, 2.54, 0.89, 7.5);
+            box(steel, x, 4.5, 0, 2.67, 0.27, 7.64);
+            for (let j = 0; j < 12; j++) {
+                const z = j * 0.61 - 3.36;
+                box("5d8399", x, 3.52, z, 2.3, 0.22, 0.48);
+                box(cyan, x, 3.39, z, 1.44, 0.04, 0.065);
+                box(steel, x + side * 1.28, 4, z, 0.17, 0.77, 0.49);
+                box(shadow, x + side * 1.38, 4, z, 0.06, 0.48, 0.33);
+                box("cee2df", x, 4.69, z, 1.9, 0.13, 0.5);
+            }
+            box(ink, x, 4, 3.78, 2.28, 0.68, 0.08);
+            for (let j = -2; j <= 2; j++)
+                box(cyan, x + j * 0.39, 4, 3.84, 0.25, 0.08, 0.05);
+            for (let j = 0; j < 4; j++) {
+                const h = 1.8 - j * 0.41;
+                box(steel, x, 4.67 + h / 2, j - 2, 1.25, h, 0.88);
+                box(shadow, x, 4.57 + h, j - 2, 1.29, 0.09, 0.93);
+            }
         }
-        around(17, 5.45, (x, z, a) =>
-            rock(x, 3 + 0.8 * cos(a * 3), z, 0.12 + 0.3 * rand(), violet)
+        around(16, 1.72, (x, z, a) =>
+            box(steel, x, 1.48, z, 0.22, 2.63, 0.21, a, -0.32)
         );
+        for (let j = 0; j < 6; j++)
+            disk(
+                j % 2 ? shadow : steel,
+                0,
+                5.26 + j * 0.17,
+                0,
+                1.66 - j * 0.16,
+                0.18,
+                "oct"
+            );
+        disk(cyan, 0, 6.33, 0, 0.48, 0.17);
+        for (let j = 0; j < 170; j++) {
+            const x = rand() * 18 - 9,
+                z = rand() * 18 - 9;
+            put(
+                "bud",
+                j % 2 ? "b54a76" : "df7792",
+                x,
+                relief(x, z),
+                z,
+                0.33,
+                0.24,
+                0.71,
+                rand() * tau
+            );
+        }
     }
     function tree(x, y, z, r) {
         disk("583742", x, y + r * 0.62, z, r * 0.11, r * 1.44, "oct");

@@ -40,7 +40,45 @@ function weatherMap() {
     return tile;
 }
 const noise = { value: weatherMap() };
+// Only compile the extra surface treatment for sites that need it.
+function finish(slug) {
+    switch (slug) {
+        case "swamp":
+        case "weirdworld":
+            return `
+ float moss=texture2D(bwNoise,stone*1.32).r;
+ diffuseColor.rgb*=.6+.85*moss;
+ if(abs(bwPos.y-.0675)<.004 && abs(face.y)>.99){
+    vec2 creek=bwPos.xz*.145;
+    float chop=texture2D(bwNoise,creek+vec2(.019,-.036)*bwClock).r;
+    float wave=texture2D(bwNoise,creek*vec2(1.25,4.8)+chop*.64+.017*bwClock).r;
+    float rim=pow(1.-abs(normalize(cameraPosition-bwPos).y),3.);
+    diffuseColor.rgb=mix(vec3(.008,.105,.105),vec3(.045,.58,.59),smoothstep(.25,.64,wave)*.73);
+    diffuseColor.rgb+=vec3(.49,.92,.91)*(rim*.48+smoothstep(.64,.79,wave));
+ }`;
+        case "shield":
+        case "valley-doom":
+        case "twisted-plains":
+            return `
+ float layer=bwPos.y*2.65+detail*1.15;
+ float lip=1.-smoothstep(.012,.12,abs(fract(layer)-.5));
+ float runoff=texture2D(bwNoise,vec2(dot(bwPos.xz,vec2(.53,.47)),bwPos.y*.034)).r;
+ diffuseColor.rgb*=.66+.61*runoff+.19*smoothstep(.25,.76,fract(layer))-.35*lip*(1.-smoothstep(.1,.53,fwidth(layer)));
+ diffuseColor.rgb*=mix(.59,1.,smoothstep(-.2,2.,bwPos.y));`;
+        case "attilan":
+        case "magneto":
+            return `
+ vec3 gaze=normalize(cameraPosition-bwPos);
+ float edge=pow(1.-clamp(abs(dot(face,gaze)),0.,1.),3.);
+ float glint=pow(max(0.,dot(reflect(-gaze,face),normalize(vec3(.42,.68,.53)))),24.);
+ float brush=texture2D(bwNoise,stone*vec2(.14,2.8)).r;
+ diffuseColor.rgb+=smoothstep(1.6,3.,bwPos.y)*vec3(.32,.65,.91)*(.36*edge+glint)*(.45+brush);`;
+        default:
+            return "";
+    }
+}
 export function atmosphere(scene, model, color, slug) {
+    const treatment = finish(slug);
     const clock = { value: 0 },
         focus = { value: 0 };
     const sky = new T.Mesh(
@@ -93,7 +131,7 @@ export function atmosphere(scene, model, color, slug) {
         materials.add(mat);
         const original = mat.onBeforeCompile,
             key = mat.customProgramCacheKey();
-        mat.customProgramCacheKey = () => key + "-cutaway";
+        mat.customProgramCacheKey = () => key + "-cutaway" + treatment;
         mat.onBeforeCompile = function (s, r) {
             original.call(this, s, r);
             s.uniforms.bwFocus = focus;
@@ -149,7 +187,7 @@ export function atmosphere(scene, model, color, slug) {
  float side=(1.-smoothstep(.1,.66,abs(face.y)))*(1.-smoothstep(.22,.75,widthAA));
  vec2 joints=abs(fract(vec2(dot(bwPos.xz,vec2(1.91,2.03))+.5*floor(rise),rise))-.5);
  float mortar=smoothstep(.425,.5,max(joints.x,joints.y));
- diffuseColor.rgb*=1.-.32*side*mortar;
+ ${treatment || "diffuseColor.rgb*=1.-.32*side*mortar;"}
  `
                 );
         };

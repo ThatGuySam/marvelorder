@@ -220,14 +220,14 @@ const atlas = [
     [
         "shield",
         "The Shield",
-        "The southern wall separates the inhabited domains from the wastes.",
-        "81604a 998c79 373740 ffb14f",
+        "Follow the narrow parapet to the gatehouse high above the southern wastes.",
+        "965647 b88374 533749 ffb14f",
     ],
     [
         "attilan",
         "New Attilan",
-        "Across the water from Manhattan, the Inhumans live among sweeping terraces and slender towers.",
-        "356390 d5e9ec 4b4081 77ffff",
+        "Long banners frame the Inhumans’ fortress as it floats above Manhattan.",
+        "173650 58839a 122337 7fefff",
         "Manhattan",
     ],
     [
@@ -264,6 +264,20 @@ const atlas = [
         "A narrow bridge connects the arena to a lone orange tree.",
         "4a4059 f7d6a1 5b4964 ffb03f",
         "Related",
+    ],
+    [
+        "swamp",
+        "The Swamp",
+        "Exposed roots and trailing moss shelter a maze of turquoise channels.",
+        "294c3d bba354 283746 94ffff",
+        "1984",
+    ],
+    [
+        "twisted-plains",
+        "Twisted Plains",
+        "A maze of folded red rock drops away into steep ravines.",
+        "762336 ef6246 441c35 ffb53d",
+        "1984",
     ],
 ];
 export const realms = atlas.map(([id, name, caption, , era = "2015"]) => [
@@ -380,7 +394,6 @@ export function realm(T, slug) {
     }
     const sea = [
         "earth-311",
-        "attilan",
         "arcadia",
         "ta-lo",
         "earth-1610",
@@ -648,38 +661,175 @@ export function realm(T, slug) {
         );
     }
     switch (slug) {
-        case "attilan":
-            for (let i = 0; i < 5; i++)
-                disk(i % 2 ? glow : wall, 0, 0.24 * i, 0, 6 - 0.44 * i, 0.26);
-            circle(12, 3.6, (x, z, a, i) => {
-                const h = 3.3 - z * 0.48;
-                put(
-                    "peak",
-                    i % 2 ? dark : white,
-                    x,
-                    1 + h / 2,
-                    z,
-                    0.64,
-                    h,
-                    0.64
-                );
-                disk(glow, x, 1 + h, z, 0.29, 0.21);
-            });
-            put("dome", wall, 0, 1, 0, 2.1, 3, 2.1);
-            for (let i = 0; i < 3; i++)
-                put(
-                    "ring",
-                    glow,
-                    0,
-                    4,
-                    0,
-                    3 + i * 0.42,
-                    3 + i * 0.42,
-                    1,
-                    0,
-                    0.5 + i * 0.22
-                );
+        case "swamp":
+            disk("279fac", 0, 0.01, 0, 33, 0.12);
+            for (let j = 0; j < 38; j++) {
+                const a = j * 2.4,
+                    r = j === 0 ? 1.8 : 4 + rand() * 12;
+                const x = sin(a) * r,
+                    z = j === 0 ? -1.7 : cos(a) * r;
+                if (z > 0 && abs(x) < 3) continue;
+                const h = j === 0 ? 7.5 : 3 + rand() * 4;
+                put("peak", "61412c", x, h / 2, z, h * 0.138, h, h * 0.138);
+                for (let n = 0; n < 42; n++) {
+                    const r = rand() * 2.4;
+                    rock(
+                        n % 3 ? "496437" : "778d45",
+                        x + sin(n) * r,
+                        h + rand() * 1.88 - 0.53,
+                        z + cos(n) * r,
+                        0.74,
+                        0.48,
+                        0.86,
+                        n
+                    );
+                }
+                circle(9, h * 0.181, (u, v, yaw, i) => {
+                    put(
+                        "peak",
+                        i % 2 ? "805227" : "553326",
+                        x + u * 0.78,
+                        h * 0.12,
+                        z + v * 0.78,
+                        h * 0.046,
+                        h * 0.42,
+                        h * 0.051,
+                        yaw,
+                        -0.89
+                    );
+                    rock(
+                        i % 2 ? "467044" : "698543",
+                        x + u,
+                        h - 0.42 + rand(),
+                        z + v,
+                        1.55,
+                        1.15,
+                        1.53,
+                        yaw
+                    );
+                    const l = rand() * 3 + 0.72;
+                    box(
+                        "557344",
+                        x + u * 1.7,
+                        h - l / 2,
+                        z + v * 1.7,
+                        0.06,
+                        l,
+                        0.05
+                    );
+                    disk(
+                        "42552f",
+                        x + u * 1.54,
+                        0.15,
+                        z + v * 1.54,
+                        0.03,
+                        rand() * 0.97
+                    );
+                });
+            }
             break;
+        case "twisted-plains":
+            // Sweep both cliff faces along a common winding riverbed. Carry
+            // the mesh over the lip and back down into the surrounding hills.
+            sides((k) => {
+                const geo = new T.PlaneGeometry(1, 1, 48, 144);
+                const pos = geo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const t = pos.getX(i) + 0.5,
+                        z = pos.getY(i) * 37 - 6;
+                    const bend = sin(z * 0.62) * 0.69 + sin(z * 1.73) * 0.24;
+                    const crown =
+                        5.8 +
+                        1.27 * sin(z * 0.81 + k) +
+                        0.65 * sin(z * 2.51) -
+                        0.28 * z;
+                    const y = Math.min(1, t * 1.54, (1 - t) * 4.5) * crown - 1;
+                    const fold =
+                        0.57 * sin(y * 0.81 + z * 0.5) +
+                        0.13 * sin(z * 4.7 + y * 0.64) +
+                        0.07 * rand();
+                    const gap =
+                        2.42 + 2.25 * t + Math.max(0, t - 0.65) * 15 + fold;
+                    pos.setXYZ(i, bend + k * gap, y, z);
+                }
+                geo.computeVertexNormals();
+                const cliff = new T.Mesh(
+                    geo,
+                    new T.MeshStandardMaterial({
+                        color: k === 1 ? 0xb2352d : 0x942a39,
+                        side: T.DoubleSide,
+                    })
+                );
+                cliff.castShadow = cliff.receiveShadow = true;
+                root.add(cliff);
+            });
+            break;
+        case "attilan": {
+            circle(44, 7.5, (x, z, a, i) => {
+                const h = 0.49 + rand() * 1.6;
+                box(i % 3 ? dark : wall, x, h / 2 - 0.12, z, 0.88, h, 1.15, a);
+            });
+            const cityEnd = new Map(
+                [...batches].map(([key, items]) => [key, items.length])
+            );
+            put("peak", dark, 0, -0.91, 0, 5.58, 1.74, 5.58, 0, PI);
+            for (let j = 0; j < 4; j++)
+                disk(
+                    j % 2 ? glow : wall,
+                    0,
+                    -1.8 + j * 0.39,
+                    0,
+                    1.53 + j * 0.91,
+                    0.11
+                );
+            for (let j = 0; j < 5; j++)
+                disk(j % 2 ? dark : wall, 0, j * 0.29, 0, 5.8 - 0.53 * j, 0.31);
+            circle(36, 4.3, (x, z, a, i) => {
+                const h = 3.9 - z * 0.62 + rand() * 1.6;
+                box(dark, x, h / 2, z, 0.61, h, 1.46, a);
+                box(wall, x, h / 2, z, 0.39, h + 0.14, 1.57, a);
+                for (let j = 0; j < 3; j++)
+                    box(
+                        i % 4 ? dark : glow,
+                        x + sin(a) * 0.81,
+                        h - 0.27 - j * 0.15,
+                        z + cos(a) * 0.81,
+                        0.32,
+                        0.06,
+                        0.06,
+                        a
+                    );
+            });
+            disk(dark, 0, 4, 0, 1.64, 6);
+            circle(32, 1.65, (x, z, a, i) => {
+                box(wall, x, 4.45, z, 0.12, 4.4, 0.14, a);
+                if (i % 2)
+                    box(glow, x * 1.05, 4.74, z * 1.05, 0.04, 2.2, 0.04, a);
+            });
+            for (let j = 0; j < 9; j++)
+                disk(
+                    j === 5 ? glow : wall,
+                    0,
+                    6.45 + j * 0.28,
+                    0,
+                    1.85 - j * 0.16,
+                    0.19
+                );
+            put("cone", wall, 0, 9.6, 0, 0.63, 3.8, 0.63);
+            sides((k) => {
+                const x = 2.23 * k;
+                box("951135", x, 4.53, 2.62, 0.96, 5.6, 0.1);
+                for (const edge of [-1, 1])
+                    box(gold, x + edge * 0.43, 4.53, 2.7, 0.045, 5.6, 0.06);
+                put("ring", gold, x, 3.7, 2.71, 0.36, 0.36, 1);
+                box(dark, x, 7.41, 2.61, 1.45, 0.18, 0.22);
+                disk(wall, x, 4, 2.45, 0.19, 8.2);
+            });
+            for (const [key, items] of batches)
+                for (let j = cityEnd.get(key) ?? 0; j < items.length; j++)
+                    items[j][0].elements[13] += 3.1;
+            break;
+        }
         case "monster-metropolis":
             disk(dark, 0, 17, 0, 47, 2);
             circle(64, 12, (x, z, a, i) => {
@@ -853,26 +1003,54 @@ export function realm(T, slug) {
                 );
             break;
         case "shield":
-            for (let i = -16; i <= 16; i++) {
-                const x = i * 2.1,
-                    h = i % 4 === 0 ? 7.4 : 5.62;
-                box(wall, x, h / 2 - 0.1, 0, 2.1, h + 0.2, 2.4);
-                box(dark, x, h - 0.31, 0, 2.14, 0.51, 2.78);
-                box(glow, x, h - 0.31, 1.4, 1.66, 0.086, 0.05);
-                box(dark, x - 1, 2.65, 1.48, 0.37, 5.85, 0.89, 0, -0.15);
-                for (let j = 1; j < 7; j++)
-                    box("746356", x, j * 0.69, 1.2, 2.06, 0.049, 0.049);
-                for (let j = -1; j <= 1; j++)
-                    box(wall, x + j * 0.76, h + 0.21, 1, 0.46, 0.58, 0.56);
+            // The uninterrupted cap and tiny door establish the wall's scale.
+            for (let i = -25; i <= 25; i++) {
+                const x = i * 2.4,
+                    z = -1 - abs(x) * 0.16,
+                    a = Math.sign(x) * 0.159;
+                box(wall, x, 2.31, z, 2.46, 8.9, 2.63, a);
+                box("ce957b", x, 6.73, z, 2.47, 0.19, 2.88, a);
+                sides((k) =>
+                    box(
+                        dark,
+                        x + k * sin(a) * 1.33,
+                        6.9,
+                        z + k * 1.33,
+                        2.48,
+                        0.21,
+                        0.1,
+                        a
+                    )
+                );
+                box("906059", x, 5.36, z + 1.38, 0.41, 2.65, 0.53, a, -0.16);
             }
-            box(dark, 0, 2.26, 1.41, 3.48, 4.6, 0.61);
-            for (let i = -5; i <= 5; i++)
-                box(wall, i * 0.29, 2.2, 1.75, 0.11, 4.45, 0.14);
-            box(glow, 0, 4.04, 1.82, 2.98, 0.12, 0.12);
+            box(wall, 0, 7, -1, 3.8, 2, 3.82);
+            box("d79a80", 0, 8, -1, 4.04, 0.14, 4.01);
+            box("372638", 0, 7.06, 0.93, 0.75, 0.55, 0.05);
+            put("disk", "372638", 0, 7.32, 0.94, 0.38, 0.07, 0.38, 0, PI / 2);
+            box(wall, 0, 3.04, 5, 2, 7.56, 9);
+            sides((k) => box("d4a183", k * 0.96, 6.93, 5, 0.12, 0.26, 9));
+            for (let j = 0; j < 3; j++) {
+                disk(dark, 0.25 * j - 0.36, 6.94, 3 + 0.35 * j, 0.044, 0.23);
+                put("dome", gold, 0.25 * j - 0.36, 7.09, 3 + 0.35 * j, 0.048);
+            }
             break;
         case "1602":
         case "marville":
         case "valley-doom":
+            if (slug === "valley-doom")
+                circle(17, 7.8, (x, z) => {
+                    if (abs(x) < 5.3) return;
+                    x *= 0.91 + rand() * 0.36;
+                    z += rand() * 1.8;
+                    const h = 1 + rand() * 2.68;
+                    disk("404e34", x, h * 0.45, z, 0.135, h);
+                    sides((k) => {
+                        const y = h * (0.34 + 0.15 * k);
+                        box("505833", x + k * 0.22, y, z, 0.52, 0.18, 0.18);
+                        disk("505833", x + k * 0.44, y + 0.31, z, 0.102, 0.72);
+                    });
+                });
             sides((k) => {
                 for (let i = 0; i < 5; i++)
                     house(
@@ -999,6 +1177,49 @@ export function realm(T, slug) {
             steps(0, 6, 12, 2, 0.21);
             break;
         case "weirdworld":
+            circle(10, 7.2, (x, z, a, i) => {
+                if (z > 4 && abs(x) < 4) return;
+                z -= 1.9;
+                const y = 6.6 - z * 0.42;
+                rock("638542", x, y, z, 1.25, 1.36, 1.25, a);
+                for (let j = 0; j < 64; j++) {
+                    const v = rand() * 2 - 1,
+                        r = Math.sqrt(1 - v * v) * 1.13;
+                    rock(
+                        j % 3 ? "658644" : "88b657",
+                        x + sin(j) * r,
+                        y + v * 1.24,
+                        z + cos(j) * r,
+                        0.38,
+                        0.27,
+                        0.35,
+                        j
+                    );
+                }
+                for (let j = 0; j < 19; j++) {
+                    const l = 1.4 + rand() * 4.6;
+                    disk(
+                        j % 3 ? "4c7333" : "98be50",
+                        x + sin(j) * 0.87,
+                        y - l * 0.5,
+                        z + cos(j) * 0.87,
+                        0.025 + rand() * 0.047,
+                        l
+                    );
+                }
+                put(
+                    "ring",
+                    "c5dba6",
+                    x,
+                    y - 0.68,
+                    z,
+                    1.56,
+                    1.56,
+                    0.42,
+                    a,
+                    PI / 2
+                );
+            });
             for (let j = -1; j <= 1; j++) {
                 const y = j ? 2 : 4,
                     x = j * 5,
@@ -1007,7 +1228,7 @@ export function realm(T, slug) {
                 tree(x, z, 1.14, green, y);
                 for (let i = -3; i <= 3; i++)
                     box(
-                        i % 2 ? glow : "3ebec7",
+                        i % 2 ? "b2e3ca" : "65ae92",
                         x + i * 0.16,
                         y / 2,
                         z + 2.57,

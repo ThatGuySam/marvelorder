@@ -53,7 +53,7 @@ server.listen(0, "127.0.0.1", async () => {
         await page.click("nav button");
         await snap("three");
         const count = await page.locator("nav button").count();
-        if (count < 53) throw Error("Missing destinations: " + count);
+        if (count < 55) throw Error("Missing destinations: " + count);
         await page.setViewportSize({ width: 390, height: 800 });
         for (let i = 0; i < count; i++) {
             await page.selectOption("select", String(i));
@@ -64,7 +64,16 @@ server.listen(0, "127.0.0.1", async () => {
                     .evaluate((b) => b.hasAttribute("aria-current")))
             )
                 throw Error("Failed " + i);
-            if (i < 10 || i === 20 || i === 21 || i >= 47)
+            const destination = ["swamp", "twisted-plains"][i - 53];
+            if (
+                destination &&
+                (!page.url().endsWith("#" + destination) ||
+                    !(await page.locator("#tag").textContent()).includes(
+                        "1984"
+                    ))
+            )
+                throw Error("Incorrect atlas route or era for " + destination);
+            if (i < 10 || [14, 18, 20, 21].includes(i) || i >= 46)
                 await snap("mobile" + i);
         }
         await page.selectOption("select", "7");

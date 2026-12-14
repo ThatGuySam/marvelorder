@@ -424,3 +424,13 @@ only from d8cf2fc1-f76f-43a1-8b8e-162bbdf4d8a7 to 90623ec.
 
 q11107 released a3882f7e-d5e4-4528-bde6-42f2f448bd33. Public main.js
 matched the tested build byte for byte.
+
+### Battleworld panel study
+
+Two 1984 destinations bring the atlas to 55. Rebuilt the silhouettes of
+Magneto’s fortress, the Shield and New Attilan. Revised Weirdworld and the
+Valley of Doom. Localized water, sediment and steel shaders share the
+atmosphere texture. See docs/research/battleworld-1984.md for frame links.
+Corpus captured the transcript privately. No reference media ships.
+q11293 checked all sites. A second pass refined camera framing, canyon
+geometry and vegetation. Check the result on physical iOS next.

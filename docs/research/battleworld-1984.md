@@ -37,3 +37,17 @@ We checked the names against the [issue 2 map and legend](https://lowbrowcomics.
 - **Earth-311, Earth-1610, Ta-Lo and the Battlerealm** appear as related settings. The separate 1602 and Manhattan entries reflect domains. The arena and mystical lake are optional excursions.
 
 The design uses generated geometry, with no character models or copied comic pages. The software browser test checks all destinations and samples both halves of a deliberately interrupted flight. Evaluate timing on a physical phone separately.
+
+## Atlas reference frames from New Rockstars
+
+The [video tour](https://youtu.be/4xv8Z0LrlPc?t=310) mixes a companion map, comic panels, and speculation about the movies. The models use the first two. Frame times below are approximate. The atlas combines both eras and keeps its own numbering.
+
+| Frame | Detail used in the model |
+| --- | --- |
+| [5m 16s](https://youtu.be/4xv8Z0LrlPc?t=316) | The companion text distinguishes the Swamp from the Twisted Plains. They have separate pins under 1984. |
+| [5m 39s](https://youtu.be/4xv8Z0LrlPc?t=339) | The underside of Magneto’s base has two projecting arms. Dark recessed bays and strips of cold light break up the steel over pink coils. |
+| [5m 50s](https://youtu.be/4xv8Z0LrlPc?t=350) | Turquoise shallows, exposed roots and hanging vegetation inspired the Swamp. The red canyon at [5m 54s](https://youtu.be/4xv8Z0LrlPc?t=354) informed the Twisted Plains. |
+| [12m 15s](https://youtu.be/4xv8Z0LrlPc?t=735) and [21m 05s](https://youtu.be/4xv8Z0LrlPc?t=1265) | The Shield has a narrow walkway, a small arched opening and a long uninterrupted parapet. Three tiny figures give it scale. |
+| [13m 55s](https://youtu.be/4xv8Z0LrlPc?t=835) | Saguaros flank the Valley of Doom. Their placement outside the town leaves the street open. |
+| [14m 45s](https://youtu.be/4xv8Z0LrlPc?t=885) | Weirdworld has suspended green masses trailing long tendrils above the water. |
+| [16m 35s](https://youtu.be/4xv8Z0LrlPc?t=995) | New Attilan has a needle-like crown and red standards against deep blue towers. Its raised platform leaves the city visible underneath. |
