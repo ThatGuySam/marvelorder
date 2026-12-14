@@ -417,3 +417,10 @@ q11093 deployed d8cf2fc1-f76f-43a1-8b8e-162bbdf4d8a7. Public main.js matches the
 
 Run node --test preview/battle/planet.test.mjs to check scale, timing,
 event count, pause and the directional cloud wake.
+
+q11103 passed three regression tests and phone-size browser checks. Captures
+show a low red beam and its wake after the flash. Updating the atlas Worker
+only from d8cf2fc1-f76f-43a1-8b8e-162bbdf4d8a7 to 90623ec.
+
+q11107 released a3882f7e-d5e4-4528-bde6-42f2f448bd33. Public main.js
+matched the tested build byte for byte.
