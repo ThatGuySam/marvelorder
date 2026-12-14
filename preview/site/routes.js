@@ -39,3 +39,14 @@ export function trailerURL(row) {
         ? "https://www.youtube.com/watch?v=" + id
         : null;
 }
+
+// The legacy studio flag also includes standalone shows and promotional videos.
+// Keep that collection available, separate from the MCU watch order.
+const standalone = new Set([
+    "movie/13056", // Punisher: War Zone
+    "movie/413279", "movie/505945", // Team Thor and Team Darryl
+    "movie/1205441", // Deadpool and Korg React
+    "tv/69069", // WHIH Newsfront
+    "tv/138502", "tv/138503", // X-Men ’97, Your Friendly Neighborhood Spider-Man
+]);
+export const inMCU = row => row.mcu && !standalone.has(row.tmdb);

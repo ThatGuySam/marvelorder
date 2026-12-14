@@ -8,6 +8,7 @@ import {
     name,
     when,
     liveRows,
+    inMCU,
     locationIndex,
 } from "./routes.js";
 const $ = (q) => document.querySelector(q);
@@ -23,14 +24,17 @@ export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
 const scrollMode = new URLSearchParams(location.search).get("scroll");
 export const nativeScroll = scrollMode !== "legacy";
-export const mcuOnly = new URLSearchParams(location.search).get("scope") === "mcu";
+const scope = new URLSearchParams(location.search).get("scope");
+export const initialScope = ["mcu","studios"].includes(scope) ? scope : "all";
+export const collection = key => key === "all" ? data : data.filter(key === "mcu" ? inMCU : r=>r.mcu);
 const routeURL = (url) => {
-    if (new URLSearchParams(location.search).get("scope") === "mcu")
-        return url + "?scope=mcu" + (["native", "legacy"].includes(scrollMode) ? "&scroll=" + scrollMode : "");
+    const key = new URLSearchParams(location.search).get("scope");
+    if (key === "mcu" || key === "studios")
+        return url + "?scope=" + key + (["native", "legacy"].includes(scrollMode) ? "&scroll=" + scrollMode : "");
     if (!nativeScroll) return url + "?scroll=legacy";
     return scrollMode === "native" ? url + "?scroll=native" : url;
 };
-const initial = locationIndex(mcuOnly ? data.filter(r => r.mcu) : data, path());
+const initial = locationIndex(collection(initialScope), path());
 if (initial >= 0) window.initialIndex = initial;
 function node(tag, value, parent = article, klass = "") {
     const n = document.createElement(tag);
@@ -314,7 +318,7 @@ export function installUI(api) {
                 "Locate on timeline",
                 () => {
                     close();
-                    if (!api.getRows().includes(r)) api.setAll(true);
+                    if (!api.getRows().includes(r)) api.setScope("all");
                     api.jump(api.getRows().indexOf(r));
                 },
                 article,
@@ -363,12 +367,13 @@ export function installUI(api) {
     $("#catalog").onclick = () => {
         panel("menu", "Release order");
         for (const [label, v] of [
-            ["All Marvel", true],
-            ["Marvel Studios", false],
+            ["All Marvel", "all"],
+            ["Marvel Studios", "studios"],
+            ["MCU only", "mcu"],
         ])
-            action(label + (v === api.getAll() ? "  ✓" : ""), () => {
+            action(label + (v === api.getScope() ? "  ✓" : ""), () => {
                 close();
-                api.setAll(v);
+                api.setScope(v);
             });
         link("My watchlist", new URL("./planner/", import.meta.url));
         action("Seen list", openSeenList);
@@ -417,7 +422,7 @@ export function installUI(api) {
             const query = input.value.trim(),
                 terms = query.split(/\s+/).map(fold);
             results = query
-                ? records
+                ? (api.getScope() === "mcu" ? api.getRows() : records)
                       .filter((r) => {
                           const str = fold(
                               name(r) + " " + r.date + " " + phases[r.phase]

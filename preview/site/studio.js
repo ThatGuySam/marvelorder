@@ -1,5 +1,5 @@
 import { prepare } from "./export.js";
-import { phases, name, titlePath } from "./routes.js";
+import { inMCU, phases, name, titlePath } from "./routes.js";
 import { creatorTimeline, creators } from "./creators.js";
 import { addTitles } from "./watch.js";
 
@@ -173,7 +173,7 @@ export function studio(article, api, data, signal, items) {
       <div class="tools"><strong>Titles</strong><button class="selected">Selected</button><button class="clear">Clear</button></div>
       <select class="phase" aria-label="Phase"><option value="all">All eras</option></select>
       <div class="filters">
-        <select class="scope" aria-label="Collection"><option value="all">All Marvel</option><option value="mcu">Marvel Studios</option></select>
+        <select class="scope" aria-label="Collection"><option value="all">All Marvel</option><option value="studios">Marvel Studios</option><option value="mcu">MCU only</option></select>
         <select class="kind" aria-label="Type"><option value="all">All formats</option><option value="film">Films</option><option value="tv">Series</option></select>
       </div>
       <input type="search" aria-label="Find titles" placeholder="Search these releases">
@@ -200,7 +200,7 @@ export function studio(article, api, data, signal, items) {
         status = $("[role=status]");
     phases.forEach((v, i) => phaseMenu.add(new Option(v, String(i))));
     phaseMenu.value = String(phase);
-    scope.value = api.getAll() ? "all" : "mcu";
+    scope.value = api.getScope();
     sky.value = api.getMode();
     let picked = new Set(),
         only = false,
@@ -323,7 +323,7 @@ export function studio(article, api, data, signal, items) {
         data.filter(
             (r) =>
                 (phaseMenu.value === "all" || r.phase === +phaseMenu.value) &&
-                (scope.value === "all" || r.mcu) &&
+                (scope.value === "all" || (scope.value === "mcu" ? inMCU(r) : r.mcu)) &&
                 (kind.value === "all" ||
                     kind.value ===
                         (r.type === "tv" || r.season ? "tv" : "film")) &&

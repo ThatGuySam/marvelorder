@@ -1,5 +1,5 @@
 import { space } from "./space.js";
-import { data, installUI, nativeScroll, mcuOnly } from "./ui.js";
+import { data, installUI, nativeScroll, initialScope, collection } from "./ui.js";
 const $ = (s) => document.querySelector(s),
     rail = $("#rail"),
     c = rail.getContext("2d"),
@@ -20,7 +20,7 @@ const names = [
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let moving = !reduced.matches,
     mode = "Nebula",
-    all = !mcuOnly,
+    scope = initialScope,
     rows,
     groups,
     w,
@@ -81,18 +81,18 @@ const fit = 0.12;
 const mapAmount = () => clamp((0.46 - z) / (0.46 - fit), 0, 1);
 function setup(p) {
     const url = new URL(location.href);
-    if (!all) url.searchParams.set("scope", "mcu");
-    else if (url.searchParams.get("scope") === "mcu") url.searchParams.delete("scope");
+    if (scope !== "all") url.searchParams.set("scope", scope);
+    else if (["mcu","studios"].includes(url.searchParams.get("scope"))) url.searchParams.delete("scope");
     if (url.href !== location.href) history.replaceState(history.state, "", url);
     const selected = rows?.[Math.round(pos)];
-    rows = data.filter((r) => all || r.mcu);
+    rows = collection(scope);
     // Keep actual row indices even when a phase appears in several runs.
     groups = [...new Set(rows.map((r) => r.phase))].map((p) => ({
         p,
         start: rows.findIndex((r) => r.phase === p),
         items: rows.flatMap((r, i) => (r.phase === p ? [{ r, i }] : [])),
     }));
-    $("#catalog span").textContent = all ? "All Marvel" : "Marvel Studios";
+    $("#catalog span").textContent = scope === "all" ? "All Marvel" : scope === "mcu" ? "MCU only" : "Marvel Studios";
     phase = focus = -1;
     if (selected) {
         const retained = rows.indexOf(selected);
@@ -173,7 +173,7 @@ const ui = installUI({
     highlight(row) {
         if (!selected && !row) return;
         if (row && !rows.includes(row) && data.includes(row)) {
-            all = true;
+            scope = "all";
             setup(row.phase);
         }
         selected = row;
@@ -183,9 +183,9 @@ const ui = installUI({
         dirty = true;
     },
     getRows: () => rows,
-    getAll: () => all,
-    setAll: (v) => {
-        all = v;
+    getScope: () => scope,
+    setScope: (v) => {
+        scope = v;
         setup(phase);
     },
     jump,

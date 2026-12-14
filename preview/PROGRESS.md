@@ -338,3 +338,10 @@ q10887 covers 53 sites with two more Manhattan stops and Earth-311.
 If checks pass, update only marvelorder-battleworld from
 e6c8ef49-5060-41ab-9071-34416dfd9a74. Use Field notes to copy an iframe
 or replay the intro in orbit. See docs/research/battleworld-1984.md.
+
+q10887 passed all 53 sites and recorded 43 flight frames despite the simulated
+stall. q10899 passed both 233-page checks and link tests. q10904 passed
+the MCU reload and search, Studio, planner and both cross-origin iframe
+checks with local assets. Release the revised /timeline assets on the
+42022b0 backend described above. Then run preview/verify-interactives.cjs
+without --local against both live routes.
