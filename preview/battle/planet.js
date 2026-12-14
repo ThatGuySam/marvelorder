@@ -22,7 +22,14 @@ const ground = /* glsl */ `
   ${sunlight}
   uniform highp sampler3D volume;
   uniform vec3 centers[26];
-  uniform float wind;
+  uniform float wind, assembly;
+  uniform int octaves;
+  uniform vec4 quakes[3];
+  varying float crust;
+  float rift(vec4 origin, vec3 n) {
+    vec3 delta = n - origin.xyz;
+    return origin.w * max(0., 1. - 4. * dot(delta, delta));
+  }
 
   vec4 field(vec3 p) {
     return texture(volume, p / 64.) - .5;
@@ -34,6 +41,13 @@ const ground = /* glsl */ `
     float mu = dot(n, sun);
     float limb = 1. - clamp(dot(n, eye), 0., 1.);
     float day = smoothstep(-.18, .27, mu);
+
+    if (crust > .0001) {
+      float heat = smoothstep(.4, 1., crust) + .4 * field(world * 27.).r;
+      gl_FragColor = vec4(vec3(.065,.019,.012) + vec3(1.9,.36,.015) * max(heat,0.), 1.);
+      #include <colorspace_fragment>
+      return;
+    }
 
     // Distort the plate boundaries at several scales before comparing distances.
     vec3 warp = .15 * field(n * 4.3).rgb + .042 * field(n * 18.).rgb
@@ -54,7 +68,7 @@ const ground = /* glsl */ `
     vec4 terrain = vec4(0.);
     float weight = .70;
     float ridges = 0.;
-    for (int j = 0; j < 9; j++) {
+    for (int j = 0; j < octaves; j++) {
       vec4 noise = field(p);
       terrain += weight * noise;
       ridges += weight * (.17 - abs(noise.g));
@@ -104,7 +118,7 @@ const ground = /* glsl */ `
     vec3 q = (air + .22 * flow + .065 * field(air * 13.).rgb) * vec3(6., 13., 6.);
     float vapor = 0.;
     weight = .66;
-    for (int j = 0; j < 7; j++) {
+    for (int j = 0; j < octaves - 2; j++) {
       vapor += weight * field(q).a;
       q = q.zxy * 2.14 + 3.7;
       weight *= .68;
@@ -112,6 +126,12 @@ const ground = /* glsl */ `
     float cloud = smoothstep(.046, .36, vapor) * .83;
     color *= 1. - .24 * smoothstep(.005,.14,vapor);
     color = mix(color, vec3(.78,.86,.95) * (ambient + key * max(mu,0.)), cloud);
+    // A pressure wave opens the same irregular seams that divide the terrain.
+    float force = rift(quakes[0],n) + rift(quakes[1],n) + rift(quakes[2],n)
+                + .6 * (1. - smoothstep(.72,1.,assembly));
+    float width = force * (.006 + .009 * hot);
+    color += force * (vec3(2.9,.65,.07) * (1. - smoothstep(width,width+.002,gap))
+              + vec3(.97,.084,.005) * exp(-gap * 43.));
     color += vec3(.0015,.003,.009);
     color += airLight(mu) * (.076 * limb * limb + .82 * pow(limb, 7.));
     gl_FragColor = vec4(color, 1.);
@@ -123,6 +143,7 @@ const ground = /* glsl */ `
 // optical depth for the halo. Opaque terrain hides the rear face inside the disk.
 const atmosphere = /* glsl */ `
   ${sunlight}
+  uniform float assembly;
   void main() {
     vec3 ray = normalize(world - cameraPosition);
     vec3 tangent = cameraPosition - dot(cameraPosition,ray) * ray;
@@ -131,7 +152,7 @@ const atmosphere = /* glsl */ `
     float flare = pow(max(0., facing), 24.);
     vec3 light = airLight(facing) * (.87 * exp(-altitude * 143.) + .048 * exp(-altitude * 33.));
     light += vec3(.31,.099,.02) * flare * exp(-altitude * 12.);
-    gl_FragColor = vec4(light, 1. - smoothstep(.19,.31,altitude));
+    gl_FragColor = vec4(light, smoothstep(.87,1.,assembly) * (1. - smoothstep(.19,.31,altitude)));
     #include <colorspace_fragment>
   }
 `;
@@ -162,25 +183,36 @@ export function planet(THREE, scene) {
     });
     const wind = { value: 0 };
     const sphere = new THREE.SphereGeometry(1, 128, 80);
-    scene.add(
-        new THREE.Mesh(
-            sphere,
-            new THREE.ShaderMaterial({
-                vertexShader: sphereVertex,
-                fragmentShader: ground,
-                uniforms: {
-                    wind,
-                    volume: { value: volume },
-                    centers: { value: centers },
-                },
-            })
-        )
+    const assembly = { value: 1 };
+    const octaves = { value: 6 };
+    const quakes = Array.from(
+        { length: 3 },
+        () => new THREE.Vector4(0, 0, 0, 0)
     );
+    const globe = new THREE.Mesh(
+        sphere,
+        new THREE.ShaderMaterial({
+            vertexShader: movingVertex,
+            fragmentShader: ground,
+            uniforms: {
+                wind,
+                assembly,
+                octaves,
+                quakes: { value: quakes },
+                volume: { value: volume },
+                centers: { value: centers },
+            },
+        })
+    );
+    globe.material.defaultAttributeValues.launch = [0, 0, 1, 0];
+    globe.material.defaultAttributeValues.depth = [0];
+    scene.add(globe);
     const halo = new THREE.Mesh(
         sphere,
         new THREE.ShaderMaterial({
             vertexShader: sphereVertex,
             fragmentShader: atmosphere,
+            uniforms: { assembly },
             side: THREE.BackSide,
             transparent: true,
             depthWrite: false,
@@ -237,7 +269,337 @@ export function planet(THREE, scene) {
     );
     sky.frustumCulled = false;
     scene.add(sky);
-    return (seconds) => {
+    const events = quakes.map((quake, i) =>
+        disturbance(THREE, scene, centers, quake, i)
+    );
+    let debris;
+    return (seconds, progress = 1, activity = true) => {
         wind.value = seconds * 0.0028;
+        assembly.value = progress;
+        octaves.value = activity || seconds === 0 ? 6 : 4;
+        halo.visible = progress >= 0.87;
+        if (progress < 1) {
+            debris ??= fragments(THREE, scene, sphere, assembly, random);
+            globe.geometry = debris.shell;
+            globe.material.side = THREE.DoubleSide;
+            debris.trails.visible = true;
+        } else if (debris) {
+            globe.geometry = sphere;
+            globe.material.side = THREE.FrontSide;
+            debris.trails.visible = false;
+        }
+        for (const update of events) update(seconds, activity && progress >= 1);
+    };
+}
+
+// Sample the terrain at its final coordinates throughout the approach.
+const travel = /* glsl */ `
+    uniform float assembly;
+    attribute vec4 launch;
+    float remaining() {
+        return 1. - smoothstep(launch.w, launch.w+.46, assembly);
+    }
+    vec3 offset(float t) {
+        return launch.xyz * t + vec3(-launch.y, launch.x, 0.) * (t * (1.-t) * .43);
+    }
+`;
+const movingVertex = /* glsl */ `
+    ${travel}
+    attribute float depth;
+    varying float crust;
+    varying vec3 world;
+    void main() {
+        world = position;
+        crust = depth;
+        vec3 p = position;
+        if (assembly < 1.) {
+            float t = remaining();
+            vec3 pivot = normalize(launch.xyz);
+            vec3 axis = normalize(cross(pivot,vec3(.21,1.,0.)));
+            vec3 v = position - pivot;
+            float a = 2.8 * t;
+            p = pivot + cos(a)*v + sin(a)*cross(axis,v)
+              + (1.-cos(a))*dot(axis,v)*axis + offset(t);
+        }
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+    }
+`;
+
+// Assign whole triangles to irregular plates. Only edges shared by different
+// plates need a rock wall. Weld the UV seam and both poles before pairing edges.
+function fragments(T, scene, sphere, assembly, random) {
+    const points = [],
+        moves = [],
+        depths = [],
+        streaks = [],
+        paths = [];
+    const pieces = Array.from({ length: 148 }, (_, i) => {
+        const a = i * 2.399963;
+        const y = (2 * (i + 0.5)) / 148 - 1,
+            r = Math.sqrt(1 - y * y);
+        const dir = new T.Vector3(r * Math.cos(a), y, r * Math.sin(a));
+        dir.x += 0.1 * (random() - 0.5);
+        dir.normalize();
+        const launch = [
+            ...dir
+                .clone()
+                .multiplyScalar(0.75 + random() * 2.35)
+                .toArray(),
+            random() * 0.54,
+        ];
+        for (let j = 0; j < 8; j++) {
+            const start = dir
+                .clone()
+                .add(
+                    new T.Vector3(
+                        random() - 0.5,
+                        random() - 0.5,
+                        random() - 0.5
+                    ).multiplyScalar(0.25)
+                );
+            streaks.push(...start.toArray(), ...start.toArray());
+            paths.push(...launch, ...launch);
+        }
+        return { dir, launch };
+    });
+    function vertex(p, piece, d = 0) {
+        const r = 1 - 0.21 * d;
+        points.push(p.x * r, p.y * r, p.z * r);
+        moves.push(...piece.launch);
+        depths.push(d);
+    }
+    function wall(a, b, piece) {
+        vertex(a, piece);
+        vertex(b, piece);
+        vertex(a, piece, 1);
+        vertex(a, piece, 1);
+        vertex(b, piece);
+        vertex(b, piece, 1);
+    }
+    const edges = new Map(),
+        index = sphere.index.array;
+    const vertices = Array.from(
+        { length: sphere.attributes.position.count },
+        (_, i) =>
+            new T.Vector3().fromBufferAttribute(sphere.attributes.position, i)
+    );
+    const { widthSegments: w, heightSegments: h } = sphere.parameters;
+    function id(i) {
+        const row = Math.floor(i / (w + 1));
+        return row * w + (row === 0 || row === h ? 0 : (i % (w + 1)) % w);
+    }
+    const center = new T.Vector3();
+    for (let i = 0; i < index.length; i += 3) {
+        const a = vertices[index[i]],
+            b = vertices[index[i + 1]],
+            c = vertices[index[i + 2]];
+        center.copy(a).add(b).add(c);
+        let best = -Infinity,
+            piece;
+        for (const candidate of pieces) {
+            const score = center.dot(candidate.dir);
+            if (score > best) {
+                best = score;
+                piece = candidate;
+            }
+        }
+        vertex(a, piece);
+        vertex(b, piece);
+        vertex(c, piece);
+        vertex(a, piece, 1);
+        vertex(c, piece, 1);
+        vertex(b, piece, 1);
+        for (let j = 0; j < 3; j++) {
+            const from = index[i + j],
+                to = index[i + ((j + 1) % 3)];
+            const u = id(from),
+                v = id(to),
+                key = Math.min(u, v) * vertices.length + Math.max(u, v);
+            const other = edges.get(key);
+            if (!other) edges.set(key, piece);
+            else if (other !== piece) {
+                wall(vertices[from], vertices[to], piece);
+                wall(vertices[from], vertices[to], other);
+            }
+        }
+    }
+    function geometry(positions, motion) {
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+        g.setAttribute("launch", new T.Float32BufferAttribute(motion, 4));
+        return g;
+    }
+    const shell = geometry(points, moves);
+    shell.setAttribute("depth", new T.Float32BufferAttribute(depths, 1));
+    const trails = new T.LineSegments(
+        geometry(streaks, paths),
+        new T.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: T.AdditiveBlending,
+            uniforms: { assembly },
+            vertexShader: /* glsl */ `
+            ${travel}
+            varying float fade;
+            void main(){
+                float t=remaining();
+                float endPoint=float(gl_VertexID % 2);
+                float speed=sqrt(t*(1.-t));
+                fade=(1.-endPoint)*speed*1.8;
+                vec3 p=position+offset(t+endPoint*speed*.68);
+                gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+            }`,
+            fragmentShader: /* glsl */ `
+            varying float fade;
+            void main(){gl_FragColor=vec4(1.,.62,.29,fade);}
+        `,
+        })
+    );
+    scene.add(trails);
+    return { shell, trails };
+}
+
+// Each pool slot alternates between a plasma storm and a volcanic eruption.
+// A tangent frame keeps sparks, shock waves and forked bolts anchored to one fault.
+function disturbance(T, scene, centers, quake, slot) {
+    const group = new T.Group();
+    scene.add(group);
+    const age = { value: 0 },
+        electric = { value: 0 };
+    const additive = {
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+    };
+    const particles = new T.BufferGeometry(),
+        seeds = [];
+    for (let i = 0; i < 245; i++)
+        seeds.push(Math.random() * 6.283, Math.random(), Math.random());
+    particles.setAttribute("position", new T.Float32BufferAttribute(seeds, 3));
+    const plume = new T.Points(
+        particles,
+        new T.ShaderMaterial({
+            ...additive,
+            uniforms: { age, electric },
+            vertexShader: /* glsl */ `
+            uniform float age,electric;
+            varying float brightness,ember;
+            void main(){
+                ember=step(62.,float(gl_VertexID));
+                float t=clamp((age-position.z*.21)*1.35,0.,1.);
+                vec2 dir=vec2(cos(position.x),sin(position.x));
+                float speed=.27+.8*position.y;
+                vec2 lateral=dir*(.32+.27*ember)*speed*t;
+                float h=t*(.96-.87*t)*(.5+position.z)*(.7+ember*.62);
+                vec3 p=vec3(lateral,h-.48*dot(lateral,lateral));
+                if(electric>.5) p.z*=.28;
+                vec4 mv=modelViewMatrix*vec4(p,1.);
+                gl_Position=projectionMatrix*mv;
+                float diameter=mix(.24+t*.33,.019,ember);
+                gl_PointSize=clamp(diameter * projectionMatrix[1][1]*260./max(.1,-mv.z),1.,120.);
+                brightness=smoothstep(0.,.09,t)*(1.-smoothstep(.24,1.,t))*mix(.23,1.,ember);
+            }
+        `,
+            fragmentShader: /* glsl */ `
+            uniform float electric;
+            varying float brightness,ember;
+            void main(){
+                vec2 p=gl_PointCoord-.5;
+                float glow=max(0.,1.-4.*dot(p,p));
+                vec3 hue=mix(vec3(1.,.31,.045),vec3(.15,.56,1.),electric);
+                gl_FragColor=vec4(mix(hue,vec3(1.,.95,.75),.6*ember),brightness*glow*glow);
+            }
+        `,
+        })
+    );
+    plume.frustumCulled = false;
+    const ring = new T.Mesh(
+        new T.RingGeometry(0.966, 1, 80),
+        new T.MeshBasicMaterial({ ...additive, side: T.DoubleSide })
+    );
+    const bolts = new T.LineSegments(
+        new T.BufferGeometry(),
+        new T.LineBasicMaterial({ ...additive, color: 0x9eedff })
+    );
+    group.add(ring, bolts, plume);
+    const strike = new T.Float32BufferAttribute(
+        new Float32Array(7 * 3 * 12 * 6),
+        3
+    );
+    bolts.geometry.setAttribute("position", strike);
+    bolts.frustumCulled = false;
+    function fork() {
+        let cursor = 0;
+        function branch(x, y, a, r, main) {
+            for (let i = 0; i < 12; i++) {
+                const z = (u, v) => 0.036 - 0.5 * (u * u + v * v);
+                strike.setXYZ(cursor++, x, y, z(x, y));
+                const angle = a + (Math.random() - 0.5) * 1.9;
+                x += Math.cos(angle) * r;
+                y += Math.sin(angle) * r;
+                strike.setXYZ(cursor++, x, y, z(x, y));
+                if (main && (i === 3 || i === 7))
+                    branch(x, y, a + (i === 3 ? 0.9 : -0.9), r * 0.41, false);
+            }
+        }
+        for (let i = 0; i < 7; i++)
+            branch(
+                0,
+                0,
+                i * 0.898 + Math.random() * 0.6,
+                0.028 + Math.random() * 0.018,
+                true
+            );
+        strike.needsUpdate = true;
+    }
+    const axis = new T.Vector3(0, 0, 1);
+    let next = 0,
+        start = 0,
+        duration = 0,
+        beat = -1;
+    function schedule(seconds) {
+        const longitude =
+            (slot * 2 * Math.PI) / 3 + (Math.random() - 0.5) * 1.6;
+        const target = new T.Vector3().setFromSphericalCoords(
+            1,
+            Math.PI / 2 + Math.random() * 1.8 - 0.9,
+            longitude
+        );
+        const [a, b] = [...centers].sort(
+            (a, b) => target.dot(b) - target.dot(a)
+        );
+        group.position.copy(a).add(b).normalize();
+        group.quaternion.setFromUnitVectors(axis, group.position);
+        quake.set(group.position.x, group.position.y, group.position.z, 0);
+        electric.value =
+            duration === 0 ? slot % 2 : Number(Math.random() < 0.46);
+        ring.material.color.setHex(electric.value ? 0x6bcaff : 0xffb857);
+        duration = 1.8 + Math.random() * 1.4;
+        start = seconds + (next === 0 ? slot * 0.72 : 0);
+        next = start + duration + 0.3 + Math.random() * 1.5;
+        beat = -1;
+    }
+    return (seconds, active) => {
+        if (active && seconds >= next) schedule(seconds);
+        const t = (seconds - start) / duration;
+        group.visible = active && t >= 0 && t < 1;
+        quake.w = 0;
+        if (!group.visible) return;
+        age.value = t;
+        const pulse = Math.sin(t * Math.PI);
+        quake.w = electric.value ? 0.18 * pulse : pulse * 1.38;
+        const radius = 0.53 * (1 - (1 - t) ** 3);
+        ring.scale.setScalar(radius);
+        ring.position.z = 0.045 - radius * radius * 0.48 + t * 0.085;
+        ring.material.opacity = (1 - t) ** 2 * 0.86;
+        bolts.visible = !!electric.value;
+        if (bolts.visible) {
+            const step = Math.floor(t * 10);
+            if (step !== beat) {
+                fork();
+                beat = step;
+            }
+            bolts.material.opacity = pulse * (0.68 + 0.32 * Math.sin(t * 36));
+        }
     };
 }

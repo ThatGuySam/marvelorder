@@ -246,7 +246,7 @@ form {
     overflow: hidden;
     background: linear-gradient(#808ba2, #b7becc 40%, #ffe8d6);
 }
-#mist svg {
+#mist canvas {
     will-change: transform;
 }
 @media (max-width: 760px) {
@@ -258,5 +258,36 @@ form {
             transparent 72%,
             #050711dd
         );
+    }
+}
+select {
+    max-width: min(54vw, 260px);
+}
+h1 {
+    overflow-wrap: anywhere;
+    font-size: clamp(32px, 5vw, 86px);
+}
+textarea {
+    width: 100%;
+    min-height: 100px;
+}
+@media (max-width: 760px) {
+    h1 {
+        font-size: clamp(29px, 9vw, 49px);
+    }
+}
+@media (max-height: 490px) {
+    nav,
+    section small {
+        display: none;
+    }
+    aside {
+        bottom: 12px;
+    }
+    h1 {
+        font-size: 28px;
+    }
+    section {
+        max-width: 48%;
     }
 }

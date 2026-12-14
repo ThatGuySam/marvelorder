@@ -324,3 +324,17 @@ and configuration from deployed 42022b0 with the rebuilt assets and routes
 to keep the separate email work out of this release. Verify ?scope=mcu,
 #studio, the planner and publisher iframes via preview/verify-interactives.cjs.
 No outreach is part of the deploy.
+
+q10883 was cancelled before execution. The legacy studio flag includes
+War Zone, promotional releases and standalone animated series. Keep that
+broader filter and add an editorial MCU-only collection. Check search and
+reload on the shared URL. The selected MCU set still includes MCU specials,
+One-Shots and multiverse entries. Recheck the deployed Worker snapshot and
+fresh asset bundle before deploying /timeline.
+
+Three.js is now the only active atlas renderer. q10871 and q10878 tested
+the formation, 50 sites and a 550ms stall during flight. The follow-up
+q10887 covers 53 sites with two more Manhattan stops and Earth-311.
+If checks pass, update only marvelorder-battleworld from
+e6c8ef49-5060-41ab-9071-34416dfd9a74. Use Field notes to copy an iframe
+or replay the intro in orbit. See docs/research/battleworld-1984.md.

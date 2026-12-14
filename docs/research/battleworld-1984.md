@@ -23,3 +23,17 @@ Both listings identify the 1984 storyline. The video pages were inaccessible dur
 
 - [The Entire History of Secret Wars (1984)](https://www.youtube.com/watch?v=8KDFz_FLfQc) covers the series and Doom’s rise.
 - [Marvel Secret Wars (1984) – The Entire Story in 43 Minutes](https://www.youtube.com/watch?v=k0DIhaYTjQQ) offers a longer plot recap.
+
+## The 2015 map and related settings
+
+The expanded atlas has two distinct stories. In the original, a patch of Denver is carried to a world assembled for the Beyonder’s contest. In [Marvel’s 2015 series](https://share.marvel.com/comics/discover/508/secret-wars), the Marvel and Ultimate universes collide. Doom's patchwork holds fragments of lost realities. The opening assembly illustrates the first story. The globe is a menu across stories, so neither the coordinates nor the transient battles purport to reconstruct an issue.
+
+We checked the names against the [issue 2 map and legend](https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/) and [Spanish map](https://www.eslahoradelastortas.com/blog/media/2015/09/gu%C3%ADa-de-lectura-secret-wars.pdf#page=11). All 41 numbered locations have a scene. Atlas numbers reflect the navigation order, with the original six first. The model for each setting is an interpretation. The issue map establishes which places belong, but does not establish individual building designs.
+
+- **Manhattan** combines the two Manhattans of Ultimate End. New Attilan and Monster Metropolis get separate visits. The skyline uses simplified [NYC borough boundaries](https://data.cityofnewyork.us/d/gthc-hcne) and oriented bounds of 280 tall [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) near the Brooklyn Bridge. Heights are exaggerated. The bridge, smaller buildings and Avengers Tower are hand-designed. The tower is placed for visibility from the river.
+- **Technopolis** uses the domed silhouettes and stacked railways from the supplied reference. In [Armor Wars](https://comicbookroundup.com/comic-books/reviews/marvel-comics/armor-wars), the population needs armor to breathe. The industrial amber lights distinguish this city from the neon skyline of Alchemax’s 2099.
+- **Bar Sinister** is the 2015 map domain. The red waterfront silhouette and stair come from the visual reference. The shot borrows the look of the supplied art without placing the later Krakoan setting in the 2015 story.
+- **Limbo** is map entry 37. The Shield is 41. The three hazardous regions on its far side are the Deadlands, Perfection and New Xandar.
+- **Earth-311, Earth-1610, Ta-Lo and the Battlerealm** appear as related settings. The separate 1602 and Manhattan entries reflect domains. The arena and mystical lake are optional excursions.
+
+The design uses generated geometry, with no character models or copied comic pages. The software browser test checks all destinations and samples both halves of a deliberately interrupted flight. Evaluate timing on a physical phone separately.

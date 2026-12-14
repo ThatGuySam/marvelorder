@@ -6,7 +6,7 @@ export function landscape(T, index) {
         (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     const { sin, cos, hypot, PI, max, min, abs } = Math;
     const tau = PI * 2;
-    const [doom, hero, magnet, village, denver, tower] = [0, 1, 2, 3, 4, 5].map(
+    const [doom, hero, magnet, village, , tower] = [0, 1, 2, 3, 4, 5].map(
         (n) => n === index
     );
     const batches = new Map();
@@ -74,8 +74,8 @@ export function landscape(T, index) {
             0.38 * cos(z * 1.17 + x * 0.42) +
             0.16 * sin(3 * x - z * 1.9);
         const ridge = max(0, min(1, (r - 17) / 14));
-        const rise = min(1, max(0, (r - (denver ? 11 : 4)) * 0.38));
-        const hills = village ? 2.1 : tower ? 0.16 : 1;
+        const rise = min(1, max(0, (r - 4) * 0.38));
+        const hills = village ? 1.4 : tower ? 0.08 : doom ? 1 : 0.45;
         return (
             rise * (variation * hills + 0.42 * sin(0.2 * x + 0.4 * z)) +
             ridge *
@@ -83,11 +83,11 @@ export function landscape(T, index) {
                     3 * sin(x * 0.35 + z * 0.09) +
                     3 * cos(z * 0.36) +
                     2 * variation) *
-                (village ? 1.45 : 1)
+                (doom ? 1 : village ? 0.37 : tower ? 0 : 0.13)
         );
     }
     // Quadratic spacing reserves most facets for the close foreground.
-    const steps = 180;
+    const steps = 114;
     const ground = new T.PlaneGeometry(1, 1, steps, steps);
     const pos = ground.attributes.position;
     const pigment = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
@@ -130,9 +130,9 @@ export function landscape(T, index) {
     if (doom || magnet || tower) {
         box(tower ? "2c90ac" : "+" + shine, 0, level - 0.05, 0, 125, 0.1, 125);
     }
-    for (let i = 0; i < 850; i++) {
+    for (let i = 0; i < (doom ? 650 : 120); i++) {
         const a = rand() * tau,
-            r = (denver ? 12 : 5) + rand() ** 2 * 27;
+            r = 5 + rand() ** 2 * 27;
         const x = sin(a) * r,
             z = cos(a) * r,
             y = relief(x, z);
@@ -141,21 +141,22 @@ export function landscape(T, index) {
             rock(x, y, z, size, rand() < 0.65 ? stone : dark);
         }
     }
-    around(65, 31, (x, z, a) => {
-        const r = 1 + rand() ** 2 * 6;
-        put(
-            "stone",
-            stone,
-            x,
-            relief(x, z) - 1,
-            z,
-            r,
-            3 + rand() * 9,
-            r * 1.4,
-            a,
-            0.2
-        );
-    });
+    if (doom)
+        around(65, 31, (x, z, a) => {
+            const r = 1 + rand() ** 2 * 6;
+            put(
+                "stone",
+                stone,
+                x,
+                relief(x, z) - 1,
+                z,
+                r,
+                3 + rand() * 9,
+                r * 1.4,
+                a,
+                0.2
+            );
+        });
     const ink = "192137",
         iron = "424863",
         brass = "d99446",
@@ -426,120 +427,6 @@ export function landscape(T, index) {
                 0,
                 0.15
             );
-        }
-    }
-    if (denver) {
-        const street = "343849";
-        for (const turn of [0, PI / 2]) {
-            box(street, 0, turn ? 0.059 : 0.057, 0, 21, 0.1, 2.45, turn);
-            for (let i = -10; i <= 10; i++) {
-                if (abs(i) > 1) {
-                    box(
-                        "ffda68",
-                        i * cos(turn),
-                        0.118,
-                        -i * sin(turn),
-                        0.58,
-                        0.018,
-                        0.05,
-                        turn
-                    );
-                }
-            }
-        }
-        for (const sx of [-1, 1]) {
-            for (const sz of [-1, 1]) {
-                box("b6ada1", sx * 5.85, 0.17, sz * 5.85, 9.2, 0.17, 9.2);
-                box("789960", sx * 6, 0.25, sz * 6, 8.16, 0.12, 8.16);
-                for (let k = 0; k < 4; k++) {
-                    const x = sx * (3.8 + (k % 2) * 4.13),
-                        z = sz * (3.8 + Math.floor(k / 2) * 4.13);
-                    const levels =
-                        sz === 1 && sx === 1 ? 2 : 3 + Math.floor(rand() * 4);
-                    const h = levels * 0.78 + 0.44;
-                    box(
-                        ["af5c47", "c28463", "944842", "b9784e"][k],
-                        x,
-                        h * 0.5,
-                        z,
-                        3.24,
-                        h,
-                        3.24
-                    );
-                    box("ddd1b3", x, h, z, 3.47, 0.2, 3.47);
-                    box(street, x, h + 0.11, z, 3.13, 0.08, 3.13);
-                    box(
-                        "898893",
-                        x + 0.45,
-                        h + 0.35,
-                        z - 0.41,
-                        0.67,
-                        0.46,
-                        0.85
-                    );
-                    around(4, 1.63, (dx, dz, a) => {
-                        for (let j = 0; j < levels; j++) {
-                            for (let n = -2; n <= 2; n++) {
-                                const wx = x + dx + n * 0.61 * cos(a),
-                                    wz = z + dz - n * 0.61 * sin(a);
-                                box(
-                                    rand() > 0.67 ? amber : ink,
-                                    wx,
-                                    0.78 + 0.77 * j,
-                                    wz,
-                                    0.35,
-                                    0.46,
-                                    0.06,
-                                    a
-                                );
-                                box(
-                                    snow,
-                                    wx,
-                                    0.52 + 0.77 * j,
-                                    wz,
-                                    0.46,
-                                    0.065,
-                                    0.14,
-                                    a
-                                );
-                            }
-                        }
-                    });
-                }
-                for (let j = 0; j < 4; j++) {
-                    tree(sx * 1.84, 0.24, sz * (2 + j * 2.5), 0.91);
-                }
-                disk(ink, 1.52 * sx, 1.04, 1.52 * sz, 0.043, 1.8);
-                disk(amber, 1.52 * sx, 2, 1.52 * sz, 0.14, 0.26);
-                for (let n = 0; n < 3; n++) {
-                    const x = (3 + n * 2.5) * sx,
-                        z = 0.81 * sz;
-                    box(
-                        [snow, "b73333", "377298"][n],
-                        x,
-                        0.35,
-                        z,
-                        1.16,
-                        0.29,
-                        0.58
-                    );
-                    box(ink, x, 0.56, z, 0.62, 0.23, 0.55);
-                    for (const s of [-1, 1]) {
-                        put(
-                            "drum",
-                            ink,
-                            x + s * 0.36,
-                            0.24,
-                            z,
-                            0.14,
-                            0.64,
-                            0.14,
-                            0,
-                            PI / 2
-                        );
-                    }
-                }
-            }
         }
     }
     if (tower) {

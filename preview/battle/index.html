@@ -15,49 +15,25 @@
             aria-label="Drag or use arrow keys to orbit. Use plus and minus to zoom."
         ></main>
         <div id="mist">
-            <svg
-                viewBox="0 0 600 420"
-                preserveAspectRatio="xMidYMid slice"
-                width="100%"
-                height="100%"
-                aria-hidden="true"
-            >
-                <filter id="cloud" filterRes="600 420">
-                    <feTurbulence
-                        type="fractalNoise"
-                        baseFrequency=".008"
-                        numOctaves="5"
-                        seed="17"
-                    />
-                    <feColorMatrix
-                        values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3 0 0 0 -1"
-                    />
-                </filter>
-                <rect width="100%" height="100%" filter="url(#cloud)" />
-            </svg>
+            <canvas width="320" height="240" aria-hidden="true"></canvas>
         </div>
         <header>
             <a href="/timeline/">↖ Marvel<b>Order</b></a
             ><button id="notes">Field notes ↗</button>
         </header>
         <section aria-live="polite">
-            <small id="tag">SECRET WARS　 /　 1984</small>
+            <small id="tag">SECRET WARS　 /　 1984 + 2015</small>
             <h1>Battleworld</h1>
             <p id="copy">
-                Six sites on a world stitched together from other planets. Drag
-                to orbit or choose a landing site.
+                Two worlds stitched together from fragments of reality. Drag to
+                orbit or choose a landing site.
             </p>
             <button id="back" hidden>↑　Return to orbit</button>
         </section>
         <aside>
-            <label hidden
-                >Renderer
-                <select>
-                    <option>Three.js</option>
-                    <option>Babylon.js</option>
-                    <option>PlayCanvas</option>
-                </select></label
-            >
+            <select aria-label="Choose a destination">
+                <option value="-1">All sites · Orbit</option>
+            </select>
             <button id="plus" aria-label="Zoom in">+</button
             ><button id="minus" aria-label="Zoom out">−</button>
         </aside>
@@ -66,15 +42,20 @@
         <dialog>
             <form method="dialog"><button>Close ×</button></form>
             <small>FIELD NOTES</small>
+            <h2>Explore the atlas</h2>
+            <button id="replay">Replay formation</button>
+            <button id="pause">Pause motion</button>
+            <p><button id="embed">Copy embed code</button></p>
+            <textarea readonly hidden aria-label="Embed code"></textarea>
             <h2>Secret Wars, 1984</h2>
             <p>
                 The Beyonder pieced together a planet for a contest. Even a
                 neighborhood from Denver came along for the ride.
             </p>
             <p>
-                This fan atlas imagines six locations from the original series.
-                The coordinates, architecture and distances are artistic
-                interpretations. The sites span different issues.
+                Sites 01–06 imagine the original series. The coordinates,
+                architecture and distances are artistic interpretations. The
+                sites span different issues.
             </p>
             <a
                 href="https://mshgamer.com/wp-content/uploads/2013/03/TSR6860.MHSP1_.Secret.Wars_.pdf#page=6"
@@ -83,9 +64,32 @@
                 >Companion map · TSR, 1984 ↗</a
             >
             <p>
-                Drag to look around. Pinch or use + and − to zoom. On the
-                surface, compare the same view in three renderers. Escape
+                Drag to look around. Pinch or use + and − to zoom. Escape
                 returns to orbit.
+            </p>
+            <h2>Secret Wars, 2015</h2>
+            <p>
+                Doom saved fragments of dying universes. His Battleworld
+                includes a Manhattan split between two realities and a wall
+                called the Shield. This atlas puts both eras on one globe for
+                exploration. Related worlds are side trips outside the map.
+            </p>
+            <a
+                href="https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/"
+                target="_blank"
+                rel="noopener"
+                >Issue 2 map and legend ↗</a
+            >
+            <p>
+                Manhattan combines simplified
+                <a href="https://data.cityofnewyork.us/d/gthc-hcne"
+                    >NYC shoreline data</a
+                >
+                and
+                <a href="https://data.cityofnewyork.us/d/5zhs-2jue"
+                    >building footprints</a
+                >
+                with imagined structures and exaggerated heights.
             </p>
         </dialog>
         <script type="module" src="main.js"></script>

@@ -1,7 +1,7 @@
 const { chromium } = require("playwright-core");
 const fs = require("node:fs");
 const server = require("node:http").createServer((req, res) => {
-    const file = req.url.slice(1) || "index.html";
+    const file = req.url.slice(1).split("?")[0] || "index.html";
     if (!/^[\w.-]+$/.test(file) || !fs.existsSync(__dirname + "/dist/" + file))
         return res.writeHead(404).end();
     res.setHeader(
@@ -51,24 +51,70 @@ server.listen(0, "127.0.0.1", async () => {
         await snap("orbit");
         await page.click("nav button");
         await snap("three");
-        for (const engine of ["Babylon.js", "PlayCanvas", "Three.js"]) {
-            await page.selectOption("select", engine);
-            await page.waitForSelector("output", { state: "hidden" });
-            if ((await page.inputValue("select")) !== engine)
-                throw Error(engine);
-            await snap(engine);
-        }
+        const count = await page.locator("nav button").count();
+        if (count < 53) throw Error("Missing destinations: " + count);
         await page.setViewportSize({ width: 390, height: 800 });
-        for (let i = 1; i < 6; i++) {
-            await page.locator("nav button").nth(i).click();
-            await snap("mobile" + i);
+        for (let i = 1; i < count; i++) {
+            await page.selectOption("select", String(i));
+            if (
+                !(await page
+                    .locator("nav button")
+                    .nth(i)
+                    .evaluate((b) => b.hasAttribute("aria-current")))
+            )
+                throw Error("Failed " + i);
+            if (i < 10 || i === 20 || i >= 47) await snap("mobile" + i);
         }
+        console.log(count, "destinations");
         await page.click("#back");
         await snap("mobile");
+        await page.setViewportSize({ width: 320, height: 460 });
+        await page.goto(
+            "http://127.0.0.1:" + server.address().port + "/?embed=1#manhattan"
+        );
+        if (
+            !(await page
+                .locator("header a[href$='#manhattan'][target='_blank']")
+                .count())
+        )
+            throw Error("Missing full link");
+        await page.click("#back");
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await page.click(".pin:visible");
-        await page.waitForSelector("#back");
-        await page.waitForTimeout(950);
+        await page.click("#notes");
+        await page.click("#replay");
+        await page.waitForSelector('[data-phase="formation"]');
+        await snap("assembly");
+        await page.waitForSelector('[data-phase="orbit"]', { timeout: 90000 });
+        await page.evaluate(() => {
+            window.samples = [];
+            function record() {
+                if (
+                    document.querySelector("#stage").dataset.phase === "flight"
+                ) {
+                    samples.push([
+                        location.hash,
+                        document.querySelector("#mist").style.opacity,
+                    ]);
+                    if (samples.length === 4) {
+                        const until = performance.now() + 550;
+                        while (performance.now() < until) {}
+                    }
+                }
+                requestAnimationFrame(record);
+            }
+            requestAnimationFrame(record);
+        });
+        await page.selectOption("select", "6");
+        await page.waitForSelector('[data-phase="surface"]', {
+            timeout: 90000,
+        });
+        const samples = await page.evaluate(() => window.samples);
+        console.log("flight frames", samples.length);
+        for (const hash of ["", "#manhattan"]) {
+            const frames = samples.filter(([id]) => id === hash);
+            if (frames.length < 16 || new Set(frames.map((f) => f[1])).size < 6)
+                throw Error("Skipped flight " + hash);
+        }
         await snap("landed");
     } catch (e) {
         console.error(e);
