@@ -309,3 +309,9 @@ NODE_PATH="$PWD/../recap-stories/node_modules" node preview/battle/verify.cjs
 through the machine queue with .artifacts/battle present. Chromium software
 rendering covered desktop and phone dimensions, all sites and all renderers
 on Doombase. Physical phone performance remains to be checked.
+
+Released f942b09 as marvelorder-battleworld e6c8ef49-5060-41ab-9071-34416dfd9a74.
+Browser check q10735 passed. Live /battleworld redirects to /battleworld/
+with 308. HTML, JS, CSS, both optional engine bundles and /timeline/ returned
+200. Share a site with #doombase, #herobase, #magneto, #village, #denver or
+#tower. Next check touch and GPU cost on an actual phone before promoting.
