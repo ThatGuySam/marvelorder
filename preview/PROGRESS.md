@@ -455,3 +455,5 @@ back button at 390 × 800 in Chromium. Next check physical iOS before a live
 release.
 
 Sam authorized release of e8c33d0 to marvelorder-battleworld only. Expected previous version cdf29d41-cc9a-4e72-9998-b657153b3b51. Check the deployment list before retrying.
+
+Deployed e8c33d0 directly after the delegated attempt stopped before upload. Cloudflare version 40b71e2a-24b3-4c8f-b429-0816fd3a5f65 serves only the Battleworld routes. Production HTML, JS, CSS and font matched the release byte for byte.
