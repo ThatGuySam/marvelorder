@@ -1,5 +1,25 @@
 # Timeline revision · Dec 12
 
+## Battleworld handoff · December 15, 2026
+
+The [reference-only Battleworld](https://marvelorder.com/battleworld/) is live
+from `e8c33d0`. The public explorer shows 39 locations with visual references.
+The phone-size Chromium smoke test opened [Bar Sinister](https://marvelorder.com/battleworld/#sinister)
+and [King James’ England](https://marvelorder.com/battleworld/#1602), checked
+their source timestamps, and confirmed that the excluded Doombase link
+returns to orbit. Physical iPhone testing remains open.
+
+- [Visual audit and sources](../docs/research/battleworld-1984.md) explains the
+  location decisions and exclusions.
+- [Reference manifest](battle/references.js) controls which locations appear.
+- [Crystal optics](battle/optics.js) implements the Bar Sinister refraction.
+- [Battleworld Worker](battle/wrangler.jsonc) defines the scoped release routes.
+  See the December 15 release log below for the deployed version and checks.
+
+On the next pass, test pinch, interrupted descent and crystal framing on a
+physical iPhone. Keep additional stops hidden until their visual evidence is
+recorded in the manifest.
+
 Starting from 7a2304e on preview/stellar-rail. Separate work on scheduled sync, motion and creator exports. Coordinator owns catalog enrichment, Astro, panels, integration and verification. Keep production untouched.
 
 Before deployment, verify catalog survival during failed updates, named routes and reloads, default placement, touch and zoom recovery, overview frame times, detail navigation, search and watermarked downloads. Review final candidate independently. Provision only a dedicated preview KV for scheduled release observations.
