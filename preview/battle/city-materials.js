@@ -61,12 +61,12 @@ export function curtainWall(T, slug) {
 
 // A tinted outer skin around a solid cut core. The reflected horizon, edge
 // highlights and internal bands move with the eye without a transmission pass.
-export function gemstone(T, time) {
+export function gemstone(T, time, solid = false) {
     const material = new T.MeshStandardMaterial({
         roughness: 0.17,
         metalness: 0.14,
-        transparent: true,
-        opacity: 0.61,
+        transparent: !solid,
+        opacity: solid ? 1 : 0.72,
     });
     material.onBeforeCompile = (shader) => {
         shader.uniforms.gemTime = time;
@@ -88,13 +88,19 @@ export function gemstone(T, time) {
                 `
             vec3 eye = normalize(vViewPosition);
             vec3 ray = reflect(-eye, normal);
-            float rim = pow(1.-max(dot(normal,eye),0.),3.);
-            float stripe = dot(cutPoint,vec3(2.5,5.,1.6)) + ray.x*2. + .09*sin(gemTime*1.4);
-            float flare = pow(abs(sin(stripe)),28.);
-            float sky = smoothstep(-.2,.7,ray.y);
-            outgoingLight += vec3(1.,.33,.23)*(.2*flare+.52*rim+.12*sky);
-            outgoingLight += vec3(1.,.8,.72)*pow(max(dot(ray,normalize(vec3(-.6,.66,.3))),0.),32.);
-            diffuseColor.a += rim*.31 + .09*flare;
+            // Project a refracted ray onto a virtual inner plane. Sample a
+            // procedural horizon and caustic there without a scene texture.
+            vec3 bent = refract(-eye, normal, 1.0 / 1.54);
+            vec3 innerPoint = cutPoint + bent * (.32 / max(.55, -dot(bent, normal)));
+            float rim = pow(1. - clamp(dot(normal, eye), 0., 1.), 3.);
+            float band = dot(innerPoint, vec3(1.7, 6., .8)) + .08*sin(gemTime);
+            float focus = pow(max(0., sin(band * 2. + ray.x * 3.) * cos(innerPoint.z * 7. + ray.y)), 4.);
+            float horizon = smoothstep(-.18, .23, innerPoint.y + .25*bent.y);
+            vec3 transmitted = mix(vec3(.19,.09,.24), vec3(.8,.12,.21), horizon);
+            outgoingLight = outgoingLight*.64 + transmitted*.48;
+            outgoingLight += vec3(1.,.49,.66)*(.24*focus + .56*rim);
+            outgoingLight += vec3(1.,.8,.82)*pow(max(dot(ray,normalize(vec3(-.6,.66,.3))),0.),32.);
+            diffuseColor.a = min(1., diffuseColor.a + rim*.26 + .08*focus);
             #include <opaque_fragment>
         `
             );

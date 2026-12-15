@@ -1,4 +1,19 @@
-# Six places on the original Battleworld
+# Battleworld visual references
+
+## Review on December 15, 2026
+
+The [landing list](../../preview/battle/references.js) links each of 39 visible stops to a view of that setting in the [New Rockstars tour](https://youtu.be/4xv8Z0LrlPc). Check the actual frame and match the establishing view, silhouette, terrain and palette before adding a stop. The map and story notes below document earlier interpretations. They do not qualify a site for display.
+
+| Reason for hiding | Sites |
+| --- | --- |
+| Map, text or no view of the setting | Doombase, Herobase, Zsaji’s village, Tower of Doom, Ta-Lo, Battlerealm |
+| The available panels focus on characters or show too little of the setting | Dystopia, Higher Avalon, Arachnia, The City, Mutopia, Monster Metropolis, Earth-1610 |
+| Ambiguous setting | The [floating mountain](https://youtu.be/4xv8Z0LrlPc?t=355) does not identify the Twisted Plains. The [settlement](https://youtu.be/4xv8Z0LrlPc?t=1079) is labeled Sloptown, so the Far East remains hidden. |
+| Duplicate | Earth-311 used the [Windsor Castle panel](https://youtu.be/4xv8Z0LrlPc?t=871) already used for 1602. |
+
+The [Manhattan aerial](https://youtu.be/4xv8Z0LrlPc?t=441) informed the switch from the Avengers tower to the tapered skyline and pink dome. [Bar Sinister](https://youtu.be/4xv8Z0LrlPc?t=670) uses translucent red spires with openings near their tips. Refraction samples a procedural interior to keep the effect in one pass. Westchester has a particularly limited [street view](https://youtu.be/4xv8Z0LrlPc?t=1229). Rotating beyond any panel reveals an interpretation of its unseen sides.
+
+## Original six-site study
 
 The atlas follows *Marvel Super Heroes Secret Wars* (1984–85). The Beyonder assembled the planet from pieces of different worlds, including part of Colorado. That explains why a familiar city street can end abruptly in alien terrain. [Issue 7 synopsis](https://mightyavengers.net/comics/issue/marvel-super-heroes-secret-wars-7) · [Grand Comics Database story index](https://www.comics.org/issue/1098966/?issue_detail=2)
 
@@ -44,7 +59,7 @@ The [video tour](https://youtu.be/4xv8Z0LrlPc?t=310) mixes a companion map, comi
 
 | Frame | Detail used in the model |
 | --- | --- |
-| [5m 16s](https://youtu.be/4xv8Z0LrlPc?t=316) | The companion text distinguishes the Swamp from the Twisted Plains. They have separate pins under 1984. |
+| [5m 16s](https://youtu.be/4xv8Z0LrlPc?t=316) | The companion text distinguishes the Swamp from the Twisted Plains. Only the Swamp retains a pin. |
 | [5m 39s](https://youtu.be/4xv8Z0LrlPc?t=339) | The underside of Magneto’s base has two projecting arms. Dark recessed bays and strips of cold light break up the steel over pink coils. |
 | [5m 50s](https://youtu.be/4xv8Z0LrlPc?t=350) | Turquoise shallows, exposed roots and hanging vegetation inspired the Swamp. The red canyon at [5m 54s](https://youtu.be/4xv8Z0LrlPc?t=354) informed the Twisted Plains. |
 | [12m 15s](https://youtu.be/4xv8Z0LrlPc?t=735) and [21m 05s](https://youtu.be/4xv8Z0LrlPc?t=1265) | The Shield has a narrow walkway, a small arched opening and a long uninterrupted parapet. Three tiny figures give it scale. |

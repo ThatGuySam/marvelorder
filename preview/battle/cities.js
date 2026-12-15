@@ -461,107 +461,32 @@ export function city(T, slug) {
                     );
                 }
         }
-        // Tapered curtain wall, split silver spine and overhanging flight deck.
-        const steel = "c9d9e2",
-            glass = "386f91",
-            edge = "+a7f8ff";
-        put("facade", "9bafa9", -3, 0.53, -4, 2.1, 1.06, 1.93);
-        put("facade", glass, -3, 3.42, -4, 1.38, 6.84, 1.4);
-        for (let i = 1; i < 47; i++)
-            box("7797a9", -3, i * 0.145, -4, 1.4, 0.02, 1.44);
-        for (const z of [-4.74, -3.26]) {
-            beam(steel, [-3.7, 0, z], [-3.7, 9.65, z], 0.16);
-            beam(edge, [-3.58, 0.6, z], [-3.58, 9.48, z], 0.04);
-            beam(steel, [-2.28, 0, z], [-2.28, 4.65, z], 0.13);
-            const spine = [
-                [-2.28, 4.65],
-                [-2.23, 5.45],
-                [-2.07, 6.06],
-                [-1.78, 6.47],
-                [-1.18, 6.93],
-            ];
-            for (let i = 1; i < spine.length; i++) {
-                const [ax, ay] = spine[i - 1],
-                    [bx, by] = spine[i];
-                beam(steel, [ax, ay, z], [bx, by, z], 0.14);
-                beam(edge, [ax - 0.11, ay, z], [bx - 0.11, by, z], 0.04);
-            }
-            beam(steel, [-3.73, 9.66, z], [-1.94, 8.33, z], 0.12);
-            beam(steel, [-1.94, 8.33, z], [-1.94, 7.13, z], 0.11);
+        // Tapered glass skyline and the translucent boundary over the river.
+        for (let i = 0; i < 24; i++) {
+            const width = 1.7 - i * 0.029;
+            put(
+                "facade",
+                "a3becc",
+                -3,
+                0.19 + i * 0.38,
+                -4,
+                width,
+                0.38,
+                width
+            );
         }
-        const crown = new T.Shape();
-        crown.moveTo(-3.7, 7.1);
-        crown.lineTo(-1.94, 7.1);
-        crown.lineTo(-1.94, 8.33);
-        crown.lineTo(-3.7, 9.66);
-        const loft = new T.Mesh(
-            new T.ExtrudeGeometry(crown, { depth: 1.45, bevelEnabled: false }),
-            new T.MeshStandardMaterial({
-                color: 0x173a50,
-                metalness: 0.25,
-                roughness: 0.24,
+        drum("bacbda", -3, 10, -4, 0.042, 1.8);
+        const boundary = new T.Mesh(
+            new T.SphereGeometry(9, 40, 20, 0, 2 * Math.PI, 0, Math.PI / 2),
+            new T.MeshBasicMaterial({
+                color: 0xf38be4,
+                transparent: true,
+                opacity: 0.32,
+                depthWrite: false,
             })
         );
-        loft.position.z = -4.725;
-        loft.castShadow = loft.receiveShadow = true;
-        root.add(loft);
-        for (let i = 0; i < 7; i++)
-            box(
-                "83afc8",
-                -2.83,
-                9.01,
-                -4.6 + i * 0.2,
-                2.24,
-                0.037,
-                0.05,
-                0,
-                0,
-                -0.64
-            );
-        drum(steel, -1.98, 6.99, -4, 1.39, 0.2);
-        drum(edge, -1.98, 7.1, -4, 1.34, 0.04);
-        drum("2d4859", -1.98, 7.13, -4, 1.24, 0.04);
-        for (let i = 0; i < 20; i++) {
-            const a = (tau * i) / 20;
-            box(
-                "+fff0b5",
-                -1.98 + 1.15 * sin(a),
-                7.16,
-                -4 + 1.15 * cos(a),
-                0.08,
-                0.018,
-                0.05,
-                a
-            );
-        }
-        // Backlit slanted A, crossbar and broken orbit on both broad faces.
-        for (const side of [-1, 1]) {
-            const mark = (u, v) => [
-                -2.82 + u * side,
-                7.94 + v,
-                -4 + side * 0.805,
-            ];
-            for (let i = 0; i < 27; i++) {
-                const a = i * 0.194 - 2.24,
-                    b = a + 0.195;
-                beam(
-                    edge,
-                    mark(0.638 * cos(a), 0.638 * sin(a)),
-                    mark(0.638 * cos(b), 0.638 * sin(b)),
-                    0.049
-                );
-            }
-            beam("+ffffff", mark(-0.57, -0.57), mark(0.19, 0.69), 0.142);
-            beam("+ffffff", mark(0.19, 0.69), mark(0.19, -0.47), 0.141);
-            beam("+ffffff", mark(-0.3, -0.12), mark(0.41, -0.12), 0.118);
-            for (const r of [-1, 1])
-                beam(
-                    "+ffffff",
-                    mark(0.31, -0.12 + r * 0.11),
-                    mark(0.44, -0.12),
-                    0.075
-                );
-        }
+        boundary.position.set(6, 0, -11);
+        root.add(boundary);
         // Brooklyn Bridge, twin Gothic portals and parabolic wire ropes.
         box("404552", 3, 1.02, 3, 1.22, 0.16, 17);
         for (const z of [0.44, 6.28]) {
@@ -800,12 +725,14 @@ export function city(T, slug) {
             walkers(x + side * 0.59, 0.05, 0, 29, 18, 0.21);
         }
         // Open steel arches and paired elevated railway tracks.
-        for (const [z, y] of [
-            [-2, 4.4],
-            [2, 2.45],
-            [6, 1.28],
-            [-10, 6.3],
-        ]) {
+        for (const [z, y] of future
+            ? []
+            : [
+                  [-2, 4.4],
+                  [2, 2.45],
+                  [6, 1.28],
+                  [-10, 6.3],
+              ]) {
             box(dark, 0, y, z, 62, 0.26, 0.83);
             for (const side of [-0.41, 0.41]) {
                 box(trim, 0, y + 0.25, z + side, 62, 0.047, 0.05);
@@ -869,6 +796,24 @@ export function city(T, slug) {
             });
         }
         if (future) {
+            for (const side of [-1, 1]) {
+                for (let i = 0; i < 4; i++) {
+                    const x = side * 4.2,
+                        y = 3.5 + i * 1.65;
+                    box(dark, x, y, 0, 3.7, 1.6, 0.2);
+                    box(pick(neon), x, y, 0.12, 3.45, 1.42, 0.04);
+                    for (let j = 0; j < 4; j++)
+                        box(
+                            "+fff5cc",
+                            x - 0.7,
+                            y + 0.42 - j * 0.26,
+                            0.16,
+                            1.55 - j * 0.22,
+                            0.075,
+                            0.04
+                        );
+                }
+            }
             for (let i = 0; i < 55; i++) {
                 const x = 0,
                     y = 2.6 + rand() * 7,
@@ -882,149 +827,118 @@ export function city(T, slug) {
         }
     }
     if (slug === "sinister") {
-        root.rotation.y = 0.45;
-        sea("4c314a", ["ad3c50", "7a3c58", "bd6253"]);
-        const ruby = ["aa132b", "ea3c33", "9f1d36", "72132e", "e62724"];
-        const base = ["331e37", "54304a", "74314b"];
-        function shard(x, y, z, w, h, tilt, stone) {
-            const c = cos(tilt),
-                s = sin(tilt);
-            put(
-                "crystal",
-                stone,
-                x - (s * h) / 2,
-                y + (c * h) / 2,
-                z,
-                w,
-                h,
-                w,
-                0,
-                0,
-                tilt
-            );
-            put(
-                "core",
-                stone,
-                x - s * h * 0.44,
-                y + c * h * 0.44,
-                z,
-                w * 0.67,
-                h * 0.88,
-                w * 0.67,
-                0,
-                0,
-                tilt
-            );
-            const point = (u, v, d) => [
-                x + u * w * c - v * h * s,
-                y + v * h * c + u * w * s,
-                z + d * w,
-            ];
-            beam(
-                "3e132c",
-                point(-0.7, 0.08, 0.71),
-                point(-0.7, 0.74, 0.71),
-                w * 0.053
-            );
-            beam(
-                "ff906b",
-                point(-0.7, 0.74, 0.71),
-                point(0.33, 1, 0),
-                w * 0.042
-            );
-            beam("4b1231", point(0, 0.02, 1), point(0, 0.64, 1), w * 0.065);
-            beam(
-                "+ff7152",
-                point(0.12, 0.16, 0.96),
-                point(0.12, 0.58, 0.96),
-                w * 0.042
-            );
-        }
-        for (let k = 0; k < 6; k++)
-            drum(
-                k % 2 ? "6a263a" : "422439",
-                0,
-                0.17 * k,
-                -1,
-                8 - k * 0.56,
-                0.36
-            );
-        for (let i = 0; i < 120; i++) {
-            const a = rand() * tau,
-                r = 3.4 + rand() * 4.5,
-                x = sin(a) * r,
-                z = cos(a) * r - 1;
-            if (abs(x) < 1.85 && z > 0) continue;
-            shard(
-                x,
-                0,
-                z,
-                0.4 + rand() * 0.61,
-                0.75 + (8 - r) * 0.73 + rand() * 2,
-                -x * 0.037,
-                pick(r > 6 ? base : ruby)
-            );
-        }
-        for (let i = 0; i < 14; i++) {
-            const a = (i * tau) / 14;
-            shard(
-                sin(a) * 2.56,
-                0.89,
-                cos(a) * 2.56 - 1,
-                0.97,
-                4 + rand() * 2.6,
-                -0.13 * sin(a),
-                pick(ruby)
-            );
-        }
-        shard(-1.17, 0.88, -1.4, 1.54, 8.22, 0.04, "bb1732");
-        shard(1.02, 0.88, -1, 1.46, 8.44, -0.04, "ff432a");
-        shard(0, 0.88, -0.4, 1.72, 9.42, 0, "ed2e26");
-        for (let k = 0; k < 36; k++)
-            box(
-                k % 4 ? "844053" : "c86058",
-                0,
-                0.042 * k,
-                7.49 - k * 0.151,
-                3.25,
-                0.1,
-                0.19
-            );
-        for (const s of [-1, 1]) {
-            for (let i = 0; i < 7; i++)
-                shard(
-                    1.7 * s,
-                    i * 0.21,
-                    7.34 - i * 0.82,
-                    0.32,
-                    0.7 + i * 0.34,
-                    -s * 0.07,
-                    "af2736"
-                );
-            for (let i = 0; i < 35; i++) {
-                const x = s * (9 + rand() * 24),
-                    z = rand() * 28 - 24;
-                shard(
-                    x,
-                    -0.25,
+        root.rotation.y = 0.16;
+        // Cool water stays blue under the palace's warm fill light.
+        sea("+4c8aba", ["+91c9df", "+629fc9", "+bfdbea"]);
+        const ruby = ["ba2049", "e63353", "ab2451", "d34269", "ed4862"];
+        const shore = ["814569", "a15475", "bf577e"];
+        function shard(x, z, w, h, stone) {
+            const tilt = (rand() - 0.5) * 0.11;
+            for (const [shape, radius, height] of [
+                ["core", w * 0.78, h * 0.94],
+                ["crystal", w, h],
+            ]) {
+                put(
+                    shape,
+                    stone,
+                    x - (sin(tilt) * height) / 2,
+                    (cos(tilt) * height) / 2 - 0.1,
                     z,
-                    1 + rand(),
-                    1 + rand() * 6,
-                    0.27 * rand(),
-                    pick(base)
+                    radius,
+                    height,
+                    radius,
+                    0,
+                    0,
+                    tilt
+                );
+            }
+            // Broken streaks of reflected rose at the waterline.
+            for (let i = 0; i < 4; i++)
+                box(
+                    i % 2 ? "+a686ae" : "+758db9",
+                    x + (rand() - 0.5) * w,
+                    -0.058,
+                    z + w + i * 0.25 + rand() * 0.18,
+                    w * (0.4 + rand()),
+                    0.004,
+                    0.035
+                );
+        }
+
+        // Low landing and a clear sightline through the two great gates.
+        for (let i = 0; i < 5; i++)
+            box(
+                i % 2 ? "de937d" : "b76970",
+                -1,
+                i * 0.105,
+                -1,
+                14 - i * 0.42,
+                0.18,
+                9 - i * 0.54
+            );
+        function gate(x, z, width, height) {
+            // At 11:10 the tall openings are cut into the crowns.
+            shard(x, z, width * 0.52, height * 0.84, pick(ruby));
+            put("arch", pick(ruby), x, -0.1, z, width, height, width * 0.32);
+            for (const side of [-1, 1]) {
+                const foot = x + side * width * 0.47;
+                shard(
+                    foot,
+                    z - width * 0.1,
+                    width * 0.125,
+                    height * 0.88,
+                    pick(ruby)
+                );
+                shard(
+                    foot,
+                    z + width * 0.15,
+                    width * 0.095,
+                    height * 0.56,
+                    pick(shore)
                 );
             }
         }
-        box("270e25", 0, 2.57, 2.29, 1.49, 2.47, 0.32);
-        for (const s of [-1, 1]) {
-            beam(
-                "+ff7456",
-                [s * 0.77, 1.54, 2.48],
-                [s * 0.77, 3.78, 2.48],
-                0.07
-            );
-            beam("+ff7456", [s * 0.77, 3.78, 2.48], [0, 4.58, 2.48], 0.07);
+        gate(-1.55, 0.9, 3.65, 11.5);
+        gate(3.05, 2.6, 1.82, 8.45);
+        gate(-6, 1.6, 1.32, 8.1);
+        gate(0.9, -1.5, 1.7, 7.8);
+        gate(-4.6, -2.8, 2.35, 9.15);
+
+        // Stagger slender clusters behind the arches, tapering into the sea.
+        for (let i = 0; i < 34; i++) {
+            const x = rand() * 20 - 12;
+            const z = rand() * 6 - 8;
+            const h = (5 + rand() * 5) * (1 - abs(x + 2) * 0.068);
+            for (let j = 0; j < 5; j++)
+                shard(
+                    x + rand() * 1.6 - 0.8,
+                    z + rand() * 1.5,
+                    0.24 + rand() * 0.39,
+                    h * (1 - j * 0.17),
+                    pick(ruby)
+                );
         }
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < 36; i++) {
+                const r = 5 + rand() * 4;
+                shard(
+                    -1 + side * r,
+                    rand() * 7 - 4,
+                    0.16 + rand() * 0.35,
+                    0.6 + (9 - r) * rand() * 1.5,
+                    pick(shore)
+                );
+            }
+        }
+        for (const x of [-7, -5.1, -3.4, 0.4, 1.9, 4.2, 5.3])
+            for (let i = 0; i < 5; i++)
+                shard(
+                    x + rand() - 0.5,
+                    3.3 + rand() * 0.9,
+                    0.12 + rand() * 0.23,
+                    0.4 + rand() * 2.1,
+                    pick(shore)
+                );
     }
     if (slug === "denver") {
         root.scale.setScalar(1.28);
@@ -1315,8 +1229,8 @@ export function city(T, slug) {
             const x = p.getX(i),
                 y = p.getY(i),
                 z = p.getZ(i);
-            if (y > 0.4) p.setXYZ(i, 0.33, 0.5, 0);
-            else if (y > -0.4) p.setY(i, 0.235 - 0.13 * x - 0.085 * z);
+            if (y > 0.4) p.setXYZ(i, 0.12, 0.5, 0);
+            else if (y > -0.4) p.setY(i, 0.405 - 0.026 * x - 0.018 * z);
         }
         const facets = g.toNonIndexed();
         facets.computeVertexNormals();
@@ -1326,6 +1240,31 @@ export function city(T, slug) {
         box: () => new T.BoxGeometry(),
         moving: () => new T.BoxGeometry(),
         facade: () => new T.BoxGeometry(),
+        arch: () => {
+            // One open pointed vault with beveled inner and outer edges.
+            const profile = new T.Shape();
+            profile.moveTo(-0.5, 0);
+            profile.lineTo(-0.46, 0.84);
+            profile.lineTo(-0.32, 0.93);
+            profile.lineTo(0, 1);
+            profile.lineTo(0.32, 0.93);
+            profile.lineTo(0.46, 0.84);
+            profile.lineTo(0.5, 0);
+            profile.lineTo(0.33, 0);
+            profile.lineTo(0.3, 0.81);
+            profile.lineTo(0.21, 0.88);
+            profile.lineTo(0, 0.93);
+            profile.lineTo(-0.21, 0.88);
+            profile.lineTo(-0.3, 0.81);
+            profile.lineTo(-0.33, 0);
+            profile.closePath();
+            return new T.ExtrudeGeometry(profile, {
+                depth: 0.8,
+                bevelThickness: 0.1,
+                bevelSize: 0.014,
+                bevelSegments: 1,
+            }).translate(0, 0, -0.4);
+        },
         core: crystal,
         drum: () => new T.CylinderGeometry(1, 1, 1, 20),
         leaf: () => new T.IcosahedronGeometry(),
@@ -1340,8 +1279,8 @@ export function city(T, slug) {
         const material =
             name === "facade"
                 ? curtainWall(T, slug)
-                : name === "crystal"
-                ? gemstone(T, clock)
+                : name === "crystal" || name === "arch"
+                ? gemstone(T, clock, name === "arch")
                 : lit
                 ? new T.MeshBasicMaterial()
                 : new T.MeshStandardMaterial({

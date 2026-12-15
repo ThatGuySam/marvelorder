@@ -1,14 +1,13 @@
 import { atmosphere } from "./optics.js";
 import { crossing, nearest } from "./descent.js";
-import { horizon as events } from "./horizon.js";
-import { flock } from "./life.js";
 import * as T from "three";
 import { planet } from "./planet.js";
 import { landscape } from "./lands.js";
 import { city } from "./cities.js";
 import { realms, realm } from "./realms.js";
 
-const sites = [
+import { referenceURL } from "./references.js";
+const original = [
     [
         "Doombase",
         -0.51,
@@ -37,7 +36,7 @@ const sites = [
         "Denver",
         2.24,
         0.38,
-        "A neighborhood carried here from Earth, down to its streets and apartment blocks.",
+        "A patchwork of fields surrounds a neighborhood carried here from Earth.",
     ],
     [
         "Tower of Doom",
@@ -83,13 +82,20 @@ let site = -1,
     dirty = true,
     paused = reduced.matches,
     assembly = paused || location.hash ? 1 : 0;
-const slugs = ["doombase", "herobase", "magneto", "village", "denver", "tower"];
-const eras = sites.map(() => "1984");
+const originals = [
+    "doombase",
+    "herobase",
+    "magneto",
+    "village",
+    "denver",
+    "tower",
+];
+
 const extras = [
     [
         "manhattan",
         "Manhattan",
-        "Look across the East River for the bridge and Avengers Tower. Two New Yorks share this domain in Ultimate End.",
+        "Look across the East River for the bridge and the pink dome. Two New Yorks share this domain in Ultimate End.",
         "2015",
     ],
     [
@@ -101,27 +107,41 @@ const extras = [
     [
         "sinister",
         "Bar Sinister",
-        "A crimson palace rises above the water, surrounded by a whole court of smaller spires.",
+        "Crimson crystal spires line the water’s edge.",
         "2015",
     ],
     [
         "2099",
         "2099",
-        "High above the streets, Alchemax has its very own Avengers.",
+        "Illuminated billboards face each other above the traffic.",
         "2015",
     ],
     ...realms,
 ];
-extras.forEach(([id, title, caption, era], i) => {
-    sites.push([
-        title,
-        ((i * 2.39996 + Math.PI) % (2 * Math.PI)) - Math.PI,
-        Math.asin(1 - (2 * (i + 0.5)) / extras.length),
-        caption,
-    ]);
-    eras.push(era);
-    slugs.push(id);
-});
+// Preserve original globe coordinates even when another site is hidden.
+const catalog = [
+    ...original.map((row, i) => [originals[i], "1984", row]),
+    ...extras.map(([slug, title, copy, era], i) => [
+        slug,
+        era,
+        [
+            title,
+            ((i * 2.39996 + Math.PI) % (2 * Math.PI)) - Math.PI,
+            Math.asin(1 - (2 * (i + 0.5)) / extras.length),
+            copy,
+        ],
+    ]),
+].filter(([slug]) => referenceURL(slug));
+const slugs = catalog.map((row) => row[0]);
+const eras = catalog.map((row) => row[1]);
+const sites = catalog.map((row) => row[2]);
+const citySlugs = new Set([
+    "denver",
+    "manhattan",
+    "technopolis",
+    "sinister",
+    "2099",
+]);
 const embed = new URLSearchParams(location.search).get("embed") === "1";
 const full = $("header a");
 if (embed) {
@@ -195,40 +215,62 @@ addEventListener("resize", resize);
 function makeSite(i) {
     const surface = new T.Scene(),
         slug = slugs[i];
-    const model =
-        i === 4 || (i >= 6 && i < 10)
-            ? city(T, slug)
-            : i < 6
-            ? landscape(T, i)
-            : realm(T, slug);
+    const model = citySlugs.has(slug)
+        ? city(T, slug)
+        : originals.includes(slug)
+        ? landscape(T, originals.indexOf(slug))
+        : realm(T, slug);
     const horizon =
         {
-            manhattan: 0x9acdef,
-            "new-mars": 0xe7a478,
-            utopolis: 0xb5ddfa,
+            manhattan: 0xb6ddda,
+            1602: 0x8996a4,
+            eye: 0x99bdc3,
+            greenland: 0xd3b699,
+            killville: 0xef7896,
+            doomstadt: 0x90bfaa,
+            doomgard: 0x7086a7,
+            sentinel: 0x487199,
+            apocalypse: 0x9daba3,
+            "spider-island": 0xffad58,
+            egyptia: 0x352b29,
+            hydra: 0x594653,
+            deadlands: 0x696878,
+            xandar: 0xadd1de,
+            "new-mars": 0xfed490,
+            utopolis: 0xc29b94,
             doombase: 0xb77355,
             limbo: 0xbc5755,
-            denver: 0xbbe2ff,
+            denver: 0xffeda0,
             technopolis: 0xffad58,
-            sinister: 0xfa927d,
-            2099: 0x553977,
+            sinister: 0x7bb5ed,
+            2099: 0xffab66,
             village: 0xffdcab,
             tower: 0xabeefa,
-            magneto: 0xf6d6aa,
-            swamp: 0x98cacc,
+            magneto: 0xcdbadf,
+            swamp: 0xdea6b9,
             shield: 0xc39794,
             weirdworld: 0xc2deae,
             attilan: 0x678ca6,
             "valley-doom": 0xffcb82,
-        }[slug] ?? (i < 6 ? 0xffbd80 : 0xb7bbcd);
-    surface.fog = new T.FogExp2(horizon, 0.009);
+        }[slug] ?? (originals.includes(slug) ? 0xffbd80 : 0xb7bbcd);
+    const haze = {
+        1602: 0.029,
+        deadlands: 0.048,
+        manhattan: 0.017,
+        eye: 0.022,
+        doomstadt: 0.023,
+        "new-mars": 0.021,
+        weirdworld: 0.022,
+        doomgard: 0.025,
+    };
+    surface.fog = new T.FogExp2(horizon, haze[slug] ?? 0.009);
     const sun = new T.DirectionalLight(0xffd09c, 3.2);
     sun.position.set(-18, 18, -20);
     sun.castShadow = true;
     sun.shadow.autoUpdate = false;
     sun.shadow.needsUpdate = true;
     if (slug === "2099") {
-        sun.color.setHex(0x9ea1ff);
+        sun.color.setHex(0xffba91);
         sun.intensity = 1.7;
     }
     Object.assign(sun.shadow.camera, {
@@ -242,22 +284,24 @@ function makeSite(i) {
     const mapSize = innerWidth < 761 ? 768 : 1024;
     sun.shadow.mapSize.set(mapSize, mapSize);
     surface.add(model, sun, new T.HemisphereLight(0xd8deff, 0x80504e, 1.6));
-    if (slug === "sinister" || slug === "technopolis") {
+    if (
+        !["sentinel", "egyptia", "attilan", "hydra", "killville"].includes(slug)
+    ) {
         const fill = new T.DirectionalLight(
-            slug === "sinister" ? 0xff8770 : 0xffdcac,
-            2.3
+            slug === "sinister"
+                ? 0xffbbce
+                : slug === "technopolis"
+                ? 0xffdcac
+                : 0xfff3e7,
+            citySlugs.has(slug) ? 2.3 : 1.9
         );
         fill.position.set(8, 5, 9);
         surface.add(fill);
     }
     const air = atmosphere(surface, model, horizon, slug);
-    const life = flock(surface, slug);
-    const skyEvent = events(surface);
     surface.userData.update = (seconds, eye, target) => {
         air(seconds, eye, target);
         model.userData.update?.(seconds);
-        life(seconds);
-        skyEvent(seconds + i * 2.71, !paused);
     };
     return surface;
 }
@@ -268,6 +312,46 @@ function dispose(scene) {
         o.material?.dispose();
         if (o.isInstancedMesh || o.isLight) o.dispose?.();
     });
+}
+// Pitch in radians for each establishing view, from waterline to aerial.
+function landingPitch(i) {
+    return (
+        {
+            sinister: 0.09,
+            technopolis: 0.08,
+            2099: 0.08,
+            1602: 0.095,
+            magneto: 0.1,
+            swamp: 0.09,
+            manhattan: 0.29,
+            regency: 0.09,
+            "spider-island": 0.08,
+            "kun-lun": 1.04,
+            doomgard: 0.94,
+            doomstadt: 1.02,
+            eye: 0.35,
+            monarchy: 0.82,
+            arcadia: 0.84,
+            attilan: 0.92,
+            sentinel: 0.62,
+            warzone: 0.73,
+            perfection: 0.68,
+            quack: 0.64,
+            egyptia: 0.12,
+            "new-mars": 0.095,
+            greenland: 0.09,
+            killville: 0.08,
+            hydra: 0.08,
+            hala: 0.12,
+            deadlands: 0.1,
+            westchester: 0.12,
+            marville: 0.11,
+            utopolis: 0.14,
+            flame: 0.1,
+            limbo: 0.14,
+            wastelands: 0.1,
+        }[slugs[i]] ?? 0.29
+    );
 }
 function enter(i, next) {
     if (surface !== saved) dispose(surface);
@@ -280,7 +364,7 @@ function enter(i, next) {
     );
     if (i >= 0) {
         yaw = 0.54;
-        pitch = 0.29;
+        pitch = landingPitch(i);
         radius = 18;
     } else {
         yaw = flight?.a ?? 0;
@@ -298,6 +382,10 @@ function enter(i, next) {
     $("h1").textContent = i < 0 ? heading : sites[i][0];
     $("#copy").textContent = i < 0 ? intro : sites[i][3];
     back.hidden = i < 0;
+    const source = $("#source");
+    source.hidden = i < 0;
+    if (i >= 0) source.href = referenceURL(slugs[i]);
+    else source.removeAttribute("href");
     select.value = String(i);
     if (embed) full.href = atlasURL(false);
     $("textarea").hidden = true;
@@ -334,7 +422,7 @@ function travel(i, instant = false) {
         }
     } else if (flight && i === site) {
         radius = site < 0 ? 3.4 : 18;
-        pitch = site < 0 ? flight.b : 0.29;
+        pitch = site < 0 ? flight.b : landingPitch(site);
         yaw = site < 0 ? flight.a : 0.54;
     }
     flight = null;
@@ -401,7 +489,7 @@ function animate(dt) {
         const p = 1 - smooth(2 * u - 1);
         if (site >= 0) {
             radius = 18 + 40 * p;
-            pitch = 0.29 + 0.99 * p;
+            pitch = T.MathUtils.lerp(landingPitch(site), 1.28, p);
             yaw = 0.54 - 0.3 * p;
         } else {
             radius = 3.4 - 2.31 * p;
@@ -455,13 +543,13 @@ function frame(t) {
             : slugs[site] === "attilan"
             ? 7.9
             : portrait
-            ? site === 6 || site === 8
+            ? ["manhattan", "sinister"].includes(slugs[site])
                 ? 6
                 : 4.5
-            : site >= 6 && site <= 9
+            : citySlugs.has(slugs[site]) && slugs[site] !== "denver"
             ? 5
-            : site === 0
-            ? 4.2
+            : slugs[site] === "killville"
+            ? 4.6
             : 2.7,
         0
     );
@@ -476,9 +564,13 @@ function frame(t) {
                     ? 1.97
                     : 1.29
                 : !orbit && portrait
-                ? 1.55
-                : site === 0
-                ? 1.23
+                ? slugs[site] === "sinister"
+                    ? 1.84
+                    : 1.55
+                : slugs[site] === "manhattan"
+                ? 1.38
+                : ["sinister", "1602"].includes(slugs[site])
+                ? 1.16
                 : 1)
     ).add(target);
     camera.near = orbit ? 0.01 : 0.12;
@@ -619,7 +711,7 @@ function zoom(f, x = innerWidth / 2, y = innerHeight / 2) {
             7,
             22 * Math.exp((2 - p.depth) * (p.depth > 2 ? 0.58 : 1.08))
         );
-        pitch = T.MathUtils.lerp(1.38, p.lowPitch ?? 0.33, v);
+        pitch = T.MathUtils.lerp(1.38, p.lowPitch ?? landingPitch(p.i), v);
         yaw = T.MathUtils.lerp(0.24, p.lowYaw ?? 0.54, v);
         if (p.depth >= 2) path = null;
     }
@@ -740,7 +832,12 @@ $("#replay").onclick = () => {
 };
 status.hidden = true;
 if (embed) full.href = atlasURL(false);
-const fromHash = () => travel(slugs.indexOf(location.hash.slice(1)), true);
+function fromHash() {
+    const i = slugs.indexOf(location.hash.slice(1));
+    if (i < 0 && location.hash)
+        history.replaceState(null, "", location.pathname + location.search);
+    travel(i, true);
+}
 if (location.hash) fromHash();
 addEventListener("hashchange", fromHash);
 requestAnimationFrame(frame);

@@ -53,7 +53,13 @@ server.listen(0, "127.0.0.1", async () => {
         await page.click("nav button");
         await snap("three");
         const count = await page.locator("nav button").count();
-        if (count < 55) throw Error("Missing destinations: " + count);
+        const { frames, referenceURL } = await import("./references.js");
+        const seen = new Set();
+        if (
+            count !== Object.keys(frames).length ||
+            (await page.locator(".pin").count()) !== count
+        )
+            throw Error("Unexpected destination count");
         await page.setViewportSize({ width: 390, height: 800 });
         for (let i = 0; i < count; i++) {
             await page.selectOption("select", String(i));
@@ -64,19 +70,32 @@ server.listen(0, "127.0.0.1", async () => {
                     .evaluate((b) => b.hasAttribute("aria-current")))
             )
                 throw Error("Failed " + i);
-            const destination = ["swamp", "twisted-plains"][i - 53];
+            const slug = new URL(page.url()).hash.slice(1);
             if (
-                destination &&
-                (!page.url().endsWith("#" + destination) ||
-                    !(await page.locator("#tag").textContent()).includes(
-                        "1984"
-                    ))
+                !referenceURL(slug) ||
+                seen.has(slug) ||
+                (await page.getAttribute("#source", "href")) !==
+                    referenceURL(slug)
             )
-                throw Error("Incorrect atlas route or era for " + destination);
-            if (i < 10 || [14, 18, 20, 21].includes(i) || i >= 46)
-                await snap("mobile" + i);
+                throw Error("Missing or incorrect reference for " + slug);
+            seen.add(slug);
+            if (
+                slug === "swamp" &&
+                !(await page.locator("#tag").textContent()).includes("1984")
+            )
+                throw Error("Wrong era");
+            await snap("mobile-" + slug);
         }
-        await page.selectOption("select", "7");
+        const index = (slug) => String([...seen].indexOf(slug));
+        await page.evaluate(() => {
+            location.hash = "doombase";
+        });
+        await page.waitForFunction(
+            () =>
+                !location.hash &&
+                document.querySelector("select").value === "-1"
+        );
+        await page.selectOption("select", index("technopolis"));
         for (let k = 0; k < 3; k++) await page.click("#plus");
         for (let k = 0; k < 5; k++) await page.keyboard.press("ArrowRight");
         await snap("near-tech");
@@ -151,7 +170,7 @@ server.listen(0, "127.0.0.1", async () => {
             }
             requestAnimationFrame(record);
         });
-        await page.selectOption("select", "6");
+        await page.selectOption("select", index("manhattan"));
         await page.waitForSelector('[data-phase="surface"]', {
             timeout: 90000,
         });
