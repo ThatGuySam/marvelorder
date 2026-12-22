@@ -57,7 +57,7 @@ export const NETLIFY_TMDB_IMAGE_PATH = `${ NETLIFY_FUNCTIONS_PATH_PREFIX }/tmdb-
 
 export const NETLIFY_FANART_IMAGE_PATH = `${ NETLIFY_FUNCTIONS_PATH_PREFIX }/fanart`
 
-export const IMAGE_WORKER_ORIGIN = 'https://marvelorder-image-spike.samcarlton.workers.dev'
+export const IMAGE_WORKER_ORIGIN = 'https://marvelorder-image-spike.presstoward.workers.dev'
 
 export const TMDB_IMAGE_PATH = `${ IMAGE_WORKER_ORIGIN }${ NETLIFY_TMDB_IMAGE_PATH }`
 
