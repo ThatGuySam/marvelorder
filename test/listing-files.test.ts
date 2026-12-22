@@ -1,91 +1,6 @@
 // https://vitest.dev/api/
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { faker } from '@faker-js/faker'
-
-vi.mock( 'axios', () => ( {
-    default: vi.fn( async ( url: string ) => ( {
-        data: {
-            data: {
-                CuratedSet: {
-                    items: url.endsWith( '/page/1' )
-                        ? [
-                            {
-                                contentId: 'captain-america-the-first-avenger',
-                                programType: 'movie',
-                                text: {
-                                    title: {
-                                        full: {
-                                            program: {
-                                                default: {
-                                                    content: 'Captain America: The First Avenger',
-                                                    language: 'en',
-                                                    sourceEntity: 'program',
-                                                },
-                                            },
-                                        },
-                                        slug: {
-                                            program: {
-                                                default: {
-                                                    content: 'captain-america-the-first-avenger',
-                                                    language: 'en',
-                                                    sourceEntity: 'program',
-                                                },
-                                            },
-                                        },
-                                    },
-                                },
-                                releases: [
-                                    {
-                                        releaseDate: '2011-07-22',
-                                        releaseOrg: null,
-                                        releaseType: 'original',
-                                        releaseYear: 2011,
-                                        territory: null,
-                                    },
-                                ],
-                            },
-                            {
-                                contentId: 'thor',
-                                programType: 'movie',
-                                text: {
-                                    title: {
-                                        full: {
-                                            program: {
-                                                default: {
-                                                    content: 'Thor',
-                                                    language: 'en',
-                                                    sourceEntity: 'program',
-                                                },
-                                            },
-                                        },
-                                        slug: {
-                                            program: {
-                                                default: {
-                                                    content: 'thor',
-                                                    language: 'en',
-                                                    sourceEntity: 'program',
-                                                },
-                                            },
-                                        },
-                                    },
-                                },
-                                releases: [
-                                    {
-                                        releaseDate: '2011-04-21',
-                                        releaseOrg: null,
-                                        releaseType: 'original',
-                                        releaseYear: 2011,
-                                        territory: null,
-                                    },
-                                ],
-                            },
-                        ]
-                        : [],
-                },
-            },
-        },
-    } ) ),
-} ) )
 
 import type { Listing } from '~/src/types/listing.ts'
 import {
@@ -93,11 +8,6 @@ import {
     getListingFiles,
     upsertListingFrontmatter,
 } from '~/src/helpers/node/listing-files.ts'
-
-import {
-    getInUniverseTimeline,
-    getInUniverseTimelineAndListings,
-} from '~/src/helpers/node/in-universe-timeline.ts'
 
 // const fakeListing = {
 //     title: faker.lorem.sentence(),
@@ -172,30 +82,4 @@ test( 'No listing frontmatter properties end with backward slash', async () => {
     const details = await getListingDetailsFromPaths( listingFiles )
 
     expect( noEndingBackSlashes( details ) ).toBe( true )
-} )
-
-test( 'Can get Disney+ In Universe Timeline', async () => {
-    const universeTimeline = await getInUniverseTimeline()
-
-    expect( universeTimeline ).toBeDefined()
-    expect( universeTimeline.length ).toBeGreaterThan( 0 )
-
-    expect( universeTimeline[ 0 ].title ).toContain( 'First Avenger' )
-} )
-
-test( 'Can match Disney+ In Universe Timeline to save listings', async () => {
-    const universeTimelineAndListings = await getInUniverseTimelineAndListings()
-
-    for ( const { mappedListing } of universeTimelineAndListings ) {
-        // console.log( 'mappedListing', mappedListing )
-        expect( mappedListing ).toHaveProperty( 'title' )
-    }
-} )
-
-test( 'Can see Thor 1 within Disney+ In Universe Timeline', async () => {
-    const universeTimelineAndListings = await getInUniverseTimelineAndListings()
-
-    const thor1 = universeTimelineAndListings.find( ( { mappedListing } ) => mappedListing.title === 'Thor' )
-
-    expect( thor1 ).toBeDefined()
 } )

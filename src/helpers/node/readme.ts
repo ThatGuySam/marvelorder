@@ -1,12 +1,3 @@
-import fs from 'fs-extra'
-import type { MappedListing } from '~/src/helpers/node/listing.ts'
-
-import type { Listing } from '~/src/helpers/types.ts'
-
-import {
-    getInUniverseTimelineAndListings,
-} from '~/src/helpers/node/in-universe-timeline.ts'
-
 export function updateMarkdownContent ( options: any = {} ) {
     const {
         sourceMarkdown,
@@ -34,83 +25,38 @@ export function updateMarkdownContent ( options: any = {} ) {
     return newReadmeListContent
 }
 
-export function makeUpcomingListingsMarkdown ( upcomingListings: MappedListing[] ) {
-    const markdownLines = upcomingListings.map( ( mappedListing ) => {
-        // console.log( 'mappedListing.date', mappedListing.date )
-
-        const dateString = mappedListing.dateString
-        let displayDate = dateString
-
-        if ( /^\d{4}-\d{2}-\d{2}$/.test( dateString ) ) {
-            displayDate = mappedListing.date.toJSDate().toLocaleDateString( 'en-US', { month: 'long', day: 'numeric', year: 'numeric' } )
-        }
-        else if ( /^\d{4}-\d{2}$/.test( dateString ) ) {
-            displayDate = mappedListing.date.toJSDate().toLocaleDateString( 'en-US', { month: 'long', year: 'numeric' } )
-        }
-
-        const lineParts = [
-            '',
-            displayDate,
-            `[${ mappedListing.title }](https://marvelorder.com${ mappedListing.endpoint })`,
-            // typesReadmeMap[ timelineType ],
-            `[Edit](${ mappedListing.githubEditUrl })`,
-        ]
-
-        return lineParts.join( ' - ' ).trim()
-    } )
-
-    return `\n\n${ markdownLines.join( '\n' ) }\n\n`
+function countLinks ( markdown: string ) {
+    return markdown.split( '](https://marvelorder.com/en/' ).length - 1
 }
 
-export async function updateReadmeListContent ( newListMarkdown: string, markerString: string ) {
-    // Get README.md content
-    const readmeContent = await fs.readFile( './README.md', 'utf8' )
+function getListContent ( markdown: string, markerString: string ) {
+    return markdown.split( `<!-- start-${ markerString } -->` )[ 1 ]?.split( `<!-- end-${ markerString } -->` )[ 0 ] || ''
+}
 
-    // console.log( 'readmeContent', readmeContent )
-
-    const newReadmeListContent = updateMarkdownContent( {
-        sourceMarkdown: readmeContent,
-        newMarkdown: newListMarkdown,
+// Swap in a new list, unless it is empty or lost too many of the links the old one had.
+// Returns the reason when it keeps the old one.
+export function replaceReadmeList ( { readme, markerString, list, minimumShare = 0 }: {
+    readme: string
+    markerString: string
+    list: string
+    // How much of the old list has to survive, from 0 to 1
+    minimumShare?: number
+} ) {
+    const updated = updateMarkdownContent( {
+        sourceMarkdown: readme,
+        newMarkdown: `\n\n${ list }\n\n`,
         markerString,
     } )
 
-    // console.log( 'newReadmeListContent', newReadmeListContent )
+    const previousCount = countLinks( getListContent( readme, markerString ) )
+    const nextCount = countLinks( list )
 
-    await fs.writeFile( './README.md', newReadmeListContent )
+    if ( nextCount === 0 || nextCount < previousCount * minimumShare ) {
+        return {
+            readme,
+            refusal: `the new list has ${ nextCount } titles and the current one has ${ previousCount }`,
+        }
+    }
 
-    return newReadmeListContent
-}
-
-const inUniverseTypeMap = {
-    'series': '📺 Series',
-    'movie': '🎬 Movie',
-    'short-form': '▶️ Short',
-}
-
-export async function makeInUniverseMarkdown () {
-    const timeline = await getInUniverseTimelineAndListings()
-
-    // console.log( 'timeline', timeline[0] )
-
-    const markdownLines = timeline.map( ( timelineEntry: any, index: number ) => {
-        const {
-            inUniverseEntry = null as any,
-            mappedListing = null as Listing,
-        } = timelineEntry
-
-        // console.log( 'inUniverseEntry', inUniverseEntry )
-
-        const lineParts = [
-            '',
-            `<kbd>${ index + 1 }</kbd>`,
-            // mappedListing.date.toLocaleString({ month: 'long', day: 'numeric', year: 'numeric' }),
-            `[${ mappedListing.title }](https://marvelorder.com${ mappedListing.endpoint })`,
-            inUniverseTypeMap[ inUniverseEntry.type ] || '⁇',
-            `[Edit](${ mappedListing.githubEditUrl })`,
-        ]
-
-        return lineParts.join( ' - ' ).trim()
-    } )
-
-    return `\n\n${ markdownLines.join( '\n' ) }\n\n`
+    return { readme: updated, refusal: '' }
 }

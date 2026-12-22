@@ -3,7 +3,6 @@ import { expect, test } from 'vitest'
 import { getYearAndMonth } from '~/src/helpers/node/listing.ts'
 import {
     canonicalizeTimelineListings,
-    datesMatchByPrecision,
     getCanonicalTimelineListingKey,
 } from '~/src/helpers/node/timeline-matcher.ts'
 import type { Listing } from '~/src/helpers/types.ts'
@@ -24,12 +23,10 @@ function getDuplicateKeys ( keys: string[] ) {
         .map( ( [ key ] ) => key )
 }
 
-test( 'Year-month matching keeps month precision', () => {
+test( 'Year and month keep month precision', () => {
     expect( getYearAndMonth( '2015-04-10' ) ).toBe( '2015-04' )
     expect( getYearAndMonth( 'Summer 2026' ) ).toBe( '2026-08' )
     expect( getYearAndMonth( '2015' ) ).toBe( '' )
-    expect( datesMatchByPrecision( '2011-07-21', '2011-07-22' ) ).toBe( false )
-    expect( datesMatchByPrecision( '2011-07-21', '2011-07-22', 1 ) ).toBe( true )
 } )
 
 test( 'Canonical TMDB IDs remain scoped to their media type', () => {

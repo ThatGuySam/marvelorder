@@ -23,9 +23,8 @@
         "build-test": "vitest run",
         "preview": "astro preview",
         "deploy:worker-images": "wrangler deploy --config wrangler.image-spike.jsonc",
-        "pull": "deno run -q -A --unstable scripts/pull.ts",
+        "update": "bun scripts/update.ts",
         "add-amazon-links": "bunx tsx scripts/add-amazon-links.ts",
-        "pull-mcu-timeline-sheet": "tsx scripts/pull-mcu-timeline-sheet.ts",
         "write-filter-stories": "tsx scripts/write-filter-stories.ts",
         "write-movies-fandom-timeline": "tsx scripts/write-movies-fandom-timeline.ts",
         "netlify-build": "bun run build-test && bun run build"

@@ -4,11 +4,6 @@ import type { MCUTimelineSheetRecord } from '~/src/helpers/types'
 import {
     makeSlug,
 } from '~/src/helpers/node/listing.ts'
-import {
-    findBestTimelineListingMatch,
-    getExpectedMediaTypeFromOrderedEntry,
-    matchesTimelineListing,
-} from '~/src/helpers/node/timeline-matcher.ts'
 
 function parseOrderedTitle ( rawTitle: string ) {
     const [
@@ -32,22 +27,6 @@ function parseOrderedTitle ( rawTitle: string ) {
         episodeNumber,
         episodeTitle,
     }
-}
-
-export function matchListingToOrdered ( listing, orderedEntry ) {
-    return matchesTimelineListing( listing, {
-        title: orderedEntry.title,
-        date: orderedEntry.premiereDate,
-        expectedMediaType: getExpectedMediaTypeFromOrderedEntry( orderedEntry ),
-    } )
-}
-
-export function matchOrderedEntryToSavedListing ( orderedEntry, savedListings ) {
-    return findBestTimelineListingMatch( savedListings, {
-        title: orderedEntry.title,
-        date: orderedEntry.premiereDate,
-        expectedMediaType: getExpectedMediaTypeFromOrderedEntry( orderedEntry ),
-    } )
 }
 
 export function organizeOrderData ( rawOrderData: MCUTimelineSheetRecord[] ) {
