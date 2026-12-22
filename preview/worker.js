@@ -81,7 +81,8 @@ export default {
         if (path !== route)
             return Response.redirect(url.origin + route + url.search, 308);
         // Keep new discoveries and changed dates available without a rebuild.
-        const doc = page(rows, route);
+        const lists = await env.ASSETS.fetch(new Request(url.origin + "/lists.json"));
+        const doc = page(rows, route, await lists.json());
         const shell = await env.ASSETS.fetch(new Request(url.origin + "/"));
         const response = new HTMLRewriter()
             .on("title", {
@@ -97,6 +98,11 @@ export default {
             .on("link[rel=canonical]", {
                 element(e) {
                     e.setAttribute("href", origin + route);
+                },
+            })
+            .on('link[rel=icon], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], #list', {
+                element(e) {
+                    if (route !== "/") e.remove();
                 },
             })
             .on("#directory", {

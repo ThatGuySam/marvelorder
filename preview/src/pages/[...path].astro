@@ -1,11 +1,15 @@
 ---
 import rows from '../../site/data.json'
 import {paths,page} from '../../document.js'
+import {lists} from '../../lists'
 export function getStaticPaths(){
  return paths(rows).map(path=>({params:{path:path.slice(1,-1)||undefined},props:{path}}))
 }
 const {path}=Astro.props
-const doc=page(rows,path)
+const doc=page(rows,path,lists)
+const home=path==='/'
+const site='https://marvelorder.com/'
+const schema={'@context':'https://schema.org','@type':'WebSite',name:'Marvel Order',alternateName:'MarvelOrder.com',url:site,description:doc.description}
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -16,7 +20,19 @@ const doc=page(rows,path)
     />
     <meta name="description" content={doc.description}/>
 <link rel="canonical" href={"https://marvelorder.com"+path}/>
-    <title>{doc.title}</title>
+    <title>{doc.title}</title>{home && <Fragment>
+    <link rel="icon" href={site+'favicon.ico'}/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Marvel Order"/>
+    <meta property="og:title" content={doc.title}/>
+    <meta property="og:description" content={doc.description}/>
+    <meta property="og:url" content={site}/>
+    <meta property="og:image" content={site+'og-image.png'}/>
+    <meta property="og:image:width" content="2048"/>
+    <meta property="og:image:height" content="1170"/>
+    <meta property="og:image:alt" content="Marvel Order"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')}></script></Fragment>}
     <link
         rel="preload"
         href="/bebas.ttf"
@@ -85,7 +101,7 @@ const doc=page(rows,path)
                         d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
                     /></svg
                 ><span>Overview</span>
-            </button>
+            </button>{home && <a id="list" href="#directory">Full list</a>}
             <nav aria-label="Jump to phase"></nav>
             <section id="zoom">
                 <button id="out" aria-label="Zoom out">
