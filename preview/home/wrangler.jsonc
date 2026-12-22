@@ -1,5 +1,7 @@
 {
     "name": "marvelorder-home",
+    // This login can reach several accounts, and a rollback must not stop to ask.
+    "account_id": "8d4ef8fe891f53e5658d3fdd5a4c7630",
     "main": "./worker.js",
     "compatibility_date": "2026-06-01",
     "workers_dev": false,
