@@ -602,3 +602,15 @@ record, and Cloudflare Web Analytics gives a second baseline. Releasing
 0c6094f to marvelorder-timeline from b8a44d4f-b7b9-4ecc-ba17-95c115383a2d,
 then marvelorder-home in HOMEPAGE=netlify mode, then the switch. Check the
 deployment lists before repeating any step.
+
+Released. marvelorder-timeline 37c4544a-2c61-4eae-b417-1dead82aa29d and
+marvelorder-home 9df08cc6-a1f1-47ef-aa90-7dacb78dafb0 are live, and / serves
+the timeline. Two control comparisons were clean. Pass-through mode changed no
+address outside /timeline/, /timeline/sitemap.xml and the three /timeline/for/
+pages. The switch then changed only / and its query strings, across 511
+addresses. verify.cjs passed live on phone and desktop Chromium. The rollback
+command was rehearsed once and worked. Safari, a real phone and arrivals in
+Google Analytics are unchecked. Main fixed the image host and README updater.
+
+Next, rebuild the timeline from fresh catalog data on a schedule, because /
+still shows the December 12 snapshot. Then point the timeline's links home at /.
