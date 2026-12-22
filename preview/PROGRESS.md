@@ -480,7 +480,8 @@ Deployed e8c33d0 directly after the delegated attempt stopped before upload. Clo
 
 ## Timeline as the homepage
 
-December 21. Built and checked on feat/timeline-homepage. Nothing is deployed yet.
+December 22. Built, reviewed and checked on feat/timeline-homepage. Nothing is
+deployed yet.
 
 The timeline document is now the homepage. preview/mount serves it at
 /timeline/ with its canonical set to /. A second small Worker, marvelorder-home
@@ -494,13 +495,19 @@ matched all 423 live timeline pages and logos and every live script, style and
 data file. The new build differs in three files, the homepage document, ui.js
 and style.css. All other timeline pages are byte for byte the same.
 
+The homepage document carries the Google Analytics tag that the /en/ pages
+have, G-D07GXH7YVR. It sends one page view per visit, whatever eras the visitor
+passes. It stays off on other hosts and in embedded timelines.
+
 - node preview/home/check.mjs covers the head, old links, canonicals, query
   strings, untouched paths, fallback and rollback without a network.
-- node preview/home/compare.mjs save|check FILE records 508 live addresses
+- node preview/home/compare.mjs save|check FILE records 511 live addresses
   and reports what changed. Two live readings a minute apart were identical.
-  Run through both Workers locally, only / and /timeline/ changed.
+  Run through both Workers locally, only the homepage's addresses changed.
 - node preview/home/verify.cjs SHOTS [live] drives Chromium on phone and
-  desktop with scripts on and off. The seen, native, scroll, logos and planner
+  desktop with scripts on and off. It loads Google's real script but blocks
+  what it sends. It also covers the logo leading home and Back returning to
+  the same place in the list. The seen, native, scroll, logos and planner
   suites also passed. Safari and a real phone are unchecked.
 
 ### Release
@@ -511,8 +518,18 @@ build. The live timeline Worker still runs the 42022b0 backend without the
 email binding. These steps keep it that way. Expected current version is
 b8a44d4f-b7b9-4ecc-ba17-95c115383a2d.
 
-1. Build and check.
+Before step 4, open Search Console and confirm that marvelorder.com is listed
+with data for /. If it isn't, Google has not been recording that history. Add it
+and wait a few days, or accept having no before and after comparison. See
+../docs/research/search-migration-2026-12-12.md.
 
+The front Worker sees every request to the domain. The Free plan's limit of
+100,000 requests a day would then apply to the whole site. This account runs
+Containers, which need the Paid plan, so that limit shouldn't apply.
+
+1. Choose the account, because this login can reach several. Build and check.
+
+       export CLOUDFLARE_ACCOUNT_ID=8d4ef8fe891f53e5658d3fdd5a4c7630
        node_modules/.bin/astro build --root preview
        rm -rf preview/mount/dist && node preview/mount/build.mjs
        node preview/mount/check.mjs && node preview/home/check.mjs
@@ -528,7 +545,8 @@ b8a44d4f-b7b9-4ecc-ba17-95c115383a2d.
        node_modules/.bin/wrangler deploy --config "$REL/preview/mount/wrangler.jsonc"
        node preview/home/compare.mjs check .artifacts/before.json
 
-   Only /timeline/ and /timeline/sitemap.xml should change.
+   Only /timeline/, /timeline/sitemap.xml and the three /timeline/for/ pages
+   should change.
 
 3. Put the front Worker in place with the old homepage still showing. This
    tests the pass-through on its own.
@@ -550,11 +568,28 @@ b8a44d4f-b7b9-4ecc-ba17-95c115383a2d.
 ### Rollback
 
 Repeat the first command of step 3. / returns to the Netlify homepage without
-a build. Netlify keeps building that page, so leave src/pages/index.astro in
-place.
+a build. preview/home/wrangler.jsonc names the account, so the command works in
+a new shell. Netlify keeps building that page, so leave src/pages/index.astro in
+place. Deploying preview/home later without --var HOMEPAGE:netlify switches the
+timeline back on.
+
+If the old homepage is staying for more than a day, roll the timeline back too.
+Until then /timeline/ names / as its canonical, which is a different page again,
+and Full list of titles in the timeline menu opens a page without that list.
+
+       CLOUDFLARE_ACCOUNT_ID=8d4ef8fe891f53e5658d3fdd5a4c7630 node_modules/.bin/wrangler rollback b8a44d4f-b7b9-4ecc-ba17-95c115383a2d --name marvelorder-timeline --yes --message "Restore the timeline before the homepage switch"
 
 ### Next
 
 The homepage no longer updates when main does. Its titles come from the
 timeline's own snapshot, taken December 12, and reach / only when the timeline
 is rebuilt and deployed. Automate that before relying on it.
+
+Once the switch has settled, point the timeline's own links home at / rather
+than /timeline/. Google asks sites to link to the canonical address, and the
+era pages, planner and guides still link to the duplicate. It is a separate
+release because it changes every timeline page, which would hide mistakes in the
+before and after comparison, and because a rollback would send those links to the
+old homepage. In preview/mount/build.mjs, add
+.replaceAll('href="/timeline/"', 'href="/"') as the last step on html, and end
+the pattern in the link check below it with + instead of * so it skips /.
