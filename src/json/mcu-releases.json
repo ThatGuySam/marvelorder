@@ -1,0 +1,606 @@
+{
+    "source": "https://en.wikipedia.org/wiki/Outline_of_the_Marvel_Cinematic_Universe",
+    "license": "CC BY-SA 4.0",
+    "acceptedAt": "2026-12-22",
+    "releases": [
+        {
+            "title": "Iron Man",
+            "type": "film",
+            "date": "2008-05-02"
+        },
+        {
+            "title": "The Incredible Hulk",
+            "type": "film",
+            "date": "2008-06-13"
+        },
+        {
+            "title": "Iron Man 2",
+            "type": "film",
+            "date": "2010-05-07"
+        },
+        {
+            "title": "Thor",
+            "type": "film",
+            "date": "2011-05-06"
+        },
+        {
+            "title": "Captain America: The First Avenger",
+            "type": "film",
+            "date": "2011-07-22"
+        },
+        {
+            "title": "The Avengers",
+            "type": "film",
+            "date": "2012-05-04"
+        },
+        {
+            "title": "Iron Man 3",
+            "type": "film",
+            "date": "2013-05-03"
+        },
+        {
+            "title": "Thor: The Dark World",
+            "type": "film",
+            "date": "2013-11-08"
+        },
+        {
+            "title": "Captain America: The Winter Soldier",
+            "type": "film",
+            "date": "2014-04-04"
+        },
+        {
+            "title": "Guardians of the Galaxy",
+            "type": "film",
+            "date": "2014-08-01"
+        },
+        {
+            "title": "Avengers: Age of Ultron",
+            "type": "film",
+            "date": "2015-05-01"
+        },
+        {
+            "title": "Ant-Man",
+            "type": "film",
+            "date": "2015-07-17"
+        },
+        {
+            "title": "Captain America: Civil War",
+            "type": "film",
+            "date": "2016-05-06"
+        },
+        {
+            "title": "Doctor Strange",
+            "type": "film",
+            "date": "2016-11-04"
+        },
+        {
+            "title": "Guardians of the Galaxy Vol. 2",
+            "type": "film",
+            "date": "2017-05-05"
+        },
+        {
+            "title": "Spider-Man: Homecoming",
+            "type": "film",
+            "date": "2017-07-07"
+        },
+        {
+            "title": "Thor: Ragnarok",
+            "type": "film",
+            "date": "2017-11-03"
+        },
+        {
+            "title": "Black Panther",
+            "type": "film",
+            "date": "2018-02-16"
+        },
+        {
+            "title": "Avengers: Infinity War",
+            "type": "film",
+            "date": "2018-04-27"
+        },
+        {
+            "title": "Ant-Man and the Wasp",
+            "type": "film",
+            "date": "2018-07-06"
+        },
+        {
+            "title": "Captain Marvel",
+            "type": "film",
+            "date": "2019-03-08"
+        },
+        {
+            "title": "Avengers: Endgame",
+            "type": "film",
+            "date": "2019-04-26"
+        },
+        {
+            "title": "Spider-Man: Far From Home",
+            "type": "film",
+            "date": "2019-07-02"
+        },
+        {
+            "title": "Black Widow",
+            "type": "film",
+            "date": "2021-07-09"
+        },
+        {
+            "title": "Shang-Chi and the Legend of the Ten Rings",
+            "type": "film",
+            "date": "2021-09-03"
+        },
+        {
+            "title": "Eternals",
+            "type": "film",
+            "date": "2021-11-05"
+        },
+        {
+            "title": "Spider-Man: No Way Home",
+            "type": "film",
+            "date": "2021-12-17"
+        },
+        {
+            "title": "Doctor Strange in the Multiverse of Madness",
+            "type": "film",
+            "date": "2022-05-06"
+        },
+        {
+            "title": "Thor: Love and Thunder",
+            "type": "film",
+            "date": "2022-07-08"
+        },
+        {
+            "title": "Black Panther: Wakanda Forever",
+            "type": "film",
+            "date": "2022-11-11"
+        },
+        {
+            "title": "Ant-Man and the Wasp: Quantumania",
+            "type": "film",
+            "date": "2023-02-17"
+        },
+        {
+            "title": "Guardians of the Galaxy Vol. 3",
+            "type": "film",
+            "date": "2023-05-05"
+        },
+        {
+            "title": "The Marvels",
+            "type": "film",
+            "date": "2023-11-10"
+        },
+        {
+            "title": "Deadpool & Wolverine",
+            "type": "film",
+            "date": "2024-07-26"
+        },
+        {
+            "title": "Captain America: Brave New World",
+            "type": "film",
+            "date": "2025-02-14"
+        },
+        {
+            "title": "Thunderbolts*",
+            "type": "film",
+            "date": "2025-05-02"
+        },
+        {
+            "title": "The Fantastic Four: First Steps",
+            "type": "film",
+            "date": "2025-07-25"
+        },
+        {
+            "title": "Spider-Man: Brand New Day",
+            "type": "film",
+            "date": "2026-07-31"
+        },
+        {
+            "title": "Avengers: Doomsday",
+            "type": "film",
+            "date": "2026-12-18"
+        },
+        {
+            "title": "Avengers: Secret Wars",
+            "type": "film",
+            "date": "2027-12-17"
+        },
+        {
+            "title": "Untitled X-Men film",
+            "type": "film",
+            "date": "2028-05-05"
+        },
+        {
+            "title": "Ghost Rider",
+            "type": "film",
+            "date": "2028-07-28"
+        },
+        {
+            "title": "Black Panther III",
+            "type": "film",
+            "date": "2028-12-15"
+        },
+        {
+            "title": "Armor Wars",
+            "type": "film",
+            "date": ""
+        },
+        {
+            "title": "Untitled Nova film",
+            "type": "film",
+            "date": ""
+        },
+        {
+            "title": "Untitled Shang-Chi and the Legend of the Ten Rings sequel",
+            "type": "film",
+            "date": ""
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "1",
+            "type": "series",
+            "date": "2013-09-24"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "2",
+            "type": "series",
+            "date": "2014-09-23"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "3",
+            "type": "series",
+            "date": "2015-09-29"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "4",
+            "type": "series",
+            "date": "2016-09-20"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "5",
+            "type": "series",
+            "date": "2017-12-01"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "6",
+            "type": "series",
+            "date": "2019-05-10"
+        },
+        {
+            "title": "Agents of S.H.I.E.L.D.",
+            "season": "7",
+            "type": "series",
+            "date": "2020-05-27"
+        },
+        {
+            "title": "Agent Carter",
+            "season": "1",
+            "type": "series",
+            "date": "2015-01-06"
+        },
+        {
+            "title": "Agent Carter",
+            "season": "2",
+            "type": "series",
+            "date": "2016-01-19"
+        },
+        {
+            "title": "Inhumans",
+            "season": "1",
+            "type": "series",
+            "date": "2017-09-29"
+        },
+        {
+            "title": "Daredevil",
+            "season": "1",
+            "type": "series",
+            "date": "2015-04-10"
+        },
+        {
+            "title": "Daredevil",
+            "season": "2",
+            "type": "series",
+            "date": "2016-03-18"
+        },
+        {
+            "title": "Daredevil",
+            "season": "3",
+            "type": "series",
+            "date": "2018-10-19"
+        },
+        {
+            "title": "Jessica Jones",
+            "season": "1",
+            "type": "series",
+            "date": "2015-11-20"
+        },
+        {
+            "title": "Jessica Jones",
+            "season": "2",
+            "type": "series",
+            "date": "2018-03-08"
+        },
+        {
+            "title": "Jessica Jones",
+            "season": "3",
+            "type": "series",
+            "date": "2019-06-14"
+        },
+        {
+            "title": "Luke Cage",
+            "season": "1",
+            "type": "series",
+            "date": "2016-09-30"
+        },
+        {
+            "title": "Luke Cage",
+            "season": "2",
+            "type": "series",
+            "date": "2018-06-22"
+        },
+        {
+            "title": "Iron Fist",
+            "season": "1",
+            "type": "series",
+            "date": "2017-03-17"
+        },
+        {
+            "title": "Iron Fist",
+            "season": "2",
+            "type": "series",
+            "date": "2018-09-07"
+        },
+        {
+            "title": "The Defenders",
+            "season": "1",
+            "type": "series",
+            "date": "2017-08-18"
+        },
+        {
+            "title": "The Punisher",
+            "season": "1",
+            "type": "series",
+            "date": "2017-11-17"
+        },
+        {
+            "title": "The Punisher",
+            "season": "2",
+            "type": "series",
+            "date": "2019-01-18"
+        },
+        {
+            "title": "Runaways",
+            "season": "1",
+            "type": "series",
+            "date": "2017-11-21"
+        },
+        {
+            "title": "Runaways",
+            "season": "2",
+            "type": "series",
+            "date": "2018-12-21"
+        },
+        {
+            "title": "Runaways",
+            "season": "3",
+            "type": "series",
+            "date": "2019-12-13"
+        },
+        {
+            "title": "Cloak & Dagger",
+            "season": "1",
+            "type": "series",
+            "date": "2018-06-07"
+        },
+        {
+            "title": "Cloak & Dagger",
+            "season": "2",
+            "type": "series",
+            "date": "2019-04-04"
+        },
+        {
+            "title": "Helstrom",
+            "season": "1",
+            "type": "series",
+            "date": "2020-10-16"
+        },
+        {
+            "title": "WandaVision",
+            "season": "1",
+            "type": "series",
+            "date": "2021-01-15"
+        },
+        {
+            "title": "The Falcon and the Winter Soldier",
+            "season": "1",
+            "type": "series",
+            "date": "2021-03-19"
+        },
+        {
+            "title": "Loki",
+            "season": "1",
+            "type": "series",
+            "date": "2021-06-09"
+        },
+        {
+            "title": "What If...?",
+            "season": "1",
+            "type": "series",
+            "date": "2021-08-11"
+        },
+        {
+            "title": "Hawkeye",
+            "season": "1",
+            "type": "series",
+            "date": "2021-11-24"
+        },
+        {
+            "title": "Moon Knight",
+            "season": "1",
+            "type": "series",
+            "date": "2022-03-30"
+        },
+        {
+            "title": "Ms. Marvel",
+            "season": "1",
+            "type": "series",
+            "date": "2022-06-08"
+        },
+        {
+            "title": "She-Hulk: Attorney at Law",
+            "season": "1",
+            "type": "series",
+            "date": "2022-08-18"
+        },
+        {
+            "title": "Secret Invasion",
+            "season": "1",
+            "type": "series",
+            "date": "2023-06-21"
+        },
+        {
+            "title": "Loki",
+            "season": "2",
+            "type": "series",
+            "date": "2023-10-05"
+        },
+        {
+            "title": "What If...?",
+            "season": "2",
+            "type": "series",
+            "date": "2023-12-22"
+        },
+        {
+            "title": "What If...?",
+            "season": "3",
+            "type": "series",
+            "date": "2024-12-22"
+        },
+        {
+            "title": "Echo",
+            "season": "1",
+            "type": "series",
+            "date": "2024-01-09"
+        },
+        {
+            "title": "Agatha All Along",
+            "season": "1",
+            "type": "series",
+            "date": "2024-09-18"
+        },
+        {
+            "title": "Your Friendly Neighborhood Spider-Man",
+            "season": "1",
+            "type": "series",
+            "date": "2025-01-29"
+        },
+        {
+            "title": "Daredevil: Born Again",
+            "season": "1",
+            "type": "series",
+            "date": "2025-03-04"
+        },
+        {
+            "title": "Ironheart",
+            "season": "1",
+            "type": "series",
+            "date": "2025-06-24"
+        },
+        {
+            "title": "Eyes of Wakanda",
+            "season": "1",
+            "type": "series",
+            "date": "2025-08-01"
+        },
+        {
+            "title": "Marvel Zombies",
+            "season": "1",
+            "type": "series",
+            "date": "2025-09-24"
+        },
+        {
+            "title": "Marvel Zombies",
+            "season": "The Winter Soldier",
+            "type": "series",
+            "date": "2027-10"
+        },
+        {
+            "title": "Wonder Man",
+            "season": "1",
+            "type": "series",
+            "date": "2026-01-27"
+        },
+        {
+            "title": "Daredevil: Born Again",
+            "season": "2",
+            "type": "series",
+            "date": "2026-03-24"
+        },
+        {
+            "title": "Daredevil: Born Again",
+            "season": "3",
+            "type": "series",
+            "date": "2027-03"
+        },
+        {
+            "title": "VisionQuest",
+            "season": "1",
+            "type": "series",
+            "date": "2026-10-13"
+        },
+        {
+            "title": "Your Friendly Neighborhood Spider-Man",
+            "season": "2",
+            "type": "series",
+            "date": "2027-01-13"
+        },
+        {
+            "title": "Your Friendly Neighborhood Spider-Man",
+            "season": "3",
+            "type": "series",
+            "date": "2028"
+        },
+        {
+            "title": "Your Friendly Neighborhood Spider-Man",
+            "season": "4",
+            "type": "series",
+            "date": "2029"
+        },
+        {
+            "title": "Marvel Zombies",
+            "season": "The Fist of Khonshu",
+            "type": "series",
+            "date": "2028-10"
+        },
+        {
+            "title": "Marvel Zombies",
+            "season": "The Last Guardian",
+            "type": "series",
+            "date": "2029-10"
+        },
+        {
+            "title": "Zodiac",
+            "season": "1",
+            "type": "series",
+            "date": "2028"
+        },
+        {
+            "title": "Werewolf by Night",
+            "type": "special",
+            "date": "2022-10-07"
+        },
+        {
+            "title": "The Guardians of the Galaxy Holiday Special",
+            "type": "special",
+            "date": "2022-11-25"
+        },
+        {
+            "title": "The Punisher: One Last Kill",
+            "type": "special",
+            "date": "2026-05-12"
+        }
+    ]
+}
