@@ -1,0 +1,116 @@
+import {
+    defaultFilters,
+    matchesFilters,
+} from '~/src/helpers/listing-filters.ts'
+import {
+    ensureMappedListings,
+    type MappedListing,
+} from '~/src/helpers/node/listing.ts'
+import { isPrimaryTimelineCandidate } from '~/src/helpers/node/timeline-matcher.ts'
+import {
+    getDaysBetween,
+    isExactDate,
+    isReleaseDate,
+} from '~/src/helpers/node/updater/release-date.ts'
+import { getTitleKey } from '~/src/helpers/node/updater/title-key.ts'
+import type { Listing } from '~/src/helpers/types.ts'
+
+export interface ListingTarget {
+    title: string
+    kind?: 'movie' | 'series'
+    // First release of the title. For a series that is its first season.
+    date?: string
+}
+
+export type ListingFinder = ( target: ListingTarget ) => MappedListing | null
+
+// The first MCU release. Undated MCU titles never mean an older film or show.
+const firstMcuMonth = '2008-04'
+
+// Release dates differ by days between countries
+const sameReleaseDays = 45
+
+export function isSeriesListing ( listing: Pick<Listing, 'tags' | 'first_air_date' | 'type'> ) {
+    return listing.type === 'tv' || !!listing.tags?.includes( 'tv' ) || !!listing.first_air_date
+}
+
+function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarget ) {
+    const listingDate = listing.dateString
+    let score = 0
+
+    if ( isReleaseDate( date ) && isReleaseDate( listingDate ) ) {
+        const isExact = isExactDate( date ) && isExactDate( listingDate )
+
+        if ( isExact && getDaysBetween( date, listingDate ) <= sameReleaseDays ) {
+            score += 100
+        }
+        else if ( Math.abs( Number( date.slice( 0, 4 ) ) - Number( listingDate.slice( 0, 4 ) ) ) > 1 ) {
+            // The same title from another era
+            return Number.NEGATIVE_INFINITY
+        }
+    }
+    else if ( isReleaseDate( listingDate ) && listingDate < firstMcuMonth ) {
+        return Number.NEGATIVE_INFINITY
+    }
+
+    if ( kind ) {
+        score += isSeriesListing( listing ) === ( kind === 'series' ) ? 30 : -30
+    }
+
+    // Marvel Studios
+    if ( listing.tags?.includes( 'company-420' ) ) {
+        score += 20
+    }
+
+    if ( listing.hasLogo ) {
+        score += 5
+    }
+
+    return score
+}
+
+// Titles have to be equal. Dates, media type and studio then pick between namesakes.
+// Every page counts, not one per TMDB id, because older names of a title keep their own page
+// and the one to link is the page that carries the name we were asked for.
+export function makeListingFinder ( listings: Listing[] ): ListingFinder {
+    const isListed = matchesFilters( defaultFilters )
+    const listingsByTitle = new Map<string, MappedListing[]>()
+
+    for ( const listing of ensureMappedListings( listings ) ) {
+        if ( !isPrimaryTimelineCandidate( listing ) || !isListed( listing ) ) {
+            continue
+        }
+
+        const key = getTitleKey( listing.title )
+
+        listingsByTitle.set( key, [ ...( listingsByTitle.get( key ) || [] ), listing ] )
+    }
+
+    return ( target ) => {
+        let bestListing: MappedListing | null = null
+        let bestScore = Number.NEGATIVE_INFINITY
+
+        for ( const listing of listingsByTitle.get( getTitleKey( target.title ) ) || [] ) {
+            const score = scoreListing( listing, target )
+
+            if ( score > bestScore ) {
+                bestListing = listing
+                bestScore = score
+            }
+        }
+
+        return bestListing
+    }
+}
+
+// Names the title page behind an entry of the Disney+ order.
+// TMDB numbers movies and shows separately, so an id alone is not enough.
+export function makePageFinder ( listings: Listing[] ) {
+    const findListing = makeListingFinder( listings )
+
+    return ( { title, season }: { title: string, season?: number } ) => {
+        const listing = findListing( { title, kind: season ? 'series' : undefined } )
+
+        return listing ? `${ isSeriesListing( listing ) ? 'tv' : 'movie' }:${ listing.id }` : undefined
+    }
+}

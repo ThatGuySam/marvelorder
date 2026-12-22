@@ -271,25 +271,25 @@ function isFutureDated (
     return Number.isFinite( releaseTime ) && releaseTime > Number( now )
 }
 
-function isHomepageFutureLowConfidence (
+function isHomepageLowConfidence (
     listing: Pick<Listing, 'id' | 'logo_on_black' | 'release_date' | 'first_air_date' | 'title' | 'vote_average'>,
     snapshotTitleById: Map<number, string>,
     now = new Date(),
 ) {
-    if ( !( isUndated( listing ) || isFutureDated( listing, now ) ) ) {
-        return false
-    }
-
     const snapshotTitle = getSnapshotNormalizedTitle( listing, snapshotTitleById )
     const isSnapshotAligned = snapshotTitle.length > 0 && getNormalizedHomepageTitle( listing ) === snapshotTitle
 
-    if ( isHomepageFuturePlaceholderTitle( listing ) && !isSnapshotAligned && !hasHomepageLogo( listing ) ) {
+    if ( isSnapshotAligned || hasHomepageLogo( listing ) ) {
+        return false
+    }
+
+    // A date that went by does not prove that a title came out. Votes do.
+    if ( Number( listing.vote_average || 0 ) === 0 ) {
         return true
     }
 
-    return !isSnapshotAligned
-        && Number( listing.vote_average || 0 ) === 0
-        && !hasHomepageLogo( listing )
+    return isHomepageFuturePlaceholderTitle( listing )
+        && ( isUndated( listing ) || isFutureDated( listing, now ) )
 }
 
 function isHomepageMotionComicObservation (
@@ -320,7 +320,7 @@ function isHomepageVariantEditionObservation (
 function isHomepageRumoredDevelopmentObservation (
     listing: Pick<Listing, 'title' | 'description' | 'overview'>,
 ) {
-    return /\b(rumored title|announced as in development)\b/i.test( getHomepageCombinedSignalText( listing ) )
+    return /\b(rumou?red (title|film|movie|sequel|series)|announced as in development)\b/i.test( getHomepageCombinedSignalText( listing ) )
 }
 
 function isHomepageKidsSpinoutObservation (
@@ -511,7 +511,7 @@ function shouldKeepHomepageListing (
         return false
     }
 
-    if ( isHomepageFutureLowConfidence( listing, snapshotTitleById, now ) ) {
+    if ( isHomepageLowConfidence( listing, snapshotTitleById, now ) ) {
         return false
     }
 

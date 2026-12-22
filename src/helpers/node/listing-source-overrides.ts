@@ -68,10 +68,18 @@ const authoritativeReleaseDateOverrides: Array<AuthoritativeReleaseDateOverride 
     {
         id: 213375,
         dateField: 'first_air_date',
-        sourceUrl: 'https://www.marvel.com/articles/tv-shows/marvel-television-visionquest-release-date?pubDate=20260513',
-        value: '2026-10-14',
-        verifiedAt: '2026-07-27',
+        sourceUrl: 'https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/',
+        value: '2026-10-13',
+        verifiedAt: '2026-12-21',
         titleIncludes: 'visionquest',
+    },
+    {
+        id: 1293690,
+        dateField: 'release_date',
+        sourceUrl: 'https://au.variety.com/2026/film/news/x-men-release-date-marvel-reboot-39422/',
+        value: '2028-05-05',
+        verifiedAt: '2026-12-21',
+        titleIncludes: 'x men',
     },
 ]
 

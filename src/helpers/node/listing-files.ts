@@ -24,9 +24,6 @@ import {
 import {
     normalizeListingObservation,
 } from '~/src/helpers/node/listing-source-overrides.ts'
-import {
-    canonicalizeTimelineListings,
-} from '~/src/helpers/node/timeline-matcher.ts'
 
 import type { Filter, Listing, ListingFrontMatter } from '~/src/helpers/types.ts'
 
@@ -34,13 +31,14 @@ import * as filterExports from '~/src/helpers/listing-filters.ts'
 
 import {
     FilteredListings,
-    isUpcoming,
 } from '~/src/helpers/listing-filters.ts'
 
 export async function getListingFiles () {
     const listingFiles = await glob( listingsGlobPattern )
 
-    return listingFiles
+    // Disk order differs between machines, and some titles have several pages.
+    // Without a fixed order each machine would settle on a different one.
+    return listingFiles.sort()
 }
 
 export async function getListingFromFile ( filePath: string ) {
@@ -148,27 +146,6 @@ export async function getListingsByTitleLength () {
     return listingsByTitleLength.list
 }
 
-export async function getUpcomingListings () {
-    const rawListings = await getAllListings()
-
-    // Filter listings
-    const upcomingListings = new FilteredListings( {
-        listings: rawListings,
-        initialFilters: new Map( [
-            [ isUpcoming, true ],
-        ] ),
-        listingsSort: 'default',
-    } ).list
-
-    return ensureMappedListings( canonicalizeTimelineListings(
-        upcomingListings.map( listing => listing.sourceListing ),
-        {
-            collapseUndatedTitles: true,
-            sortByReleaseDate: true,
-        },
-    ) )
-}
-
 export async function getTaggedListings ( tags: string[] ) {
     // Return empty array if no tags are provided
     if ( !tags || tags.length === 0 ) {
@@ -247,8 +224,6 @@ export function makeTomlFromListingData ( body: string, listing: Listing ) {
     return markdownWithToml
 }
 
-// Node specfic markdown writer
-// since Deno uses custom fs and import method for gray-matter
 export async function writeMarkdownFileNode ( { path, markdownBody, pageMeta } ) {
     // Ensure markdown body end with newline
     markdownBody = markdownBody.endsWith( '\n' ) ? markdownBody : `${ markdownBody }\n`

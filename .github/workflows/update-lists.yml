@@ -1,0 +1,120 @@
+name: Update lists
+
+# Runs `bun run update`, the same command as on any other machine.
+# See docs/decisions/001-scale-to-zero-data-automation.md
+
+on:
+  schedule:
+    - cron: 23 10 * * *
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: update-lists
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Runs the project's dependencies, so it gets no write access
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # Reads engines.bun
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Update lists
+        env:
+          # Optional. Without this secret, title details stay as they are.
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: bun run update
+
+      - name: Collect changes
+        id: changes
+        run: |
+          git add -- README.md src/json src/pages/en
+
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'Nothing changed.'
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+            git diff --cached --binary > .artifacts/update.patch
+          fi
+
+      # The same tests and build that Netlify runs
+      - name: Validate the site
+        if: steps.changes.outputs.changed == 'true'
+        run: bun run netlify-build
+
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update
+          path: |
+            .artifacts/update-report.json
+            .artifacts/update.patch
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    needs: update
+    if: needs.update.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Runs git and nothing else
+    permissions:
+      contents: write
+    steps:
+      # The exact commit that was validated. If main has moved on since, the push is rejected
+      # and the next run starts over from the new main.
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Get the validated changes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: update
+          path: ${{ runner.temp }}/update
+
+      - name: Commit to main
+        run: |
+          git apply --index --include='README.md' --include='src/json/*' --include='src/pages/en/*' "$RUNNER_TEMP/update/update.patch"
+
+          # Netlify builds every push to main. Skip that when only the README and
+          # the updater's own files changed, because the site does not read them.
+          note=''
+          if git diff --cached --quiet -- src/pages/en src/json/listings.json; then
+            note=' [skip netlify]'
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message "chore(data): update lists$note"
+          git push origin HEAD:main

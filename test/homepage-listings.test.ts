@@ -1,8 +1,24 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
-import { getHomepageListings } from '~/src/helpers/node/homepage-listings.ts'
+import {
+    getHomepageListings,
+    resolveHomepageListings,
+} from '~/src/helpers/node/homepage-listings.ts'
+import type { Listing } from '~/src/helpers/types.ts'
 
-test( 'Homepage listings collapse transcript duplicates and junk cards', async () => {
+afterEach( () => {
+    vi.useRealTimers()
+} )
+
+// The clock is set, so this gives the same answer on any day it runs. It guards deploys and data updates.
+// The later days prove that no junk card shows up just because its date went by.
+test.each( [
+    '2026-12-21',
+    '2027-02-13',
+    '2030-01-01',
+] )( 'Homepage listings collapse transcript duplicates and junk cards on %s', async ( today ) => {
+    vi.useFakeTimers( { toFake: [ 'Date' ], now: new Date( `${ today }T12:00:00Z` ) } )
+
     const listings = await getHomepageListings()
 
     const expectedSingles = [
@@ -155,7 +171,7 @@ test( 'Homepage listings collapse transcript duplicates and junk cards', async (
     expect( blackPanther3Listing?.release_date ).toBe( '2028-12-15' )
     expect( ghostRiderListing?.title ).toBe( 'Ghost Rider' )
     expect( ghostRiderListing?.release_date ).toBe( '2028' )
-    expect( visionQuestListing?.first_air_date ).toBe( '2026-10-14' )
+    expect( visionQuestListing?.first_air_date ).toBe( '2026-10-13' )
     expect( oneLastKillListing?.logo_on_black ).toBeTruthy()
     expect( ghostRiderListing?.logo_on_black ).toBeTruthy()
     expect( visionQuestListing?.logo_on_black ).toBeTruthy()
@@ -170,4 +186,34 @@ test( 'Homepage listings collapse transcript duplicates and junk cards', async (
     expect( doubleAgentListing?.logo_on_black ).toBeTruthy()
     expect( starkExpoListing?.logo_on_black ).toBeTruthy()
     expect( hulk1982Listing?.logo_on_black ).toBeTruthy()
+} )
+
+test( 'A rumoured title stays off the homepage before and after its date', () => {
+    const rumour: Listing = {
+        id: 9_000_001,
+        title: 'Some Hero: The Next Chapter',
+        slug: 'some-hero-the-next-chapter',
+        original_language: 'en',
+        overview: 'A hero returns.',
+        release_date: '2027-02-12',
+        tags: [ 'movie', 'company-420' ],
+        vote_average: 0,
+    }
+
+    const isShown = ( listing: Listing, day: string, knownTitle = '' ) => resolveHomepageListings( [ listing ], {
+        now: new Date( `${ day }T12:00:00Z` ),
+        snapshotTitleById: new Map( [ [ listing.id, knownTitle ] ] ),
+    } ).length > 0
+
+    for ( const day of [ '2027-02-11', '2027-02-13', '2030-01-01' ] ) {
+        // No votes, no logo, and TMDB uses another name
+        expect( isShown( rumour, day, 'some-hero-3' ) ).toBe( false )
+        // TMDB agrees on the name but calls it a rumour
+        expect( isShown( { ...rumour, overview: 'Rumored sequel to Some Hero.' }, day, 'some-hero-the-next-chapter' ) ).toBe( false )
+        // Any sign that it is real is enough
+        expect( isShown( rumour, day, 'some-hero-the-next-chapter' ) ).toBe( true )
+        expect( isShown( { ...rumour, logo_on_black: '/logo.svg' }, day, 'some-hero-3' ) ).toBe( true )
+    }
+
+    expect( isShown( { ...rumour, vote_average: 7 }, '2027-02-13', 'some-hero-3' ) ).toBe( true )
 } )
