@@ -126,6 +126,21 @@ describe( 'Upcoming list', () => {
         expect( upcoming.notes.join( ' ' ) ).toContain( 'only TMDB has a date: Doctor Strange: Time Runs Out (2027-02-12)' )
     } )
 
+    test( 'does not bring a date back from our own page once the release tables stop backing it', () => {
+        // Our page for this title has a date checked by hand
+        const secretWars = makeListing( 'Avengers: Secret Wars', '2027-12-16', mcuFilm, { id: 1003598 } )
+        const slipped = releases.map( release => release.title === secretWars.title
+            ? { ...release, unconfirmedSince: '2026-12-21' }
+            : release )
+        const getTitles = ( tables: McuRelease[], day: string ) => makeUpcomingList( tables, [ ...listings.filter( listing => listing.title !== secretWars.title ), secretWars ], day )
+            .entries.map( entry => entry.title )
+
+        expect( getTitles( releases, '2027-01-07' ) ).toContain( secretWars.title )
+        expect( getTitles( slipped, '2026-12-23' ) ).toContain( secretWars.title )
+        expect( getTitles( slipped, '2027-01-07' ) ).not.toContain( secretWars.title )
+        expect( getTitles( slipped, '2027-06-01' ) ).not.toContain( secretWars.title )
+    } )
+
     test( 'drops a title on its release day', () => {
         const titles = ( day: string ) => makeUpcomingList( releases, listings, day ).entries.map( entry => entry.title )
 

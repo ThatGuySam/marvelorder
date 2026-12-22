@@ -29,7 +29,7 @@ const minimumEntries = 60
 // More added or moved titles than this in one go needs the slow confirmation.
 const routineChanges = 5
 
-// Never accept a list that lost more than this share of titles.
+// Never accept a list that lost more than this share of titles at once.
 const maximumRemovedShare = 0.1
 
 export interface OrderEntry {
@@ -67,7 +67,10 @@ function parseEntryText ( text: string ): OrderEntry {
 }
 
 function readListItems ( element: any ): OrderEntry[] {
-    return Array.from( element.querySelectorAll( 'ol > li' ) ).map( ( item: any ) => {
+    // Skip titles the page itself doubts, like "citation needed"
+    const items = Array.from( element.querySelectorAll( 'ol > li' ) ).filter( ( item: any ) => !item.querySelector( '.Inline-Template' ) )
+
+    return items.map( ( item: any ) => {
         const copy = item.cloneNode( true )
 
         // Footnote markers
@@ -161,48 +164,126 @@ export function compareOrders ( previousEntries: OrderEntry[], nextEntries: Orde
     }
 }
 
+// Names the title page an entry leads to, if there is one
+export type FindPage = ( entry: OrderEntry ) => string | undefined
+
+// A title that is missing upstream never disappears here by itself (ADR-001). It goes back to
+// where it was. Only two things replace one: a show that is split into seasons or joined again,
+// and a new name, in the same place, for the same title page.
+function keepMissing ( previousEntries: OrderEntry[], observedEntries: OrderEntry[], findPage: FindPage ) {
+    const previousKeys = new Set( previousEntries.map( getOrderEntryKey ) )
+    const previousTitles = new Set( previousEntries.map( entry => getTitleKey( entry.title ) ) )
+    const observedKeys = observedEntries.map( getOrderEntryKey )
+    const newEntries = observedEntries.filter( entry => !previousKeys.has( getOrderEntryKey( entry ) ) )
+
+    const entries = [ ...observedEntries ]
+    const missing: OrderEntry[] = []
+    const held: OrderEntry[] = []
+
+    const isListed = ( entry: OrderEntry ) => observedKeys.includes( getOrderEntryKey( entry ) )
+
+    // Everything new between the neighbors a title used to have
+    const getNewcomers = ( index: number ) => {
+        const before = previousEntries.slice( 0, index ).findLast( isListed )
+        const after = previousEntries.slice( index + 1 ).find( isListed )
+        const start = before ? observedKeys.indexOf( getOrderEntryKey( before ) ) + 1 : 0
+        const end = after ? observedKeys.indexOf( getOrderEntryKey( after ) ) : observedKeys.length
+
+        return observedEntries.slice( start, end ).filter( entry => newEntries.includes( entry ) )
+    }
+
+    const findReplacement = ( entry: OrderEntry, newcomers: OrderEntry[] ) => {
+        const page = findPage( entry )
+
+        return newEntries.find( other => getTitleKey( other.title ) === getTitleKey( entry.title )
+            && ( entry.season ? !other.season : other.season === 1 ) )
+            || newcomers.find( newcomer => !!page && findPage( newcomer ) === page )
+    }
+
+    // The entry that the next missing one belongs behind
+    let anchor: OrderEntry | undefined
+
+    for ( const [ index, entry ] of previousEntries.entries() ) {
+        const newcomers = isListed( entry ) ? [] : getNewcomers( index )
+        const current = isListed( entry ) ? entry : findReplacement( entry, newcomers )
+
+        if ( current ) {
+            anchor = current
+            continue
+        }
+
+        // A name nobody knows, in the place of a missing title, may be that same title.
+        // Showing both would be a guess, so it waits until it has a page.
+        for ( const newcomer of newcomers ) {
+            const isUnknown = !previousTitles.has( getTitleKey( newcomer.title ) ) && !findPage( newcomer )
+
+            if ( isUnknown && entries.includes( newcomer ) ) {
+                entries.splice( entries.indexOf( newcomer ), 1 )
+                held.push( newcomer )
+            }
+        }
+
+        const anchorKey = anchor && getOrderEntryKey( anchor )
+
+        entries.splice( entries.findIndex( other => getOrderEntryKey( other ) === anchorKey ) + 1, 0, entry )
+        missing.push( entry )
+        anchor = entry
+    }
+
+    return { entries, missing, held }
+}
+
 export interface SourceDecision<T> {
     data: T
     status: 'updated' | 'unchanged' | 'waiting' | 'refused'
     notes: string[]
 }
 
-export function decideDisneyOrder ( previous: DisneyOrder | null, entries: OrderEntry[], state: UpdateState ): SourceDecision<DisneyOrder> {
-    const next: DisneyOrder = {
+export function decideDisneyOrder (
+    previous: DisneyOrder | null,
+    observedEntries: OrderEntry[],
+    state: UpdateState,
+    findPage: FindPage = () => undefined,
+): SourceDecision<DisneyOrder> {
+    const base = {
         source: `https://en.wikipedia.org/wiki/${ disneyOrderPage.replaceAll( ' ', '_' ) }`,
         license: 'CC BY-SA 4.0',
         acceptedAt: state.today,
-        entries,
     }
 
     if ( !previous ) {
         return {
-            data: next,
+            data: { ...base, entries: observedEntries },
             status: 'updated',
-            notes: [ `First snapshot with ${ entries.length } entries.` ],
+            notes: [ `First snapshot with ${ observedEntries.length } entries.` ],
         }
     }
 
+    const { entries, missing, held } = keepMissing( previous.entries, observedEntries, findPage )
     const { added, removed, moved } = compareOrders( previous.entries, entries )
+    const lost = removed.length + missing.filter( entry => state.isNewlyMissing( disneyOrderStateKey, getOrderEntryKey( entry ) ) ).length
+
+    if ( lost > previous.entries.length * maximumRemovedShare ) {
+        return {
+            data: previous,
+            status: 'refused',
+            notes: [ `Lost ${ lost } of ${ previous.entries.length } titles, which is too many to believe.` ],
+        }
+    }
+
+    const getLabels = ( list: OrderEntry[] ) => list.map( getOrderEntryLabel ).join( ', ' )
+    const notes = [
+        state.noteMissing( disneyOrderStateKey, new Map( missing.map( entry => [ getOrderEntryKey( entry ), getOrderEntryLabel( entry ) ] ) ) ),
+        held.length > 0 ? `Held back, because it may be another name for a title that is gone: ${ getLabels( held ) }.` : '',
+        added.length > 0 ? `Added: ${ getLabels( added ) }.` : '',
+        removed.length > 0 ? `Replaced: ${ getLabels( removed ) }.` : '',
+        moved > 0 ? `Moved: ${ moved }.` : '',
+    ].filter( Boolean )
 
     if ( added.length + removed.length + moved === 0 ) {
         state.settle( disneyOrderStateKey )
 
-        return { data: previous, status: 'unchanged', notes: [] }
-    }
-
-    const notes = [
-        added.length > 0 ? `Added: ${ added.map( getOrderEntryLabel ).join( ', ' ) }.` : '',
-        removed.length > 0 ? `Removed: ${ removed.map( getOrderEntryLabel ).join( ', ' ) }.` : '',
-        moved > 0 ? `Moved: ${ moved }.` : '',
-    ].filter( Boolean )
-
-    if ( removed.length > previous.entries.length * maximumRemovedShare ) {
-        return {
-            data: previous,
-            status: 'refused',
-            notes: [ `Lost ${ removed.length } of ${ previous.entries.length } titles, which is too many to believe.` ],
-        }
+        return { data: previous, status: 'unchanged', notes }
     }
 
     const fingerprint = createHash( 'sha256' ).update( JSON.stringify( entries ) ).digest( 'hex' ).slice( 0, 16 )
@@ -220,7 +301,11 @@ export function decideDisneyOrder ( previous: DisneyOrder | null, entries: Order
 
     state.settle( disneyOrderStateKey, [ disneyOrderStateKey ] )
 
-    return { data: next, status: 'updated', notes }
+    return {
+        data: { ...base, entries },
+        status: 'updated',
+        notes,
+    }
 }
 
 export async function readDisneyOrder (): Promise<DisneyOrder | null> {

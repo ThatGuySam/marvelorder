@@ -215,12 +215,13 @@ export function makeUpcomingList ( releases: McuRelease[], listings: Listing[], 
         const titleReleases = releasesByTitle.get( getTitleKey( release.title ) ) || []
         const listing = findReleaseListing( findListing, release.title, titleReleases )
 
-        if ( !isFutureDate( release.date, today ) || !isBackedRelease( release, today ) ) {
-            continue
-        }
-
+        // Also when the tables no longer back a date. Our own page may still have the old one.
         if ( listing ) {
             coveredListingIds.add( listing.id )
+        }
+
+        if ( !isFutureDate( release.date, today ) || !isBackedRelease( release, today ) ) {
+            continue
         }
 
         entries.push( {
@@ -237,6 +238,7 @@ export function makeUpcomingList ( releases: McuRelease[], listings: Listing[], 
     for ( const listing of ensureMappedListings( canonicalizeTimelineListings( listings ) ) ) {
         const isCandidate = isFutureDate( listing.dateString, today )
             && !coveredListingIds.has( listing.id )
+            && !releasesByTitle.has( getTitleKey( listing.title ) )
             && isPrimaryTimelineCandidate( listing )
             && isListed( listing )
 

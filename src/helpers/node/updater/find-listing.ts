@@ -102,3 +102,15 @@ export function makeListingFinder ( listings: Listing[] ): ListingFinder {
         return bestListing
     }
 }
+
+// Names the title page behind an entry of the Disney+ order.
+// TMDB numbers movies and shows separately, so an id alone is not enough.
+export function makePageFinder ( listings: Listing[] ) {
+    const findListing = makeListingFinder( listings )
+
+    return ( { title, season }: { title: string, season?: number } ) => {
+        const listing = findListing( { title, kind: season ? 'series' : undefined } )
+
+        return listing ? `${ isSeriesListing( listing ) ? 'tv' : 'movie' }:${ listing.id }` : undefined
+    }
+}

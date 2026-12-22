@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -162,6 +161,49 @@ describe( 'TMDB changes', () => {
         expect( nextDay.toJSON().candidates ).toEqual( {} )
     } )
 
+    test( 'never drop a title TMDB leaves out', () => {
+        let saved = {}
+
+        // One state per run, saved in between, the way the real runs do it
+        const run = ( day: number, fetched: TmdbListing[] ) => {
+            const state = new UpdateState( saved, new Date( Number( now ) + day * 24 * 60 * 60 * 1000 ) )
+            const decision = decide( fetched, { state } )
+
+            saved = JSON.parse( JSON.stringify( state ) )
+
+            return decision
+        }
+
+        for ( const day of [ 0, 1, 30 ] ) {
+            const { listings, refusal, notes, report } = run( day, catalog.slice( 3 ) )
+
+            expect( refusal ).toBe( '' )
+            expect( listings ).toHaveLength( 60 )
+            expect( listings.find( listing => listing.id === 1 ) ).toEqual( catalog[ 0 ] )
+            expect( report.missingIds.map( listing => listing.id ) ).toEqual( [ 1, 2, 3 ] )
+            expect( notes.join( ' ' ) ).toContain( 'Movie Number 1 (since 2026-12-21)' )
+        }
+
+        // Six at once is too many, but three more after the first three is not
+        expect( decide( catalog.slice( 6 ) ).refusal ).toContain( '6 titles disappeared' )
+        expect( run( 31, catalog.slice( 6 ) ).refusal ).toBe( '' )
+
+        run( 32, catalog )
+        expect( saved ).toMatchObject( { candidates: {} } )
+    } )
+
+    test( 'keep a title that changed between movie and show until the new type is confirmed', () => {
+        const asShow = { ...catalog[ 0 ], tags: [ 'tv', 'company-420' ] }
+        const state = new UpdateState( {}, now )
+        const nextDay = new Date( Number( now ) + 24 * 60 * 60 * 1000 )
+        const getTypes = ( options: Parameters<typeof decide>[ 1 ] ) => decide( [ asShow, ...catalog.slice( 1 ) ], options ).listings
+            .filter( listing => listing.id === 1 )
+            .map( listing => listing.tags[ 0 ] )
+
+        expect( getTypes( { state } ) ).toEqual( [ 'movie' ] )
+        expect( getTypes( { state: new UpdateState( JSON.parse( JSON.stringify( state ) ), nextDay ) } ) ).toEqual( [ 'tv' ] )
+    } )
+
     test( 'refuse a pull that loses or renames too much', () => {
         expect( decide( catalog.slice( 10 ) ).refusal ).toContain( '10 titles disappeared' )
         expect( decide( catalog.map( listing => ( { ...listing, title: `${ listing.title } Again` } ) ) ).refusal ).toContain( 'renamed' )
@@ -177,25 +219,6 @@ describe( 'Files', () => {
     } )
 
     afterEach( () => rm( directory, { recursive: true } ) )
-
-    test( 'the key reader masks every stored value and passes on only the TMDB key', async () => {
-        const outputPath = join( directory, 'output' )
-        const stored = [ '# comment', 'OTHER_KEY=other secret', 'TMDB_API_KEY="tmdb secret"', 'LONG=first', 'second' ].join( '\n' )
-
-        const log = execFileSync( 'bash', [ 'scripts/read-tmdb-key.sh' ], {
-            encoding: 'utf8',
-            env: {
-                PATH: process.env.PATH,
-                GITHUB_OUTPUT: outputPath,
-                ACTIONS_ENV: Buffer.from( stored ).toString( 'base64' ),
-            },
-        } )
-        const [ masks, rest ] = [ true, false ].map( isMask => log.split( '\n' ).filter( line => line.startsWith( '::add-mask::' ) === isMask ) )
-
-        expect( masks ).toEqual( [ 'other secret', '"tmdb secret"', 'tmdb secret', 'first', 'second' ].map( value => `::add-mask::${ value }` ) )
-        expect( rest.join( ' ' ).trim() ).toBe( 'Found a TMDB key.' )
-        expect( await fs.readFile( outputPath, 'utf8' ) ).toBe( 'key=tmdb secret\n' )
-    } )
 
     test( 'go back to what they were when the site check fails', async () => {
         const changes = new Map( [

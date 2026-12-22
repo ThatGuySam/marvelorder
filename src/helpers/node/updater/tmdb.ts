@@ -247,11 +247,23 @@ export function isSuspiciousTitleChange ( previousTitle: string, nextTitle: stri
     return sharedCount / new Set( [ ...previousWords, ...nextWords ] ).size < 0.5
 }
 
-export function makeTmdbReport ( previousListings: TmdbListing[], nextListings: TmdbListing[], now = new Date() ) {
+function makeTmdbReport ( { previousListings, nextListings, missing, newlyMissing, now }: {
+    previousListings: TmdbListing[]
+    nextListings: TmdbListing[]
+    // Left out of TMDB's answer, but still in the next listings
+    missing: TmdbListing[]
+    newlyMissing: number
+    now: Date
+} ) {
     const nextByIdentity = new Map( nextListings.map( listing => [ getIdentity( listing ), listing ] ) )
     const nextIds = new Map( nextListings.map( listing => [ listing.id, listing ] ) )
 
-    const missingIds: any[] = []
+    const missingIds = missing.map( listing => ( {
+        id: listing.id,
+        title: listing.title,
+        type: getMediaType( listing ),
+        date: getDate( listing ),
+    } ) )
     const titleChanges: any[] = []
     const suspiciousTitleChanges: any[] = []
     const typeChanges: any[] = []
@@ -262,14 +274,9 @@ export function makeTmdbReport ( previousListings: TmdbListing[], nextListings: 
         const { id, title } = previous
         const next = nextByIdentity.get( getIdentity( previous ) )
 
+        // The same title under its other type. Nothing else ever leaves the listings.
         if ( !next ) {
-            const flipped = nextIds.get( id )
-
-            if ( flipped?.title === title ) {
-                typeChanges.push( { id, title, previousType: getMediaType( previous ), nextType: getMediaType( flipped ) } )
-            }
-
-            missingIds.push( { id, title, type: getMediaType( previous ), date: getDate( previous ) } )
+            typeChanges.push( { id, title, previousType: getMediaType( previous ), nextType: getMediaType( nextIds.get( id ) || {} ) } )
             continue
         }
 
@@ -304,6 +311,7 @@ export function makeTmdbReport ( previousListings: TmdbListing[], nextListings: 
             previousListings: previousListings.length,
             nextListings: nextListings.length,
             missingIds: missingIds.length,
+            newlyMissing,
             titleChanges: titleChanges.length,
             suspiciousTitleChanges: suspiciousTitleChanges.length,
             typeChanges: typeChanges.length,
@@ -329,7 +337,7 @@ export function findBrokenBudget ( report: TmdbReport, daysSinceLastPull: number
     const allow = ( base: number, perMonth: number ) => Math.min( ceiling, base + Math.floor( daysSinceLastPull / 30 * perMonth ) )
 
     const budgets: Array<[ string, number, number ]> = [
-        [ 'titles disappeared', counts.missingIds, allow( 5, 1 ) ],
+        [ 'titles disappeared', counts.newlyMissing, allow( 5, 1 ) ],
         [ 'titles were renamed', counts.titleChanges, allow( 8, 3 ) ],
         [ 'titles changed between movie and show', counts.typeChanges, 1 ],
         [ 'adult flags flipped', counts.adultFlagFlips, 1 ],
@@ -418,12 +426,33 @@ export function decideTmdbListings ( {
         listings.push( kept )
     }
 
-    const sortedListings = sortListings( listings )
-    const report = makeTmdbReport( previous, sortedListings, state.now )
+    // TMDB leaving a title out never drops it. It stays the way it was,
+    // unless it just came back as a show instead of a movie, or the other way around.
+    const fetchedIdentities = new Set( fetched.map( getIdentity ) )
+    const missing = previous.filter( stored => !fetchedIdentities.has( getIdentity( stored ) )
+        && !listings.some( listing => listing.id === stored.id && listing.title === stored.title ) )
+
+    const sortedListings = sortListings( [ ...listings, ...missing ] )
+    const report = makeTmdbReport( {
+        previousListings: previous,
+        nextListings: sortedListings,
+        missing,
+        newlyMissing: missing.filter( listing => state.isNewlyMissing( tmdbStateKey, getIdentity( listing ) ) ).length,
+        now: state.now,
+    } )
     const refusal = findBrokenBudget( report, getDaysBetween( lastPullAt, state.now.toISOString() ) )
 
     // A refused pull publishes nothing, so nothing it waited on is done waiting
     state.settle( `${ tmdbStateKey }:`, refusal ? [] : publishedKeys )
+
+    if ( !refusal ) {
+        const missingNote = state.noteMissing( tmdbStateKey, new Map( missing.map( listing => [ getIdentity( listing ), listing.title ] ) ) )
+
+        // First, so a long list of notes never hides it
+        if ( missingNote ) {
+            notes.unshift( missingNote )
+        }
+    }
 
     return { listings: sortedListings, report, refusal, notes }
 }

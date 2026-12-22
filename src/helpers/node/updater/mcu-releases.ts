@@ -83,6 +83,15 @@ function getText ( element: any ) {
     return copy.textContent.replace( /\s+/g, ' ' ).trim()
 }
 
+// Wikipedia marks doubt right behind a claim: "citation needed", "better source needed".
+// A date in a cell with such a mark counts as not announced.
+function getAnnouncedDate ( row: any ) {
+    const date = row.querySelector( '.dtstart' )
+    const isDoubted = !!date?.closest( 'td' )?.querySelector( '.Inline-Template' )
+
+    return isDoubted ? '' : getText( date )
+}
+
 function getTableType ( table: any ): ReleaseType | null {
     const headings = Array.from( table.querySelectorAll( 'th[scope="col"], th[scope="colgroup"]' ) )
         .map( heading => getText( heading ).toLowerCase() )
@@ -127,7 +136,7 @@ function parseReleaseRows ( table: any, type: ReleaseType ) {
         titleRowsLeft -= 1
 
         const season = type === 'series' ? getText( row.querySelector( 'td' ) ) : ''
-        const date = getText( row.querySelector( '.dtstart' ) )
+        const date = getAnnouncedDate( row )
 
         if ( !isPlainTitle( title ) ) {
             throw new Error( 'the release tables hold a title that is not a title' )

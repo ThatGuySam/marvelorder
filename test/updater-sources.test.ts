@@ -6,6 +6,7 @@ import {
     decideDisneyOrder,
     parseDisneyOrder,
     type DisneyOrder,
+    type OrderEntry,
 } from '~/src/helpers/node/updater/disney-order.ts'
 import {
     decideMcuReleases,
@@ -93,6 +94,13 @@ describe( 'Disney+ order', () => {
         expect( entries.at( -1 ) ).toEqual( { title: 'VisionQuest' } )
     } )
 
+    test( 'skips a title the page itself doubts', () => {
+        const [ firstItem ] = orderHtml.match( /<li>.*?<\/li>/s ) || []
+        const doubted = firstItem?.replace( '</li>', '<sup class="noprint Inline-Template">[citation needed]</sup></li>' )
+
+        expect( parseDisneyOrder( orderHtml.replace( String( firstItem ), String( doubted ) ) ) ).toEqual( entries.slice( 1 ) )
+    } )
+
     test( 'survives a reworded table caption once it knows the titles', () => {
         const reworded = orderHtml.replace( /complete timeline order/g, 'watch order' )
 
@@ -137,15 +145,75 @@ describe( 'Disney+ order', () => {
         expect( undone.saved.candidates ).toEqual( {} )
     } )
 
-    test( 'waits a week before it lets a title go, and never loses many', () => {
+    test( 'never loses a title the page stops listing', () => {
         const run = makeDailyRuns( decideDisneyOrder, accepted )
-        const without = entries.slice( 1 )
+        const index = entries.findIndex( entry => entry.title === 'Jessica Jones' && entry.season === 3 )
+        const without = entries.filter( ( _, position ) => position !== index )
 
-        expect( run( 0, without ).status ).toBe( 'waiting' )
-        expect( run( 3, without ).data.entries ).toHaveLength( 81 )
-        expect( run( 7, without ).data.entries ).toHaveLength( 80 )
-        expect( run( 8, without.slice( 12 ) ).status ).toBe( 'refused' )
-        expect( run( 30, without.slice( 12 ) ).data.entries ).toHaveLength( 80 )
+        for ( const day of [ 0, 1, 7, 60 ] ) {
+            const { data, status, notes, saved } = run( day, without )
+
+            expect( data.entries ).toEqual( entries )
+            expect( status ).toBe( 'unchanged' )
+            expect( notes.join( ' ' ) ).toContain( 'Jessica Jones: Season 3 (since 2026-12-21)' )
+            expect( Object.keys( saved.candidates ) ).toHaveLength( 1 )
+        }
+
+        // New titles still arrive, and the kept one stays where it was
+        const withDoomsday = [ ...without, { title: 'Avengers: Doomsday' } ]
+
+        run( 61, withDoomsday )
+        expect( run( 62, withDoomsday ).data.entries ).toEqual( [ ...entries, { title: 'Avengers: Doomsday' } ] )
+
+        // Back on the page, so there is nothing left to remember
+        expect( run( 63, [ ...entries, { title: 'Avengers: Doomsday' } ] ).saved.candidates ).toEqual( {} )
+    } )
+
+    test( 'refuses a page that lost many titles at once', () => {
+        const run = makeDailyRuns( decideDisneyOrder, accepted )
+
+        for ( const day of [ 0, 7, 30 ] ) {
+            const { data, status, saved } = run( day, entries.slice( 12 ) )
+
+            expect( status ).toBe( 'refused' )
+            expect( data.entries ).toHaveLength( 81 )
+            expect( saved.candidates ).toEqual( {} )
+        }
+    } )
+
+    test( 'replaces a show with its seasons after a week', () => {
+        const run = makeDailyRuns( decideDisneyOrder, accepted )
+        const split = [
+            ...entries.map( entry => entry.title === 'Wonder Man' ? { ...entry, season: 1 } : entry ),
+            { title: 'Wonder Man', season: 2 },
+        ]
+
+        expect( run( 0, split ).status ).toBe( 'waiting' )
+        expect( run( 6, split ).data.entries ).toEqual( entries )
+        expect( run( 7, split ).data.entries ).toEqual( split )
+    } )
+
+    test( 'takes a new name only when both names lead to the same title page', () => {
+        const renamed = entries.map( entry => entry.title === 'Thunderbolts*' ? { title: 'The New Avengers' } : entry )
+        const makeRun = ( pages: Record<string, string> ) => makeDailyRuns<DisneyOrder, OrderEntry[]>(
+            ( previous, parsed, state ) => decideDisneyOrder( previous, parsed, state, entry => pages[ entry.title ] ),
+            accepted,
+        )
+
+        const samePage = makeRun( { 'Thunderbolts*': 'movie:986056', 'The New Avengers': 'movie:986056' } )
+
+        samePage( 0, renamed )
+        expect( samePage( 7, renamed ).data.entries ).toEqual( renamed )
+
+        // Nothing says what the new name is, so the old one stays
+        const unknownPage = makeRun( { 'Thunderbolts*': 'movie:986056' } )
+
+        unknownPage( 0, renamed )
+
+        const held = unknownPage( 30, renamed )
+
+        expect( held.data.entries ).toEqual( entries )
+        expect( held.notes.join( ' ' ) ).toContain( 'The New Avengers' )
     } )
 } )
 
@@ -168,6 +236,22 @@ describe( 'MCU releases', () => {
         expect( observed ).toContainEqual( { title: 'Daredevil: Born Again', season: '3', type: 'series', date: '2027-03' } )
         expect( observed ).toContainEqual( { title: 'Marvel Zombies', season: 'The Winter Soldier', type: 'series', date: '2027-10' } )
         expect( observed ).toContainEqual( { title: 'The Punisher: One Last Kill', type: 'special', date: '2026-05-12' } )
+    } )
+
+    test( 'holds back a date the page itself doubts, and only that date', () => {
+        const getDates = ( html: string ) => parseMcuReleases( html )
+            .filter( release => release.title === 'Your Friendly Neighborhood Spider-Man' )
+            .map( release => release.date )
+
+        // Seasons 3 and 4 are marked "better source needed"
+        expect( getDates( outlineHtml ) ).toEqual( [ '2025-01-29', '2027-01-13', '', '' ] )
+        expect( find( observed, 'Zodiac' )?.date ).toBe( '2028' )
+
+        // A doubt about another cell says nothing about the date
+        const doubtedDirector = outlineHtml.replace( 'Stu Livingston and Liza Singer', '$&<sup class="noprint Inline-Template">[citation needed]</sup>' )
+
+        expect( doubtedDirector ).not.toBe( outlineHtml )
+        expect( getDates( doubtedDirector ) ).toEqual( getDates( outlineHtml ) )
     } )
 
     test( 'leaves out shorts, in-universe clips and comics', () => {

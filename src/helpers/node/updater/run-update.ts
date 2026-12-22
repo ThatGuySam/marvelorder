@@ -16,6 +16,7 @@ import {
     fetchWikipediaHtml,
     type FetchLike,
 } from '~/src/helpers/node/updater/fetch-source.ts'
+import { makePageFinder } from '~/src/helpers/node/updater/find-listing.ts'
 import {
     decideMcuReleases,
     mcuReleasesPage,
@@ -176,18 +177,6 @@ export async function runUpdate ( {
     const previousOrder = await readDisneyOrder()
     const previousReleases = await readMcuReleases()
 
-    const order = await runWikipediaSource( {
-        key: disneyOrderStateKey,
-        name: 'Disney+ order (Wikipedia)',
-        page: disneyOrderPage,
-        path: disneyOrderPath,
-        previous: previousOrder,
-        parse: html => parseDisneyOrder( html, previousOrder?.entries ),
-        decide: decideDisneyOrder,
-        state,
-        fetcher,
-    } )
-
     const releases = await runWikipediaSource( {
         key: mcuReleasesStateKey,
         name: 'MCU release dates (Wikipedia)',
@@ -210,7 +199,23 @@ export async function runUpdate ( {
         changedFiles,
     } )
 
+    // Read after TMDB, which can add pages
+    const listings = await getAllListings()
+
+    const order = await runWikipediaSource( {
+        key: disneyOrderStateKey,
+        name: 'Disney+ order (Wikipedia)',
+        page: disneyOrderPage,
+        path: disneyOrderPath,
+        previous: previousOrder,
+        parse: html => parseDisneyOrder( html, previousOrder?.entries ),
+        decide: ( previous, entries, orderState ) => decideDisneyOrder( previous, entries, orderState, makePageFinder( listings ) ),
+        state,
+        fetcher,
+    } )
+
     const lists = await updateReadme( {
+        listings,
         order: order.data,
         releases: releases.data,
         today: state.today,
@@ -301,13 +306,13 @@ async function runTmdbSource ( { apiKey, minIntervalMs, corroboratedTitles, chec
     }
 }
 
-async function updateReadme ( { order, releases, today, changedFiles }: {
+async function updateReadme ( { listings, order, releases, today, changedFiles }: {
+    listings: Awaited<ReturnType<typeof getAllListings>>
     order: Awaited<ReturnType<typeof readDisneyOrder>>
     releases: Awaited<ReturnType<typeof readMcuReleases>>
     today: string
     changedFiles: string[]
 } ) {
-    const listings = await getAllListings()
     const sheet = await fs.readJson( `${ storePath }/mcu-timeline-sheet.json` )
     const reports: UpdateReport[ 'lists' ] = []
 

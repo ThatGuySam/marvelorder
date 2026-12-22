@@ -90,6 +90,29 @@ export class UpdateState {
         }
     }
 
+    // Titles a source leaves out are kept (ADR-001). This only remembers since when,
+    // so each one counts as newly missing once.
+    isNewlyMissing ( source: string, key: string ) {
+        return !this.candidates[ `missing:${ source }:${ key }` ]
+    }
+
+    // Takes every title the source leaves out now, and forgets the ones it lists again.
+    // Returns one note that names them all.
+    noteMissing ( source: string, titlesByKey: Map<string, string> ) {
+        const names: string[] = []
+
+        for ( const [ key, title ] of titlesByKey ) {
+            const stateKey = `missing:${ source }:${ key }`
+
+            this.observe( stateKey, title )
+            names.push( `${ title } (since ${ this.candidates[ stateKey ].firstSeen.slice( 0, 10 ) })` )
+        }
+
+        this.settle( `missing:${ source }:` )
+
+        return names.length > 0 ? `Kept, though the source no longer lists them: ${ names.join( ', ' ) }.` : ''
+    }
+
     waitingCount ( prefix: string ) {
         return Object.keys( this.candidates ).filter( key => key.startsWith( prefix ) ).length
     }

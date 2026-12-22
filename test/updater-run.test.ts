@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import fs from 'fs-extra'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 
+import { resolveHomepageListings } from '~/src/helpers/node/homepage-listings.ts'
+import { getAllListings } from '~/src/helpers/node/listing-files.ts'
+import { normalizeTitleForTimelineMatch } from '~/src/helpers/node/timeline-matcher.ts'
 import type { FetchLike } from '~/src/helpers/node/updater/fetch-source.ts'
 import { runUpdate } from '~/src/helpers/node/updater/run-update.ts'
 
@@ -103,13 +106,11 @@ test( 'One broken source does not stop the other', async () => {
     expect( report.lists.map( list => list.name ) ).toEqual( [ 'Upcoming', 'Viewing order' ] )
 } )
 
-test( 'Takes TMDB data back out when the site check fails, and still updates the lists', async () => {
-    const listingsBefore = await fs.readFile( 'src/json/listings.json', 'utf8' )
-    const stored = JSON.parse( listingsBefore )
+// TMDB answers with the titles we already have
+function answerTmdb ( stored: any[], change = ( listing: any ) => listing ): FetchLike {
     const isMovie = ( listing: any ) => listing.tags.includes( 'movie' ) || listing.media_type === 'movie'
 
-    // TMDB answers with what we already have, plus one better overview
-    const fetcher: FetchLike = async ( url ) => {
+    return async ( url ) => {
         const { hostname, pathname, searchParams } = new URL( url )
 
         if ( hostname !== 'api.themoviedb.org' ) {
@@ -120,10 +121,15 @@ test( 'Takes TMDB data back out when the site check fails, and still updates the
         const matching = stored
             .filter( ( listing: any ) => listing.tags.includes( tag ) )
             .filter( ( listing: any ) => !pathname.includes( 'discover' ) || isMovie( listing ) === pathname.endsWith( 'movie' ) )
-            .map( ( { slug: _slug, tags: _tags, ...listing }: any ) => listing.id === 1726 ? { ...listing, overview: 'A better overview.' } : listing )
+            .map( ( { slug: _slug, tags: _tags, ...listing }: any ) => change( listing ) )
 
         return new Response( JSON.stringify( { results: matching, items: matching } ) )
     }
+}
+
+test( 'Takes TMDB data back out when the site check fails, and still updates the lists', async () => {
+    const listingsBefore = await fs.readFile( 'src/json/listings.json', 'utf8' )
+    const fetcher = answerTmdb( JSON.parse( listingsBefore ), listing => listing.id === 1726 ? { ...listing, overview: 'A better overview.' } : listing )
 
     const failed = await runUpdate( { now, fetcher, tmdbApiKey: 'key', tmdbMinIntervalMs: 0, checkSite: () => false } )
 
@@ -136,4 +142,32 @@ test( 'Takes TMDB data back out when the site check fails, and still updates the
     expect( passed.sources[ 2 ].status ).toBe( 'updated' )
     expect( passed.changedFiles ).toContain( './src/pages/en/iron-man-1726.md' )
     expect( await fs.readFile( 'src/pages/en/iron-man-1726.md', 'utf8' ) ).toContain( 'A better overview.' )
+} )
+
+test( 'Keeps a title on the homepage when TMDB leaves it out', async () => {
+    const stored = await fs.readJson( 'src/json/listings.json' )
+    // Shown only because listings.json backs its name
+    const leftOut = stored.find( ( listing: any ) => listing.id === 1293690 )
+
+    const getCards = async () => {
+        const snapshotTitleById = new Map<number, string>( ( await fs.readJson( 'src/json/listings.json' ) )
+            .map( ( listing: any ) => [ listing.id, normalizeTitleForTimelineMatch( listing.title ) ] ) )
+
+        return resolveHomepageListings( await getAllListings(), { now, snapshotTitleById } ).map( listing => listing.title ).sort()
+    }
+
+    const cards = await getCards()
+
+    expect( cards ).toContain( leftOut.title )
+
+    const report = await runUpdate( {
+        now,
+        fetcher: answerTmdb( stored.filter( ( listing: any ) => listing.id !== leftOut.id ) ),
+        tmdbApiKey: 'key',
+        tmdbMinIntervalMs: 0,
+    } )
+
+    expect( report.sources[ 2 ].notes.join( ' ' ) ).toContain( leftOut.title )
+    expect( await fs.readJson( 'src/json/listings.json' ) ).toContainEqual( leftOut )
+    expect( await getCards() ).toEqual( cards )
 } )
