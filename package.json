@@ -4,7 +4,7 @@
     "version": "0.0.1",
     "private": true,
     "engines": {
-        "bun": "1.2.15",
+        "bun": "1.4.5",
         "node": ">=24.4.0 <25",
         "yarn": "forbidden, this project uses bun",
         "pnpm": "forbidden, this project uses bun",
