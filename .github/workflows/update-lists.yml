@@ -44,16 +44,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Read the TMDB key
-        id: tmdb
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          ACTIONS_ENV: ${{ secrets.ACTIONS_ENV }}
-        run: ./scripts/read-tmdb-key.sh
-
       - name: Update lists
         env:
-          TMDB_API_KEY: ${{ steps.tmdb.outputs.key }}
+          # Optional. Without this secret, title details stay as they are.
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: bun run update
 
       - name: Collect changes
