@@ -74,5 +74,5 @@ test( 'Title-scoped studio dates resolve duplicate TMDB observations', () => {
 
     expect( doomsday.release_date ).toBe( '2026-12-18' )
     expect( oldPlaceholder.release_date ).toBe( '2026-04-29' )
-    expect( visionQuest.first_air_date ).toBe( '2026-10-14' )
+    expect( visionQuest.first_air_date ).toBe( '2026-10-13' )
 } )

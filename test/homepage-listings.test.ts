@@ -155,7 +155,7 @@ test( 'Homepage listings collapse transcript duplicates and junk cards', async (
     expect( blackPanther3Listing?.release_date ).toBe( '2028-12-15' )
     expect( ghostRiderListing?.title ).toBe( 'Ghost Rider' )
     expect( ghostRiderListing?.release_date ).toBe( '2028' )
-    expect( visionQuestListing?.first_air_date ).toBe( '2026-10-14' )
+    expect( visionQuestListing?.first_air_date ).toBe( '2026-10-13' )
     expect( oneLastKillListing?.logo_on_black ).toBeTruthy()
     expect( ghostRiderListing?.logo_on_black ).toBeTruthy()
     expect( visionQuestListing?.logo_on_black ).toBeTruthy()
