@@ -24,6 +24,7 @@ export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
 // The homepage answers at / and at its earlier address.
 const isHome = (p) => p === "/" || p === "/timeline/";
+const homePath = isHome(path()) ? path() : "/";
 const homeTitle = document.title;
 const scrollMode = new URLSearchParams(location.search).get("scroll");
 export const nativeScroll = scrollMode !== "legacy";
@@ -339,12 +340,13 @@ export function installUI(api) {
     let landed;
     function sync(p, i) {
         if (active || !phases[p] || /\/for\/[^/]+\/$/.test(location.pathname) || /^#(studio|embed)=/.test(location.hash)) return;
-        // Search engines and shared links see the address and title at rest.
-        // Keep the homepage's own until the visitor reaches another era.
-        if (isHome(path()) && (landed ??= p) === p) return;
-        const next = phasePath(p);
+        // Search engines and shared links see the address and title at rest. The
+        // homepage keeps its own in the era it opens on, and the logo leads back.
+        if (isHome(path())) landed ??= p;
+        const home = p === landed;
+        const next = home ? homePath : phasePath(p);
         if (path() !== next) history.replaceState(null, "", routeURL(next));
-        document.title = titleFor(p);
+        document.title = home ? homeTitle : titleFor(p);
     }
     function route() {
         const item = records.find((r) => titlePath(r) === path());
@@ -550,14 +552,20 @@ export function installUI(api) {
         if (!target) return;
         if (dialog.open) close();
         document.documentElement.classList.remove("starting");
-        target.scrollIntoView();
+        const place = history.state?.place;
+        if (place === undefined) target.scrollIntoView();
+        else directory.scrollTop = place;
         directory.focus({ preventScroll: true });
     }
     if (fullList) {
         fullList.onclick = () => {
-            if (!isHome(path())) history.replaceState(null, "", routeURL("/"));
+            if (!isHome(path())) history.replaceState(null, "", routeURL(homePath));
             document.title = homeTitle;
         };
+        // Keep the reader's place in the list for the way back from a link.
+        directory.addEventListener("click", (event) => {
+            if (event.target.closest("a")) history.replaceState({ place: directory.scrollTop }, "");
+        });
         addEventListener("hashchange", showList);
         showList();
     }
