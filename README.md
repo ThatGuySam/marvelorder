@@ -127,10 +127,8 @@ MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Mar
 - July 28, 2028 - [Ghost Rider](https://marvelorder.com/en/ghost-rider-1738010) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/ghost-rider-1738010.md)
 - October 2028 - [Marvel Zombies: The Fist of Khonshu](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
 - December 15, 2028 - [Black Panther 3](https://marvelorder.com/en/black-panther-3-1386618) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/black-panther-3-1386618.md)
-- 2028 - [Your Friendly Neighborhood Spider-Man: Season 3](https://marvelorder.com/en/your-friendly-neighborhood-spider-man-138503) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/your-friendly-neighborhood-spider-man-138503.md)
 - 2028 - Zodiac
 - October 2029 - [Marvel Zombies: The Last Guardian](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
-- 2029 - [Your Friendly Neighborhood Spider-Man: Season 4](https://marvelorder.com/en/your-friendly-neighborhood-spider-man-138503) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/your-friendly-neighborhood-spider-man-138503.md)
 
 <!-- end-upcoming-list -->
 
