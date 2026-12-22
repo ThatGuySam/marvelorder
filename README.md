@@ -136,7 +136,7 @@ MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Mar
 
 ## Updating the lists
 
-One command updates the lists above and the data behind them.
+One command updates the lists on this page and the data behind them.
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
