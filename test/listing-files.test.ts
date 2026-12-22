@@ -83,3 +83,10 @@ test( 'No listing frontmatter properties end with backward slash', async () => {
 
     expect( noEndingBackSlashes( details ) ).toBe( true )
 } )
+
+test( 'Listing files come in the same order on every machine', async () => {
+    const listingFiles = await getListingFiles()
+
+    expect( listingFiles.length ).toBeGreaterThan( 0 )
+    expect( listingFiles ).toEqual( [ ...listingFiles ].sort() )
+} )

@@ -36,7 +36,9 @@ import {
 export async function getListingFiles () {
     const listingFiles = await glob( listingsGlobPattern )
 
-    return listingFiles
+    // Disk order differs between machines, and some titles have several pages.
+    // Without a fixed order each machine would settle on a different one.
+    return listingFiles.sort()
 }
 
 export async function getListingFromFile ( filePath: string ) {
