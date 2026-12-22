@@ -1,0 +1,11 @@
+{
+    "name": "marvelorder-home",
+    "main": "./worker.js",
+    "compatibility_date": "2026-06-01",
+    "workers_dev": false,
+    "preview_urls": false,
+    // Deploy with --var HOMEPAGE:netlify to put the old homepage back.
+    "vars": {"HOMEPAGE":"timeline"},
+    "services": [{"binding":"TIMELINE","service":"marvelorder-timeline"}],
+    "routes": [{"pattern":"marvelorder.com/*","zone_name":"marvelorder.com"}]
+}
