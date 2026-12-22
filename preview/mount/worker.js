@@ -24,7 +24,8 @@ export default {
         if (pages.has(local + "/")) return redirect(local + "/");
         let response;
         if (local === "/sitemap.xml") {
-            const urls = routes.filter(path => !path.startsWith("/title/"))
+            // The timeline's front page is listed as / by the site's own sitemap.
+            const urls = routes.filter(path => path !== "/" && !path.startsWith("/title/"))
                 .map(path => "<url><loc>https://marvelorder.com/timeline" + path + "</loc></url>");
             return new Response(request.method === "HEAD" ? null :
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>",

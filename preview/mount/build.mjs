@@ -44,12 +44,13 @@ mkdirSync(dest + "/pages");
 const routes = [...paths(rows), "/planner/", ...guides.map(g => g.path)];
 assert.equal(new Set(routes).size, routes.length);
 for (const [i, route] of routes.entries()) {
+    // The timeline is the homepage. /timeline/ stays up as a second address for it.
+    const canonical = "https://marvelorder.com" + (route === "/" ? "/" : "/timeline" + route);
     const html = read(route.slice(1) + "index.html")
         .replace('"url":"https://marvelorder.com/guides/', '"url":"https://marvelorder.com/timeline/guides/')
         .replaceAll(/(href|src)="\/(?!\/)/g, '$1="/timeline/')
-        .replace('rel="canonical" href="https://marvelorder.com/',
-            'rel="canonical" href="https://marvelorder.com/timeline/');
-    assert(html.includes('rel="canonical" href="https://marvelorder.com/timeline' + route + '"'));
+        .replace('rel="canonical" href="https://marvelorder.com' + route + '"', 'rel="canonical" href="' + canonical + '"');
+    assert.equal(html.split('rel="canonical" href="' + canonical + '"').length, 2, route);
     for (const [, path] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
         assert(path.startsWith("/timeline/"));
         const local = path.slice(9);

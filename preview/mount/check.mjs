@@ -14,7 +14,8 @@ for (const route of routes) {
     const response = await get(path);
     assert.equal(response.status, 200);
     assert.equal(response.headers.has("X-Robots-Tag"), route.startsWith("/title/"));
-    assert((await response.text()).includes('rel="canonical" href="' + origin + path + '"'));
+    const canonical = origin + (route === "/" ? "/" : path);
+    assert((await response.text()).includes('rel="canonical" href="' + canonical + '"'));
     const redirect = await get(path.slice(0,-1) + "?utm=test");
     assert.equal(redirect.status, 308);
     assert.equal(redirect.headers.get("location"), origin + path + "?utm=test");
@@ -26,7 +27,8 @@ assert.equal((await get("/timeline/", "HEAD")).body, null);
 assert.equal((await get("/timeline/", "POST")).status, 405);
 const xml = await (await get("/timeline/sitemap.xml")).text();
 assert(!xml.includes("/title/"));
-for (const route of routes.filter(path => !path.startsWith("/title/"))) {
+assert(!xml.includes("<loc>" + origin + "/timeline/</loc>"));
+for (const route of routes.filter(path => path !== "/" && !path.startsWith("/title/"))) {
     assert(xml.includes("<loc>" + origin + "/timeline" + route + "</loc>"));
 }
 const media = "/motion?url=" + encodeURIComponent("https://youtu.be/Q7GtCsXn1yE");
