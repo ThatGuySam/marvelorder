@@ -433,6 +433,76 @@ nav button[aria-current="true"]::after {
     width: auto;
     margin: 0 12px 6px 0;
 }
+#list {
+    width: auto;
+    margin: 0 auto 0 8px;
+    padding: 0 16px;
+    display: grid;
+    place-items: center;
+    white-space: nowrap;
+    text-decoration: none;
+    background: #0c0d1baf;
+    border: 1px solid #ffffff45;
+    backdrop-filter: blur(18px);
+    border-radius: 99px;
+    corner-shape: squircle;
+}
+#directory:has(.titles) {
+    padding-inline: 20px;
+}
+#directory:has(.titles) > * {
+    max-width: 46rem;
+    margin-inline: auto;
+}
+#directory .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+#directory .links a {
+    display: grid;
+    align-items: center;
+    margin: 0;
+    padding: 8px 16px;
+    text-decoration: none;
+}
+#directory .titles {
+    padding: 0;
+    list-style: none;
+}
+#directory .titles li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #ffffff1f;
+}
+#directory .titles a {
+    flex: 1;
+    margin: 0;
+    padding: 14px 0;
+    background: none;
+    border: 0;
+    text-underline-offset: 4px;
+}
+#directory .titles span {
+    color: #c5c6d4;
+    font-size: 14px;
+    text-align: right;
+}
+#directory:has(.titles) h2 {
+    margin-top: 48px;
+    scroll-margin-top: 72px;
+}
+#directory:has(.titles) > button {
+    position: sticky;
+    top: calc(12px - 5vh);
+    z-index: 1;
+    padding: 0 16px;
+    background: #242532;
+}
 html.starting #directory,
 body.ready:not(.reading) #directory {
     display: none;
@@ -659,6 +729,19 @@ dialog.details {
     .details .hero {
         margin: 18px auto;
         height: 105px;
+    }
+}
+@media (max-width: 1000px) {
+    footer:has(#list) #overview {
+        padding: 0;
+    }
+    footer:has(#list) #overview span {
+        display: none;
+    }
+}
+@media (max-width: 740px) {
+    #list {
+        margin-inline: auto;
     }
 }
 @media (max-width: 360px) {
@@ -956,6 +1039,6 @@ html.native-scroll body {
     inset: auto 0 0;
     transform: rotate(180deg);
 }
-html.scrolling :is(#catalog, #overview, #zoom) {
+html.scrolling :is(#catalog, #overview, #zoom, #list) {
     backdrop-filter: none;
 }

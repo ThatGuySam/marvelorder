@@ -22,6 +22,9 @@ export const records = await fetch("/catalog.json")
     .catch(() => fetch("/data.json").then((r) => r.json()));
 export const data = liveRows(records);
 const path = () => location.pathname.replace(/\/?$/, "/");
+// The homepage answers at / and at its earlier address.
+const isHome = (p) => p === "/" || p === "/timeline/";
+const homeTitle = document.title;
 const scrollMode = new URLSearchParams(location.search).get("scroll");
 export const nativeScroll = scrollMode !== "legacy";
 const scope = new URLSearchParams(location.search).get("scope");
@@ -151,14 +154,11 @@ export function installUI(api) {
         api.highlight(null);
         dialog.close();
         if (active) {
-            history.replaceState(
-                null,
-                "",
-                routeURL(returnPath || phasePath(api.getPhase()))
-            );
-            document.title = titleFor(
-                api.getRows()[api.getIndex()]?.phase ?? 6
-            );
+            const back = returnPath || phasePath(api.getPhase());
+            history.replaceState(null, "", routeURL(back));
+            document.title = isHome(back)
+                ? homeTitle
+                : titleFor(api.getRows()[api.getIndex()]?.phase ?? 6);
             active = null;
         }
     }
@@ -336,8 +336,12 @@ export function installUI(api) {
         if (!fromRoute) history.replaceState(null, "", routeURL(titlePath(r)));
         document.title = name(r) + " — Marvel Order";
     }
+    let landed;
     function sync(p, i) {
         if (active || !phases[p] || /\/for\/[^/]+\/$/.test(location.pathname) || /^#(studio|embed)=/.test(location.hash)) return;
+        // Search engines and shared links see the address and title at rest.
+        // Keep the homepage's own until the visitor reaches another era.
+        if (isHome(path()) && (landed ??= p) === p) return;
         const next = phasePath(p);
         if (path() !== next) history.replaceState(null, "", routeURL(next));
         document.title = titleFor(p);
@@ -377,6 +381,7 @@ export function installUI(api) {
             });
         link("My watchlist", new URL("./planner/", import.meta.url));
         action("Seen list", openSeenList);
+        link("Full list of titles", "/#directory");
         node("h3", "Viewing guides");
         for (const guide of guides) link(guide.label, guide.path);
         node("h3", "Jump to an era");
@@ -497,6 +502,7 @@ export function installUI(api) {
         });
         action("Browse the text index", () => {
             close();
+            if (fullList) return fullList.click();
             directory.replaceChildren(back);
             node("h1", "Marvel release index", directory);
             const list = node("ol", "", directory);
@@ -523,10 +529,38 @@ export function installUI(api) {
     directory.tabIndex = -1;
     const back = action(
         "Back to timeline",
-        () => document.body.classList.remove("reading"),
+        () => {
+            document.body.classList.remove("reading");
+            // The first paint reopens an index that was already scrolled.
+            directory.scrollTop = 0;
+            if (listed()) history.replaceState(null, "", location.pathname + location.search);
+        },
         directory
     );
     directory.prepend(back);
+    // The homepage's list opens at #directory, or at one of its headings.
+    const fullList = $("#list");
+    const listed = () => {
+        const target = document.getElementById(location.hash.slice(1));
+        return directory.contains(target) && target;
+    };
+    function showList(event) {
+        const target = listed();
+        if (event || target) document.body.classList.toggle("reading", !!target);
+        if (!target) return;
+        if (dialog.open) close();
+        document.documentElement.classList.remove("starting");
+        target.scrollIntoView();
+        directory.focus({ preventScroll: true });
+    }
+    if (fullList) {
+        fullList.onclick = () => {
+            if (!isHome(path())) history.replaceState(null, "", routeURL("/"));
+            document.title = homeTitle;
+        };
+        addEventListener("hashchange", showList);
+        showList();
+    }
     const openStudio = async (items) => {
         const starter = location.hash === "#studio";
         panel("studio", "Timeline studio");
