@@ -19,6 +19,8 @@ mkdirSync(shots, { recursive: true });
         const context = await browser.newContext({ viewport, reducedMotion: "reduce", ...options });
         const page = await context.newPage();
         page.problems = [];
+        // Cloudflare adds its analytics script to pages on the live site only.
+        page.on("request", (request) => { if (request.url().includes("static.cloudflareinsights.com")) page.counted = true; });
         page.on("pageerror", (error) => page.problems.push(error.message));
         page.on("response", (response) => {
             if (response.status() >= 400 && response.url().startsWith(site)) page.problems.push(response.status() + " " + response.url());
@@ -54,6 +56,7 @@ mkdirSync(shots, { recursive: true });
             await ready(page);
             await page.waitForTimeout(1500);
             assert.equal(at(page), "/?utm_source=x", "address kept on load");
+            if (live) assert(page.counted, "Cloudflare Web Analytics is missing");
             assert.equal(await page.title(), home);
             assert.equal(await page.locator("h1").count(), 1);
             await page.screenshot({ path: shots + "/" + size + "-timeline.png" });

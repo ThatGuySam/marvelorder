@@ -477,3 +477,84 @@ release.
 Sam authorized release of e8c33d0 to marvelorder-battleworld only. Expected previous version cdf29d41-cc9a-4e72-9998-b657153b3b51. Check the deployment list before retrying.
 
 Deployed e8c33d0 directly after the delegated attempt stopped before upload. Cloudflare version 40b71e2a-24b3-4c8f-b429-0816fd3a5f65 serves only the Battleworld routes. Production HTML, JS, CSS and font matched the release byte for byte.
+
+## Timeline as the homepage
+
+December 21. Built and checked on feat/timeline-homepage. Nothing is deployed yet.
+
+The timeline document is now the homepage. preview/mount serves it at
+/timeline/ with its canonical set to /. A second small Worker, marvelorder-home
+in preview/home, serves the same document at /. A route for / alone misses
+/?utm_source=x, so its route is marvelorder.com/*. It passes everything except
+/ to Netlify unchanged, and it falls back to the old homepage if the timeline
+fails. Routes for /timeline and /battleworld are more specific and still win.
+
+Checked with the unmodified branch built first as a control. That build
+matched all 423 live timeline pages and logos and every live script, style and
+data file. The new build differs in three files, the homepage document, ui.js
+and style.css. All other timeline pages are byte for byte the same.
+
+- node preview/home/check.mjs covers the head, old links, canonicals, query
+  strings, untouched paths, fallback and rollback without a network.
+- node preview/home/compare.mjs save|check FILE records 508 live addresses
+  and reports what changed. Two live readings a minute apart were identical.
+  Run through both Workers locally, only / and /timeline/ changed.
+- node preview/home/verify.cjs SHOTS [live] drives Chromium on phone and
+  desktop with scripts on and off. The seen, native, scroll, logos and planner
+  suites also passed. Safari and a real phone are unchecked.
+
+### Release
+
+Run from the repository root, with bun install done at the root and in
+preview/mount/account, and preview/site data and artwork copied from the last
+build. The live timeline Worker still runs the 42022b0 backend without the
+email binding. These steps keep it that way. Expected current version is
+b8a44d4f-b7b9-4ecc-ba17-95c115383a2d.
+
+1. Build and check.
+
+       node_modules/.bin/astro build --root preview
+       rm -rf preview/mount/dist && node preview/mount/build.mjs
+       node preview/mount/check.mjs && node preview/home/check.mjs
+       mkdir -p .artifacts && node preview/home/compare.mjs save .artifacts/before.json
+
+2. Assemble the timeline release and deploy it.
+
+       REL=$(mktemp -d)
+       git archive HEAD preview/mount preview/site/ics.js | tar -x -C "$REL"
+       git archive 42022b0 preview/mount/account/index.js preview/mount/corrections.js preview/mount/wrangler.jsonc | tar -x -C "$REL"
+       cp -r preview/mount/dist preview/mount/routes.json "$REL/preview/mount/"
+       cp -r preview/mount/account/node_modules "$REL/preview/mount/account/"
+       node_modules/.bin/wrangler deploy --config "$REL/preview/mount/wrangler.jsonc"
+       node preview/home/compare.mjs check .artifacts/before.json
+
+   Only /timeline/ and /timeline/sitemap.xml should change.
+
+3. Put the front Worker in place with the old homepage still showing. This
+   tests the pass-through on its own.
+
+       node_modules/.bin/wrangler deploy --config preview/home/wrangler.jsonc --var HOMEPAGE:netlify
+       node preview/home/compare.mjs check .artifacts/before.json
+
+   The result should match step 2. If any other address changed, delete the
+   marvelorder.com/* route under Workers Routes in the Cloudflare dashboard.
+
+4. Switch.
+
+       node_modules/.bin/wrangler deploy --config preview/home/wrangler.jsonc
+       node preview/home/compare.mjs check .artifacts/before.json
+       NODE_PATH=../recap-stories/node_modules node preview/home/verify.cjs .artifacts/home live
+
+   /, /?utm_source=x and /?fbclid=x should now change as well.
+
+### Rollback
+
+Repeat the first command of step 3. / returns to the Netlify homepage without
+a build. Netlify keeps building that page, so leave src/pages/index.astro in
+place.
+
+### Next
+
+The homepage no longer updates when main does. Its titles come from the
+timeline's own snapshot, taken December 12, and reach / only when the timeline
+is rebuilt and deployed. Automate that before relying on it.

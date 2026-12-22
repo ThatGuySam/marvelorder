@@ -14,3 +14,17 @@ Do not replace the domain with the preview Worker as built. On December 12 the [
 ## Reproduce the sitemap comparison
 
 Save the live sitemap-0.xml locally. From the repo root after building the preview, run `node preview/audit-migration.mjs .artifacts/live-map > .artifacts/route-map.json`. A nonzero exit flags uncovered paths for review. Of the 475 missing paths, 177 had one possible match via an original listing link, 14 had multiple and 284 had none. The script does not approve redirects or test a combined origin.
+
+## 21 December 2026. Only the homepage changes
+
+This narrows the advice above. The timeline becomes the page at https://marvelorder.com/ and nothing else moves. Replacing the whole domain is still wrong for the reason given at the top.
+
+- Every /en/, /stories/, guide, API, robots.txt and sitemap address stays on Netlify. The 475 addresses that would have returned 404 are untouched.
+- No address is retired, so no redirects are needed. Google's advice on yearlong redirects and quiet periods is for moves that change addresses.
+- The Search Console export in step 1 is no longer a condition. Search Console keeps [16 months of data](https://support.google.com/analytics/answer/10737381), so the period before the change can still be read afterwards.
+- /timeline/ keeps returning 200 because outreach links use it. Its canonical is now /, and it has left /timeline/sitemap.xml. sitemap-0.xml already lists /.
+- The old homepage linked 202 /en/ pages, 17 stories and three guides. The new one links 201, 17 and three in its HTML, and readers reach the same list from the Full list button. The missing one is an untitled Deadpool and X-Men project, which preview/policy.js keeps off the timeline until it is announced. Its page stays up and in the sitemap.
+- The timeline used to swap its address to /timeline/phase-six/ and its title to Phase Six as soon as it loaded. It now leaves both alone until the visitor reaches another era, so / is not listed or counted as Phase Six.
+- The Google tag in the old homepage is inside an HTML comment, so there is no Google Analytics history on / to protect.
+
+Expect rankings for / to move for a few weeks, because the address now has different content. See "Timeline as the homepage" in preview/PROGRESS.md for how it is served, checked and reversed.
