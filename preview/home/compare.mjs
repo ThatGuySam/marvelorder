@@ -8,7 +8,9 @@ import { createHash } from "node:crypto";
 const site = "https://marvelorder.com";
 const [mode, file, via = site] = process.argv.slice(2);
 if (!["save", "check"].includes(mode) || !file) throw Error("Usage: compare.mjs save|check FILE [ORIGIN]");
-const homepage = ["/", "/?utm_source=x", "/?fbclid=x", "/timeline/", "/timeline/sitemap.xml"];
+const homepage = ["/", "/?utm_source=x", "/?fbclid=x", "/timeline/", "/timeline/sitemap.xml",
+    // Creator links open their watchlists in the homepage document.
+    ...["disc-two", "techradar", "a-bit-of-everything"].map((name) => "/timeline/for/" + name + "/")];
 const extra = [
     "/index.html", "/robots.txt", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/favicon.ico", "/favicon.svg", "/og-image.png",
     "/en", "/en/", "/en/iron-man-1726", "/en/iron-man-1726?utm_source=x", "/en/captain-america-4-894205", "/marvel-phase-0", "/stories/phase-one",

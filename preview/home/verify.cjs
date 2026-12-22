@@ -13,10 +13,12 @@ mkdirSync(shots, { recursive: true });
     const local = server && (await server.ready).origin;
     const browser = await chromium.launch({
         executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
-        args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        // The second guard against counting this run as visits. See the route below.
+        args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+            "--host-resolver-rules=MAP *.google-analytics.com ~NOTFOUND, MAP *.analytics.google.com ~NOTFOUND, MAP *.doubleclick.net ~NOTFOUND"],
     });
     const open = async (path, viewport, options = {}) => {
-        const context = await browser.newContext({ viewport, reducedMotion: "reduce", ...options });
+        const context = await browser.newContext({ viewport, reducedMotion: "reduce", serviceWorkers: "block", ...options });
         const page = await context.newPage();
         page.problems = [];
         // Cloudflare adds its analytics script to pages on the live site only.
@@ -31,9 +33,19 @@ mkdirSync(shots, { recursive: true });
                 const response = await fetch(local + url.pathname + url.search, { redirect: "manual" });
                 await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
             });
+        // Load Google's real script, then keep what it would have sent.
+        page.hits = [];
+        await context.route(/^https:\/\/[^/]*(google|doubleclick)[^/]*\//, (route) => {
+            const url = route.request().url();
+            if (url.startsWith("https://www.googletagmanager.com/gtag/js?")) return route.continue();
+            for (const line of (route.request().postData() || "").split("\n"))
+                page.hits.push(Object.fromEntries([...new URL(url).searchParams, ...new URLSearchParams(line)]));
+            return route.fulfill({ status: 204 });
+        });
         await page.goto(site + path, { waitUntil: "load" });
         return page;
     };
+    const views = (page) => page.hits.filter((hit) => hit.en === "page_view").map((hit) => [hit.dl, hit.dt]);
     const ready = (page) => page.waitForFunction(() => document.body.classList.contains("ready"));
     const at = (page) => page.url().replace(site, "");
     const home = "Marvel Movies and Shows in Order | Marvel Order";
@@ -102,8 +114,42 @@ mkdirSync(shots, { recursive: true });
             await page.waitForFunction(() => document.body.classList.contains("reading"));
             assert.equal(at(page), "/#directory");
             assert.equal(await page.title(), home);
+
+            // The logo leads home from another era.
+            await page.getByRole("button", { name: "Back to timeline" }).click();
+            await page.keyboard.press("End");
+            await page.waitForFunction(() => /^\/timeline\/[^/]+\/$/.test(location.pathname));
+            await page.click("#home");
+            await page.waitForFunction(() => location.pathname === "/");
+            assert.equal(await page.title(), home);
             assert.deepEqual(page.problems, []);
+
+            // All of that was one page view. Google waits a second after an
+            // address change, and leaving sends whatever it still holds.
+            await page.waitForTimeout(2000);
+            await page.goto("about:blank");
+            await page.waitForTimeout(500);
+            assert.deepEqual(views(page), [[site + "/?utm_source=x", home]]);
             await page.context().close();
+
+            // Back from a title returns to the same place in the list.
+            const reader = await open("/#phase-three", viewport);
+            await reader.waitForFunction(() => document.body.classList.contains("reading"));
+            const row = reader.locator('#directory a[href*="/en/avengers-endgame-"]').first();
+            await row.scrollIntoViewIfNeeded();
+            const { y } = await row.boundingBox();
+            await row.click();
+            await reader.waitForURL(/\/en\/avengers-endgame-/);
+            await reader.goBack();
+            await reader.waitForFunction(() => document.body.classList.contains("reading"));
+            await reader.waitForTimeout(500);
+            assert.equal(at(reader), "/#phase-three");
+            const back = (await row.boundingBox()).y;
+            assert(Math.abs(back - y) < 4, "list moved from " + y + " to " + back);
+            await reader.locator('#directory .links a[href="#phase-one"]').click();
+            await reader.waitForTimeout(200);
+            assert((await reader.locator("#phase-one").boundingBox()).y < viewport.height / 2);
+            await reader.context().close();
 
             // Arriving straight at a heading, and at the earlier address.
             const deep = await open("/#phase-one", viewport);
@@ -135,6 +181,28 @@ mkdirSync(shots, { recursive: true });
         assert.deepEqual([at(tall), await tall.title()], ["/", home]);
         await tall.context().close();
 
+        // The logo again, this time from close by, where the timeline scrolls smoothly.
+        const moving = await open("/", sizes.desktop, { reducedMotion: "no-preference" });
+        await ready(moving);
+        for (let i = 0; i < 12 && at(moving) === "/"; i++) {
+            await moving.keyboard.press("ArrowRight");
+            await moving.waitForTimeout(700);
+        }
+        assert.match(at(moving), /^\/timeline\/[^/]+\/$/);
+        await moving.click("#home");
+        await moving.waitForFunction(() => location.pathname === "/");
+        await moving.waitForTimeout(1500);
+        assert.deepEqual([at(moving), await moving.title()], ["/", home]);
+
+        // An embedded timeline on someone else's site isn't a homepage visit.
+        await moving.goto("about:blank");
+        moving.hits.length = 0;
+        await moving.setContent('<iframe src="' + site + '/timeline/"></iframe>');
+        await moving.waitForTimeout(5000);
+        assert(await moving.frames()[1].locator("#rail").count());
+        assert.equal(moving.hits.length, 0);
+        await moving.context().close();
+
         // Footer controls stay clear of each other at every width.
         const wide = await open("/", sizes.desktop);
         await ready(wide);
@@ -149,7 +217,7 @@ mkdirSync(shots, { recursive: true });
                 assert(boxes[i].left >= boxes[i - 1].right, width + " " + JSON.stringify(boxes));
             assert(boxes.every((box) => box.left >= 0 && box.right <= width && box.height >= 44), width + " " + JSON.stringify(boxes));
         }
-        console.log("PASS tall window and footer at 13 widths");
+        console.log("PASS tall window, animated logo, embed and footer at 13 widths");
     } finally {
         await browser.close();
         await server?.dispose();

@@ -56,6 +56,15 @@ const schema = all(/<script type="application\/ld\+json">(.*?)<\/script>/gs).map
 assert.equal(schema.length, 1);
 assert.deepEqual([schema[0]["@type"], schema[0].name, schema[0].url], ["WebSite", "Marvel Order", site + "/"]);
 
+// The same Google property as the /en/ pages, on the homepage document only.
+const [, property] = readFileSync(new URL("../../src/components/meta/google-analytics.astro", import.meta.url), "utf8").match(/gaMeasurementId = '(G-\w+)'/);
+assert(html.includes('const id = "' + property + '"') && html.includes("googletagmanager.com/gtag/js"));
+const others = readdirSync(new URL("../mount/dist/pages/", import.meta.url)).filter((file) => file !== "0.html");
+assert(others.length > 200 && !others.some((file) => read("../mount/dist/pages/" + file).includes("googletagmanager")));
+
+// Without an account, wrangler stops when no one is there to pick one.
+assert.match(read("./wrangler.jsonc"), /"account_id": "[0-9a-f]{32}"/);
+
 // Links on the old homepage, captured from the live page on 21 December 2026.
 // Titles match on the trailing ID, so a renamed title still counts.
 const key = (path) => path.match(/^\/en\/.*-(\d+)\/$/)?.[1] ?? path;

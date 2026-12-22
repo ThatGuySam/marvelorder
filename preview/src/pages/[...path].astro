@@ -9,6 +9,8 @@ const {path}=Astro.props
 const doc=page(rows,path,lists)
 const home=path==='/'
 const site='https://marvelorder.com/'
+// The property that already counts the /en/ pages.
+const analytics='G-D07GXH7YVR'
 const schema={'@context':'https://schema.org','@type':'WebSite',name:'Marvel Order',alternateName:'MarvelOrder.com',url:site,description:doc.description}
 ---
 <!DOCTYPE html>
@@ -32,7 +34,24 @@ const schema={'@context':'https://schema.org','@type':'WebSite',name:'Marvel Ord
     <meta property="og:image:height" content="1170"/>
     <meta property="og:image:alt" content="Marvel Order"/>
     <meta name="twitter:card" content="summary_large_image"/>
-    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')}></script></Fragment>}
+    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')}></script>
+    <script define:vars={{id:analytics}}>
+        // Skip embedded timelines, previews and local builds.
+        if (location.hostname === "marvelorder.com" && self === top) {
+            window.dataLayer = [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag("js", new Date());
+            gtag("config", id, { page_location: location.href.split("#")[0], page_title: document.title });
+            // Google counts a page view each time the address changes, and the
+            // timeline changes it in every era. Google's script counts by
+            // replacing this function, so a fixed one keeps a visit to one view.
+            Object.defineProperty(history, "replaceState", { value: history.replaceState });
+            const tag = document.createElement("script");
+            tag.async = true;
+            tag.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+            document.head.append(tag);
+        }
+    </script></Fragment>}
     <link
         rel="preload"
         href="/bebas.ttf"
