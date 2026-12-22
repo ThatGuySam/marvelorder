@@ -593,3 +593,12 @@ before and after comparison, and because a rollback would send those links to th
 old homepage. In preview/mount/build.mjs, add
 .replaceAll('href="/timeline/"', 'href="/"') as the last step on html, and end
 the pattern in the link check below it with + instead of * so it skips /.
+
+### December 22 · Homepage release log
+
+Sam asked on December 21 to make the timeline the homepage. A Search Console
+property could not be confirmed. The domain has a google-site-verification
+record, and Cloudflare Web Analytics gives a second baseline. Releasing
+0c6094f to marvelorder-timeline from b8a44d4f-b7b9-4ecc-ba17-95c115383a2d,
+then marvelorder-home in HOMEPAGE=netlify mode, then the switch. Check the
+deployment lists before repeating any step.
