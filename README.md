@@ -123,7 +123,7 @@ MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Mar
 - June 18, 2027 - [Spider-Man: Beyond the Spider-Verse](https://marvelorder.com/en/spider-man-beyond-the-spider-verse-911916) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/spider-man-beyond-the-spider-verse-911916.md)
 - October 2027 - [Marvel Zombies: The Winter Soldier](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
 - December 17, 2027 - [Avengers: Secret Wars](https://marvelorder.com/en/avengers-secret-wars-1003598) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-secret-wars-1003598.md)
-- May 5, 2028 - [Untitled X-Men Film](https://marvelorder.com/en/untitled-x-men-film-1293690) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/untitled-x-men-film-1293690.md)
+- May 5, 2028 - [Untitled X-Men Movie](https://marvelorder.com/en/untitled-x-men-movie-1293690) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/untitled-x-men-movie-1293690.md)
 - July 28, 2028 - [Ghost Rider](https://marvelorder.com/en/ghost-rider-1738010) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/ghost-rider-1738010.md)
 - October 2028 - [Marvel Zombies: The Fist of Khonshu](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
 - December 15, 2028 - [Black Panther 3](https://marvelorder.com/en/black-panther-3-1386618) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/black-panther-3-1386618.md)
