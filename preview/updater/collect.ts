@@ -11,7 +11,7 @@ import { parseCorrections, type ReleaseCorrection } from "../../src/helpers/node
 import type { DisneyOrder } from "../../src/helpers/node/updater/disney-order";
 import { fetchJson, type FetchLike } from "../../src/helpers/node/updater/fetch-source";
 import { makePageFinder } from "../../src/helpers/node/updater/find-listing";
-import type { McuReleases } from "../../src/helpers/node/updater/mcu-releases";
+import { getReleaseLabel, type McuReleases } from "../../src/helpers/node/updater/mcu-releases";
 import { isFutureDate } from "../../src/helpers/node/updater/release-date";
 import {
     parseAcceptedOrder,
@@ -135,8 +135,8 @@ async function collectCorrections(previous: ReleaseCorrection[], state: UpdateSt
     return { data, report };
 }
 
-const getLabel = ({ title, season = "", date }: { title: string; season?: string; date: string }) =>
-    [date || "no date", title, season].filter(Boolean).join(" ");
+const getLabel = (release: { title: string; season?: string; date: string }) =>
+    (release.date || "no date") + " " + getReleaseLabel(release);
 
 // What the website would show has to be exactly what the list says.
 export function compareSides(releases: ResolvedRelease[], rows: CatalogRow[], snapshotDate: string, today: string) {
