@@ -41,7 +41,7 @@ test( 'Authoritative release date overrides replace stale or missing studio date
         {},
     )
 
-    expect( spiderManOverride?.value ).toBe( '2026-07-31' )
+    expect( spiderManOverride?.date ).toBe( '2026-07-31' )
     expect( beyondSpiderVerse.release_date ).toBe( '2027-06-18' )
     expect( brandNewDay.release_date ).toBe( '2026-07-31' )
 } )

@@ -1,116 +1,36 @@
 import type { Listing } from '~/src/helpers/types.ts'
 
-type ListingDateField = 'first_air_date' | 'release_date'
-
-interface AuthoritativeReleaseDateOverride {
-    dateField: ListingDateField
-    sourceUrl: string
-    value: string
-    verifiedAt: string
-    titleIncludes?: string
-    titleEquals?: string
-}
-
-const authoritativeReleaseDateOverrides: Array<AuthoritativeReleaseDateOverride & { id: number }> = [
-    {
-        id: 969681,
-        dateField: 'release_date',
-        sourceUrl: 'https://www.sony.com/en/SonyInfo/IR/library/presen/er/pdf/24q3_sonyspeech.pdf',
-        value: '2026-07-31',
-        verifiedAt: '2026-03-12',
-    },
-    {
-        id: 911916,
-        dateField: 'release_date',
-        sourceUrl: 'https://www.sony.com/en/SonyInfo/IR/library/presen/er/pdf/24q3_sonyspeech.pdf',
-        value: '2027-06-18',
-        verifiedAt: '2026-03-12',
-    },
-    {
-        id: 1003596,
-        dateField: 'release_date',
-        sourceUrl: 'https://www.marvel.com/movies/avengers-doomsday',
-        value: '2026-12-18',
-        verifiedAt: '2026-07-27',
-        titleIncludes: 'avengers doomsday',
-    },
-    {
-        id: 1003598,
-        dateField: 'release_date',
-        sourceUrl: 'https://www.marvel.com/movies/avengers-secret-wars',
-        value: '2027-12-17',
-        verifiedAt: '2026-07-27',
-    },
-    {
-        id: 1386618,
-        dateField: 'release_date',
-        sourceUrl: 'https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/',
-        value: '2028-12-15',
-        verifiedAt: '2026-07-27',
-        titleEquals: 'black panther 3',
-    },
-    {
-        id: 1037199,
-        dateField: 'release_date',
-        sourceUrl: 'https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/',
-        value: '2028-12-15',
-        verifiedAt: '2026-07-27',
-        titleEquals: 'black panther 3',
-    },
-    {
-        id: 1738010,
-        dateField: 'release_date',
-        sourceUrl: 'https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/',
-        value: '2028',
-        verifiedAt: '2026-07-27',
-        titleIncludes: 'ghost rider',
-    },
-    {
-        id: 213375,
-        dateField: 'first_air_date',
-        sourceUrl: 'https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/',
-        value: '2026-10-13',
-        verifiedAt: '2026-12-21',
-        titleIncludes: 'visionquest',
-    },
-    {
-        id: 1293690,
-        dateField: 'release_date',
-        sourceUrl: 'https://au.variety.com/2026/film/news/x-men-release-date-marvel-reboot-39422/',
-        value: '2028-05-05',
-        verifiedAt: '2026-12-21',
-        titleIncludes: 'x men',
-    },
-]
+import {
+    checkedInCorrections,
+    isCorrectionFor,
+    pickPageDate,
+} from '~/src/helpers/node/updater/corrections.ts'
 
 function isMeaningfulString ( value: unknown ): value is string {
     return typeof value === 'string' && value.trim().length > 0
 }
 
+// The hand-checked date for a title page, if there is one.
+// Corrections for a later season say nothing about the page, which carries the first release.
 export function getAuthoritativeReleaseDateOverride ( listing: Pick<Listing, 'id'> & Partial<Pick<Listing, 'title'>> ) {
     if ( typeof listing.id !== 'number' ) {
         return null
     }
 
-    const normalizedTitle = typeof listing.title === 'string'
-        ? listing.title.toLowerCase().replace( /[^a-z0-9]+/g, ' ' ).trim()
-        : ''
+    const correction = checkedInCorrections.find( correction => !correction.season
+        && !!correction.date
+        && correction.id.split( '/' )[ 1 ] === String( listing.id )
+        && isCorrectionFor( correction, listing.title ) )
 
-    return authoritativeReleaseDateOverrides.find( ( override ) => {
-        if ( override.id !== listing.id ) {
-            return false
-        }
+    if ( !correction?.date ) {
+        return null
+    }
 
-        if ( !override.titleIncludes ) {
-            if ( !override.titleEquals ) {
-                return true
-            }
-
-            return normalizedTitle === override.titleEquals
-        }
-
-        return normalizedTitle.includes( override.titleIncludes )
-    } ) || null
+    return {
+        ...correction,
+        date: correction.date,
+        dateField: correction.id.startsWith( 'tv/' ) ? 'first_air_date' as const : 'release_date' as const,
+    }
 }
 
 export function normalizeListingObservation (
@@ -129,10 +49,12 @@ export function normalizeListingObservation (
         normalizedListing.first_air_date = tmdbListing.first_air_date
     }
 
-    const releaseDateOverride = getAuthoritativeReleaseDateOverride( normalizedListing )
+    const override = getAuthoritativeReleaseDateOverride( normalizedListing )
 
-    if ( releaseDateOverride ) {
-        normalizedListing[ releaseDateOverride.dateField ] = releaseDateOverride.value
+    if ( override ) {
+        const pageDate = normalizedListing[ override.dateField ]
+
+        normalizedListing[ override.dateField ] = pickPageDate( isMeaningfulString( pageDate ) ? pageDate : '', override )
     }
 
     return normalizedListing
