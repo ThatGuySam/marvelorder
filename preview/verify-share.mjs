@@ -28,6 +28,23 @@ for (const bad of [
 ])
     assert.throws(() => readTimeline(bad, catalog));
 
+// Titles that release data adds: no TMDB number, and seasons with names
+const zodiac = { tmdb: "title/zodiac", title: "Zodiac" };
+const second2 = { ...zodiac, season: "Season 2" };
+const winter = { tmdb: "tv/138505", title: "Marvel Zombies", season: "The Winter Soldier" };
+const later = { ...winter, season: "Season 2" };
+const added = [zodiac, second2, winter, later];
+assert.equal(hash(added), "#studio=1.0.-zodiac.-zodiac--2.5xqr--the-winter-soldier.5xqr-2");
+assert.deepEqual(readTimeline(hash(added), [...catalog, ...added]).records, added);
+assert.deepEqual(readTimeline(link, [...catalog, ...added]).records, [first, second]);
+// Once TMDB has a number for it, the old link still finds it.
+const numbered = { ...zodiac, tmdb: "tv/999" };
+assert.deepEqual(readTimeline(hash([zodiac]), [...catalog, numbered]).records, [numbered]);
+// One title no link can name leaves the rest alone.
+const odd = { tmdb: "odd", title: "Odd" };
+assert.deepEqual(readTimeline(link, [odd, first, second]).records, [first, second]);
+assert.throws(() => hash([odd]));
+
 for (let i = 0; i < catalog.length; i += limit) {
     const records = catalog.slice(i, i + limit).reverse();
     for (const sky of ["Aurora", "Nebula", "Stars"])
