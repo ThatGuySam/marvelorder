@@ -1,5 +1,8 @@
 # Preview catalog sync
 
+This feeds only the preview site at marvelorder-stellar-preview. The live website gets its
+release data from [the updater](../updater/README.md). It uses this Worker for /motion alone.
+
 The preview Worker runs the scheduled refresh at 09:17 UTC.
 
 Bind `CATALOG` to Workers KV and `ASSETS` to the existing static assets. Refresh

@@ -31,6 +31,13 @@ The modules below never touch files, so they also run in a Worker.
   when the snapshot was taken stay as they are.
 - release-id.ts names a release the same way everywhere, such as movie/1738010,
   tv/138503/season-2 or title/zodiac.
+- release-record.ts describes and checks the record that the updater stores and the
+  timeline serves.
+
+[The updater](updater/README.md) runs these on Cloudflare four times a day. The live
+timeline puts the result on top of data.json when it serves a page, so the site changes
+without a build. snapshot.json says when data.json was made and which file it describes.
+bun preview/build.ts writes both.
 
 To correct a title, edit release-corrections.json. corrections.ts lists the
 fields and says which side wins. In short, a correction fills gaps and beats the

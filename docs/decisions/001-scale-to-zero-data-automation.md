@@ -184,3 +184,22 @@ The architecture satisfies this decision when:
 - strong new titles, title changes, dates, and logos publish automatically
 - ambiguous candidates remain non-public and do not accumulate as assigned work
 - generated data, audit output, and Git history explain every automatic change
+
+## Amendment, 2026-12-22: a scheduled collector on Cloudflare
+
+The timeline is now the homepage, and Netlify does not build it. A commit alone no longer
+reached the site. Sam asked for automatic updates that run on Cloudflare and keep the README
+and the website the same.
+
+Section 7 said no always-on worker or database. This decision allows two small pieces instead:
+
+- A Worker that runs four times a day and stops (`preview/updater`)
+- One record in Workers KV, which holds the accepted data and what is waiting for a second look
+
+Everything else stands. The rules for accepting data are the same code in both places.
+Uncertainty still suppresses a change, a failed run still keeps the last good data, and no one
+has to approve or clear anything. The website works without the Worker and without KV, because
+the timeline carries its own packaged catalog. Corrections are still made in this repository.
+
+Reading that record happens while serving a page. That is a read from Cloudflare's own storage,
+never from a source, so a source that is down cannot slow down or break a page.
