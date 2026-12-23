@@ -24,6 +24,7 @@
         "preview": "astro preview",
         "deploy:worker-images": "wrangler deploy --config wrangler.image-spike.jsonc",
         "update": "bun scripts/update.ts",
+        "check:live": "bun scripts/check-live.ts",
         "add-amazon-links": "bunx tsx scripts/add-amazon-links.ts",
         "write-filter-stories": "tsx scripts/write-filter-stories.ts",
         "write-movies-fandom-timeline": "tsx scripts/write-movies-fandom-timeline.ts",

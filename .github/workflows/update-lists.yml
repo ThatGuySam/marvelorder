@@ -1,7 +1,8 @@
 name: Update lists
 
-# Runs `bun run update`, the same command as on any other machine.
-# See docs/decisions/001-scale-to-zero-data-automation.md
+# Runs `bun run update`, the same command as on any other machine. It takes the release data
+# from marvelorder.com, where a Cloudflare Worker collects it at 01:41, 07:41, 13:41 and 19:41 UTC.
+# See "How updates work" in README.md and docs/decisions/001-scale-to-zero-data-automation.md
 
 on:
   schedule:
@@ -49,6 +50,11 @@ jobs:
           # Optional. Without this secret, title details stay as they are.
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: bun run update
+
+      # Says in the summary whether the README and the website agree. Never fails the run:
+      # the website can be a few hours ahead, and the update above has already done what it can.
+      - name: Compare the README with the website
+        run: bun run check:live README.md || true
 
       - name: Collect changes
         id: changes
@@ -107,10 +113,10 @@ jobs:
         run: |
           git apply --index --include='README.md' --include='src/json/*' --include='src/pages/en/*' "$RUNNER_TEMP/update/update.patch"
 
-          # Netlify builds every push to main. Skip that when only the README and
-          # the updater's own files changed, because the site does not read them.
+          # Netlify builds every push to main. Skip that when only the README and the updater's
+          # memory changed. The site reads all the other files.
           note=''
-          if git diff --cached --quiet -- src/pages/en src/json/listings.json; then
+          if git diff --cached --quiet -- . ':(exclude)README.md' ':(exclude)src/json/update-state.json'; then
             note=' [skip netlify]'
           fi
 
