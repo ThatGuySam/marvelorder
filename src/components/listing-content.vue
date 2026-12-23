@@ -16,7 +16,24 @@
         </h1>
 
         <div
-            v-if="daysUntilRelease !== null"
+            v-if="upcomingDates.length > 0"
+            class="flex w-full flex-col gap-4"
+        >
+            <div
+                v-for="{ label, date } in upcomingDates"
+                :key="label"
+            >
+                <div class="text-xs">
+                    {{ label }}
+                </div>
+                <div class="text-2xl font-bold">
+                    {{ date }}
+                </div>
+            </div>
+        </div>
+
+        <div
+            v-else-if="daysUntilRelease !== null"
             class="w-full"
         >
             <div class="text-xs">
@@ -62,6 +79,12 @@
                 v-if="isMcuSheetOrdered(mappedListing)"
             >
                 Timeline Order data via <a class="underline" href="https://docs.google.com/spreadsheets/d/1Xfe--9Wshbb3ru0JplA2PnEwN7mVawazKmhWJjr_wKs/edit#gid=0">r/MarvelStudios MCU Viewing</a>
+            </div>
+
+            <div
+                v-if="mappedListing.isDisneyPlusOrdered"
+            >
+                Disney+ order via <a class="underline" href="https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline">Wikipedia</a> (<a class="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>)
             </div>
         </div>
 
@@ -110,6 +133,11 @@ const now = DateTime.now()
 
 type ListingLike = Listing | MappedListing
 
+interface UpcomingDate {
+    label: string
+    date: string
+}
+
 interface ListingLink {
     enabled: boolean
     label: string
@@ -130,13 +158,20 @@ export default defineComponent( {
             type: String,
             default: 'listing-column',
         },
+        // Set on a title page, which is built once and stays the same for weeks.
+        // Lists run in the browser and count the days themselves.
+        upcomingDates: {
+            type: Array as PropType<UpcomingDate[]>,
+            default: () => [],
+        },
     },
     computed: {
         mappedListing (): MappedListing {
             return ensureMappedListing( this.listing )
         },
         daysUntilRelease (): number | null {
-            if ( !isUpcoming( this.mappedListing ) ) {
+            // Only a day can be counted down to, not a month or a year
+            if ( this.context === 'listing-page' || !this.mappedListing.hasSpecificDate || !isUpcoming( this.mappedListing ) ) {
                 return null
             }
 

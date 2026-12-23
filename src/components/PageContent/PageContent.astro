@@ -1,6 +1,7 @@
 ---
 // @ts-ignore
 import { getSingleListingFromUrl } from '~/src/helpers/node/listing-files'
+import { getPageTitle, getUpcomingDates } from '~/src/helpers/node/release-pages'
 
 
 import MoreMenu from '../RightSidebar/MoreMenu.astro';
@@ -12,8 +13,11 @@ import ListingTimeline from '~/src/components/PageContent/listing-timeline.astro
 
 const { content, githubEditUrl } = Astro.props
 
-const rawListing = await getSingleListingFromUrl( Astro.url.href )
-
+const pageListing = await getSingleListingFromUrl( Astro.url.href )
+const rawListing = {
+	...pageListing,
+	title: getPageTitle( pageListing.title, Astro.url.pathname ),
+}
 
 ---
 
@@ -38,6 +42,7 @@ const rawListing = await getSingleListingFromUrl( Astro.url.href )
 		<ListingContent
 			listing={ rawListing }
 			context="listing-page"
+			upcomingDates={ getUpcomingDates( pageListing ) }
 			class="relative h-full px-8"
 		/>
 

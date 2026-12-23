@@ -91,6 +91,10 @@ export function getIsoDate ( listing: Listing ) {
 }
 
 export function makeListingEndpoint ( listing: Listing ) {
+    if ( listing.pageUrl ) {
+        return listing.pageUrl
+    }
+
     // Throw if id is not number
     if ( typeof listing.id !== 'number' ) {
         throw new TypeError( `Listing id must be a number and not empty. Got ${ listing.id }` )

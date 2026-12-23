@@ -3,13 +3,14 @@
 import { convertNullValuesForAstro } from '~/src/helpers/listing'
 // @ts-ignore
 import { getHomepageListings } from '~/src/helpers/node/homepage-listings'
+import { withReleaseDates } from '~/src/helpers/node/release-pages'
 
 import Layout from '../layouts/HorizontalScroll.astro'
 import ListingRow from '../components/listing-row.vue'
 
 export const prerender = true
 
-const listings = await getHomepageListings()
+const listings = withReleaseDates( await getHomepageListings() )
 
 ---
 <Layout>

@@ -76,6 +76,10 @@ export interface Listing {
     mcuTimelineOrder?: number
     homepageSeasonLabel?: string
     homepageSeasonKey?: string
+    // Where a title without a page under /en/ leads
+    pageUrl?: string
+    // Placed by the Disney+ order instead of the archived spreadsheet
+    isDisneyPlusOrdered?: boolean
 
     // "origin_country": [
     //     "US"

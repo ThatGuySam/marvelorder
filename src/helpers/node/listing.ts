@@ -182,6 +182,11 @@ export class MappedListing {
     }
 
     get githubEditUrl (): string {
+        // No page of its own, so a correction is the way to change it
+        if ( this.sourceListing.pageUrl ) {
+            return `${ CONFIG.GITHUB_EDIT_URL }src/json/release-corrections.json`
+        }
+
         return `${ CONFIG.GITHUB_EDIT_URL }src/pages${ this.endpoint }.md`
     }
 
