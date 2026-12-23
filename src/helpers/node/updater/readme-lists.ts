@@ -12,12 +12,13 @@ import {
 } from '~/src/helpers/node/timeline-matcher.ts'
 import type { DisneyOrder } from '~/src/helpers/node/updater/disney-order.ts'
 import {
+    findReleaseListing,
     isSeriesListing,
     makeListingFinder,
-    type ListingFinder,
 } from '~/src/helpers/node/updater/find-listing.ts'
 import {
     getReleaseLabel,
+    groupByTitle,
     isBackedRelease,
     type McuRelease,
 } from '~/src/helpers/node/updater/mcu-releases.ts'
@@ -80,34 +81,6 @@ function getMediaLabel ( listing: MappedListing | null, releases: McuRelease[] )
     }
 
     return releases.some( release => release.type === 'series' ) ? mediaLabels.series : mediaLabels.movie
-}
-
-function groupByTitle ( releases: McuRelease[] ) {
-    const groups = new Map<string, McuRelease[]>()
-
-    for ( const release of releases ) {
-        const key = getTitleKey( release.title )
-
-        groups.set( key, [ ...( groups.get( key ) || [] ), release ] )
-    }
-
-    return groups
-}
-
-// The page for a title is found by its first release, also when a later season is asked for
-function findReleaseListing ( findListing: ListingFinder, title: string, titleReleases: McuRelease[] ) {
-    const firstDate = titleReleases
-        .map( release => release.date )
-        .filter( date => date.length > 0 )
-        .sort( ( dateA, dateB ) => getDateSortValue( dateA ) < getDateSortValue( dateB ) ? -1 : 1 )[ 0 ]
-
-    const types = new Set( titleReleases.map( release => release.type ) )
-
-    return findListing( {
-        title,
-        date: firstDate,
-        kind: types.has( 'series' ) ? 'series' : ( types.has( 'film' ) ? 'movie' : undefined ),
-    } )
 }
 
 export function makeInUniverseList ( order: DisneyOrder, releases: McuRelease[], listings: Listing[], today: string ): ReadmeList {

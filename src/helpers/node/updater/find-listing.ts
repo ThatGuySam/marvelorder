@@ -7,10 +7,13 @@ import {
     type MappedListing,
 } from '~/src/helpers/node/listing.ts'
 import { isPrimaryTimelineCandidate } from '~/src/helpers/node/timeline-matcher.ts'
+import type { McuRelease } from '~/src/helpers/node/updater/mcu-releases.ts'
 import {
+    getDateSortValue,
     getDaysBetween,
     isExactDate,
     isReleaseDate,
+    sameReleaseDays,
 } from '~/src/helpers/node/updater/release-date.ts'
 import { getTitleKey } from '~/src/helpers/node/updater/title-key.ts'
 import type { Listing } from '~/src/helpers/types.ts'
@@ -26,9 +29,6 @@ export type ListingFinder = ( target: ListingTarget ) => MappedListing | null
 
 // The first MCU release. Undated MCU titles never mean an older film or show.
 const firstMcuMonth = '2008-04'
-
-// Release dates differ by days between countries
-const sameReleaseDays = 45
 
 export function isSeriesListing ( listing: Pick<Listing, 'tags' | 'first_air_date' | 'type'> ) {
     return listing.type === 'tv' || !!listing.tags?.includes( 'tv' ) || !!listing.first_air_date
@@ -101,6 +101,22 @@ export function makeListingFinder ( listings: Listing[] ): ListingFinder {
 
         return bestListing
     }
+}
+
+// The page for a title is found by its first release, also when a later season is asked for
+export function findReleaseListing ( findListing: ListingFinder, title: string, titleReleases: McuRelease[] ) {
+    const firstDate = titleReleases
+        .map( release => release.date )
+        .filter( date => date.length > 0 )
+        .sort( ( dateA, dateB ) => getDateSortValue( dateA ) < getDateSortValue( dateB ) ? -1 : 1 )[ 0 ]
+
+    const types = new Set( titleReleases.map( release => release.type ) )
+
+    return findListing( {
+        title,
+        date: firstDate,
+        kind: types.has( 'series' ) ? 'series' : ( types.has( 'film' ) ? 'movie' : undefined ),
+    } )
 }
 
 // Names the title page behind an entry of the Disney+ order.

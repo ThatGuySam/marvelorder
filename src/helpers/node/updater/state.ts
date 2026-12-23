@@ -1,9 +1,4 @@
-import fs from 'fs-extra'
-
-import { storePath } from '~/src/config.ts'
 import { getDaysBetween } from '~/src/helpers/node/updater/release-date.ts'
-
-export const updateStatePath = `${ storePath }/update-state.json`
 
 const hourMs = 60 * 60 * 1000
 
@@ -136,29 +131,4 @@ export class UpdateState {
             candidates: sortKeys( this.candidates ),
         }
     }
-}
-
-export async function readUpdateState ( now = new Date() ) {
-    const data = await fs.pathExists( updateStatePath )
-        ? await fs.readJson( updateStatePath )
-        : {}
-
-    return new UpdateState( data, now )
-}
-
-// Leaves the file alone when nothing changed, so its date and Git stay quiet.
-export async function writeFileIfChanged ( path: string, content: string ) {
-    const existing = await fs.pathExists( path ) ? await fs.readFile( path, 'utf8' ) : null
-
-    if ( existing === content ) {
-        return false
-    }
-
-    await fs.outputFile( path, content )
-
-    return true
-}
-
-export async function writeJsonIfChanged ( path: string, data: unknown ) {
-    return writeFileIfChanged( path, `${ JSON.stringify( data, null, 4 ) }\n` )
 }

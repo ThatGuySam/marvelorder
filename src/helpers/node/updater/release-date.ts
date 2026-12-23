@@ -1,6 +1,9 @@
 // Release dates come as a day, a month, or only a year: 2027-01-13, 2027-03, 2028.
 // These helpers never invent the missing part.
 
+// The same release differs by days between countries and between sources
+export const sameReleaseDays = 45
+
 export const releaseDatePattern = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
 
 export function isReleaseDate ( date: string ) {

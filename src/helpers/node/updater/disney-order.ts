@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto'
 
-import fs from 'fs-extra'
 import { parseHTML } from 'linkedom'
 
-import { storePath } from '~/src/config.ts'
 import {
     getTitleKey,
     isPlainTitle,
@@ -17,8 +15,6 @@ import {
 // Disney's own API answers "location.invalid" to servers, and its collection stopped
 // at The Marvels. Wikipedia keeps a copy of the order shown on Disney+ and dates it.
 export const disneyOrderPage = 'Marvel Cinematic Universe timeline'
-
-export const disneyOrderPath = `${ storePath }/disney-plus-order.json`
 
 export const disneyOrderStateKey = 'disney-order'
 
@@ -306,8 +302,4 @@ export function decideDisneyOrder (
         status: 'updated',
         notes,
     }
-}
-
-export async function readDisneyOrder (): Promise<DisneyOrder | null> {
-    return await fs.pathExists( disneyOrderPath ) ? fs.readJson( disneyOrderPath ) : null
 }

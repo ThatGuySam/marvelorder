@@ -1,7 +1,5 @@
-import fs from 'fs-extra'
 import { parseHTML } from 'linkedom'
 
-import { storePath } from '~/src/config.ts'
 import type { SourceDecision } from '~/src/helpers/node/updater/disney-order.ts'
 import {
     getDaysBetween,
@@ -20,8 +18,6 @@ import {
 
 // One page that carries every MCU film, series season and special with its date
 export const mcuReleasesPage = 'Outline of the Marvel Cinematic Universe'
-
-export const mcuReleasesPath = `${ storePath }/mcu-releases.json`
 
 export const mcuReleasesStateKey = 'mcu-releases'
 
@@ -67,6 +63,18 @@ export function getReleaseLabel ( { title, season }: Pick<McuRelease, 'title' | 
     }
 
     return /^\d+$/.test( season ) ? `${ title }: Season ${ season }` : `${ title }: ${ season }`
+}
+
+export function groupByTitle ( releases: McuRelease[] ) {
+    const groups = new Map<string, McuRelease[]>()
+
+    for ( const release of releases ) {
+        const key = getTitleKey( release.title )
+
+        groups.set( key, [ ...( groups.get( key ) || [] ), release ] )
+    }
+
+    return groups
 }
 
 function getText ( element: any ) {
@@ -338,8 +346,4 @@ export function decideMcuReleases ( previous: McuReleases | null, observed: McuR
 // and return on their own if the source gives them again.
 export function isBackedRelease ( release: McuRelease, today: string ) {
     return !release.unconfirmedSince || getDaysBetween( release.unconfirmedSince, today ) < unconfirmedGraceDays
-}
-
-export async function readMcuReleases (): Promise<McuReleases | null> {
-    return await fs.pathExists( mcuReleasesPath ) ? fs.readJson( mcuReleasesPath ) : null
 }

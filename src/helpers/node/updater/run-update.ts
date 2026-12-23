@@ -4,27 +4,23 @@ import { storePath } from '~/src/config.ts'
 import { getAllListings } from '~/src/helpers/node/listing-files.ts'
 import { replaceReadmeList } from '~/src/helpers/node/readme.ts'
 import {
-    decideDisneyOrder,
-    disneyOrderPage,
+    collectDisneyOrder,
+    collectMcuReleases,
+    runSource,
+    type SourceReport,
+} from '~/src/helpers/node/updater/collect-source.ts'
+import {
     disneyOrderPath,
-    disneyOrderStateKey,
-    parseDisneyOrder,
-    readDisneyOrder,
-    type SourceDecision,
-} from '~/src/helpers/node/updater/disney-order.ts'
-import {
-    fetchWikipediaHtml,
-    type FetchLike,
-} from '~/src/helpers/node/updater/fetch-source.ts'
-import { makePageFinder } from '~/src/helpers/node/updater/find-listing.ts'
-import {
-    decideMcuReleases,
-    mcuReleasesPage,
     mcuReleasesPath,
-    mcuReleasesStateKey,
-    parseMcuReleases,
+    readDisneyOrder,
     readMcuReleases,
-} from '~/src/helpers/node/updater/mcu-releases.ts'
+    readUpdateState,
+    updateStatePath,
+    writeFileIfChanged,
+    writeJsonIfChanged,
+} from '~/src/helpers/node/updater/data-files.ts'
+import type { FetchLike } from '~/src/helpers/node/updater/fetch-source.ts'
+import { makePageFinder } from '~/src/helpers/node/updater/find-listing.ts'
 import {
     makeDatedMarkdown,
     makeInUniverseList,
@@ -34,13 +30,7 @@ import {
     makeUpcomingList,
     makeViewingOrderList,
 } from '~/src/helpers/node/updater/readme-lists.ts'
-import {
-    readUpdateState,
-    updateStatePath,
-    writeFileIfChanged,
-    writeJsonIfChanged,
-    type UpdateState,
-} from '~/src/helpers/node/updater/state.ts'
+import type { UpdateState } from '~/src/helpers/node/updater/state.ts'
 import {
     applyFiles,
     decideTmdbListings,
@@ -52,16 +42,6 @@ import {
 } from '~/src/helpers/node/updater/tmdb.ts'
 
 const readmePath = './README.md'
-
-export interface SourceReport {
-    name: string
-    // refused: the source failed or looked wrong, so the data we had was kept
-    status: 'updated' | 'unchanged' | 'waiting' | 'refused' | 'skipped'
-    notes: string[]
-    // Date of the data now in use
-    dataFrom?: string
-    failingSince?: string
-}
 
 export interface UpdateReport {
     ranAt: string
@@ -84,86 +64,6 @@ export interface UpdateOptions {
     checkSite?: () => Promise<boolean> | boolean
 }
 
-// Runs one source on its own. Whatever goes wrong in it ends here,
-// with the last good data still in place.
-async function runSource ( { key, name, state, run }: {
-    key: string
-    name: string
-    state: UpdateState
-    run: () => Promise<Omit<SourceReport, 'name'>>
-} ): Promise<SourceReport> {
-    let report: Omit<SourceReport, 'name'>
-
-    try {
-        report = await run()
-    }
-    catch ( error ) {
-        report = {
-            status: 'refused',
-            notes: [ `Kept what we had: ${ ( error as Error ).message }.` ],
-        }
-    }
-
-    if ( report.status === 'refused' ) {
-        return { name, ...report, failingSince: state.markFailing( key ) }
-    }
-
-    if ( report.status !== 'skipped' ) {
-        state.markWorking( key )
-    }
-
-    return { name, ...report }
-}
-
-async function runWikipediaSource<Parsed, Data extends { acceptedAt: string }> ( {
-    key,
-    name,
-    page,
-    path,
-    previous,
-    parse,
-    decide,
-    state,
-    fetcher,
-}: {
-    key: string
-    name: string
-    page: string
-    path: string
-    previous: Data | null
-    parse: ( html: string ) => Parsed
-    decide: ( previous: Data | null, parsed: Parsed, state: UpdateState ) => SourceDecision<Data>
-    state: UpdateState
-    fetcher?: FetchLike
-} ) {
-    let data = previous
-
-    const report = await runSource( {
-        key,
-        name,
-        state,
-        run: async () => {
-            const decision = decide( previous, parse( await fetchWikipediaHtml( page, fetcher ) ), state )
-
-            if ( decision.status === 'updated' ) {
-                await writeJsonIfChanged( path, decision.data )
-            }
-
-            data = decision.data
-
-            return {
-                status: decision.status,
-                notes: decision.notes,
-            }
-        },
-    } )
-
-    return {
-        data,
-        report: { ...report, dataFrom: data?.acceptedAt },
-    }
-}
-
 export async function runUpdate ( {
     now = new Date(),
     fetcher,
@@ -177,16 +77,11 @@ export async function runUpdate ( {
     const previousOrder = await readDisneyOrder()
     const previousReleases = await readMcuReleases()
 
-    const releases = await runWikipediaSource( {
-        key: mcuReleasesStateKey,
-        name: 'MCU release dates (Wikipedia)',
-        page: mcuReleasesPage,
-        path: mcuReleasesPath,
+    const releases = await collectMcuReleases( {
         previous: previousReleases,
-        parse: html => parseMcuReleases( html ),
-        decide: decideMcuReleases,
         state,
         fetcher,
+        save: data => writeJsonIfChanged( mcuReleasesPath, data ),
     } )
 
     const tmdb = await runTmdbSource( {
@@ -202,16 +97,12 @@ export async function runUpdate ( {
     // Read after TMDB, which can add pages
     const listings = await getAllListings()
 
-    const order = await runWikipediaSource( {
-        key: disneyOrderStateKey,
-        name: 'Disney+ order (Wikipedia)',
-        page: disneyOrderPage,
-        path: disneyOrderPath,
+    const order = await collectDisneyOrder( {
         previous: previousOrder,
-        parse: html => parseDisneyOrder( html, previousOrder?.entries ),
-        decide: ( previous, entries, orderState ) => decideDisneyOrder( previous, entries, orderState, makePageFinder( listings ) ),
         state,
         fetcher,
+        findPage: makePageFinder( listings ),
+        save: data => writeJsonIfChanged( disneyOrderPath, data ),
     } )
 
     const lists = await updateReadme( {
