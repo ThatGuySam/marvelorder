@@ -638,9 +638,31 @@ data on phone and desktop Chromium. updater/verify.cjs passed before two late st
 titles in the studio and for search results without artwork. Run it again before the release.
 Safari and a real phone are unchecked.
 
-Next, bun run update has to take its data from releases.json. Until it does, updater/agree.mjs
-reports X-Men, X-Men '97 seasons 3 and 4 and Armor Wars as different in the README.
-
 [The updater guide](updater/README.md) has the checks, the release steps and the rollback. Live
 versions before this release are 37c4544a-2c61-4eae-b417-1dead82aa29d for marvelorder-timeline and
 9df08cc6-a1f1-47ef-aa90-7dacb78dafb0 for marvelorder-home, which does not change.
+
+### December 23 · The README and the Netlify pages follow the website
+
+Built on the same branch. Nothing is pushed or deployed.
+
+- bun run update takes the release data from https://marvelorder.com/timeline/releases.json and
+  writes the README and src/json from it. src/json/releases.json is new and holds the list as the
+  website shows it. When the website's data is missing, broken or old, the run reads Wikipedia.
+- The README's Upcoming list has the website's 14 titles, with X-Men '97 seasons 3 and 4, Armor
+  Wars, and X-Men under its name.
+- Title pages name the dates still to come. The release order keeps its 94 titles that are out and
+  takes the rest from the shared list. The timeline order follows Disney+ instead of the archived
+  spreadsheet, so the older ABC, Hulu and Sony titles are no longer on it. They are still in the
+  README's viewing order.
+- bun run check:live compares the README with the website. Update lists runs it four times a day,
+  after bun run update, and never fails because of it.
+
+Release order: main and Netlify, a recording of the site, the timeline with empty KV, the updater,
+a comparison, then Update lists once by hand. [The updater guide](updater/README.md#release) has
+the commands, the check after each step and what to do when one fails.
+
+Rollback: the timeline goes back in one command, to 37c4544a-2c61-4eae-b417-1dead82aa29d. The
+updater stops when its schedule is removed. The README and title pages go back with a revert on
+main. Each of these works without the others, because bun run update can always read Wikipedia
+itself. None has been rehearsed.

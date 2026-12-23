@@ -34,9 +34,12 @@ import {
     slowConfirmHours,
     type UpdateState,
 } from '~/src/helpers/node/updater/state.ts'
-import type { StoredRelease } from '~/src/helpers/node/updater/stored-releases.ts'
+import {
+    siteUrl,
+    type StoredRelease,
+} from '~/src/helpers/node/updater/stored-releases.ts'
 
-export const releaseFeedUrl = 'https://marvelorder.com/timeline/releases.json'
+export const releaseFeedUrl = `${ siteUrl }/timeline/releases.json`
 
 export const releaseFeedKey = 'release-feed'
 
@@ -172,16 +175,17 @@ function describeChanges ( stored: StoredData, { accepted }: ReleaseFeed ) {
 }
 
 // Returns no feed when it should not be used. Changes the state in place, like the other sources.
-export async function collectReleaseFeed ( { stored, state, fetcher }: {
+export async function collectReleaseFeed ( { stored, state, fetcher, feedUrl = releaseFeedUrl }: {
     stored: StoredData
     state: UpdateState
     fetcher?: FetchLike
+    feedUrl?: string
 } ): Promise<{ feed: ReleaseFeed | null, report: SourceReport }> {
     const behindKey = `${ releaseFeedKey }:behind`
     let feed: ReleaseFeed
 
     try {
-        feed = parseFeed( await fetchJson( releaseFeedUrl, { label: 'marvelorder.com', fetcher } ) )
+        feed = parseFeed( await fetchJson( feedUrl, { label: 'marvelorder.com', fetcher } ) )
         checkAge( feed, state.now )
         checkChanges( stored, feed, state.today )
     }

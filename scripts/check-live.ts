@@ -78,7 +78,7 @@ async function check () {
                 : `The README and the website agree on all ${ onWebsite.length } upcoming titles.`,
             ...( differences.length > 0 ? [ '', ...differences.map( difference => `- ${ difference }` ), '' ] : [] ),
             ...await describeFeed(),
-            ...( differences.length > 0 ? [ 'The README follows the website once a day, around 10:23 UTC.' ] : [] ),
+            ...( differences.length > 0 ? [ 'GitHub Actions brings the README up to date four times a day.' ] : [] ),
         ],
     }
 }

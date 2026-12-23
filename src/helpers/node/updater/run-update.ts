@@ -90,6 +90,8 @@ export interface UpdateReport {
 export interface UpdateOptions {
     now?: Date
     fetcher?: FetchLike
+    // Another address for the website's data, to rehearse with
+    feedUrl?: string
     tmdbApiKey?: string
     tmdbMinIntervalMs?: number
     // Whether the site still works with the TMDB data that was just written
@@ -101,6 +103,7 @@ export interface UpdateOptions {
 export async function runUpdate ( {
     now = new Date(),
     fetcher,
+    feedUrl,
     tmdbApiKey = '',
     tmdbMinIntervalMs,
     checkSite = () => true,
@@ -113,7 +116,7 @@ export async function runUpdate ( {
         releases: await readReleases(),
     }
 
-    const published = await collectReleaseFeed( { stored, state, fetcher } )
+    const published = await collectReleaseFeed( { stored, state, fetcher, feedUrl } )
     const { feed } = published
 
     const releases = feed

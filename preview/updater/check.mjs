@@ -1,8 +1,12 @@
 // The whole chain in Cloudflare's runtime on this machine: saved source pages, the updater,
-// local KV, the timeline and the homepage. Run after preview/mount/build.mjs.
+// local KV, the timeline, the homepage and the README. Run after preview/mount/build.mjs.
 //   node preview/updater/check.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Response } from "miniflare";
 import { start } from "../home/local.mjs";
 import { isFutureDate } from "../../src/helpers/node/updater/release-date.ts";
@@ -38,7 +42,7 @@ async function step(title, { record, world, runs = 1 }, check) {
         for (let run = 0; run < runs; run++) await server.update();
         const stored = await server.record.get();
         const site = {
-            get, record: server.record,
+            origin: origin.origin, get, record: server.record,
             home: await (await get("/")).text(),
             data: await (await get("/timeline/data.json")).text(),
             feed: await get("/timeline/releases.json").then((r) => (r.ok ? r.json() : null)),
@@ -145,3 +149,34 @@ await step("a broken corrections file is ignored", { record: saved, world: { cor
     agree(site);
     assert(site.feed.sources.find(({ id }) => id === "corrections").failingSince);
 });
+
+// The commands GitHub Actions runs, on a copy of the README and the title pages. The copy has no
+// release data, because ours is newer than the saved pages.
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const copy = mkdtempSync(join(tmpdir(), "marvelorder-readme-"));
+const bun = (script, ...args) => new Promise((resolve) =>
+    execFile("bun", [join(root, "scripts", script), ...args], { cwd: copy, env: { ...process.env, TMDB_API_KEY: "", GITHUB_ACTIONS: "", GITHUB_STEP_SUMMARY: "" } },
+        (error, stdout, stderr) => resolve({ code: error ? error.code : 0, text: stdout + stderr })));
+const update = ({ origin }) => bun("update.ts", origin + "/timeline/releases.json");
+const compare = ({ origin }) => bun("check-live.ts", "README.md", origin);
+try {
+    for (const path of ["README.md", "src/json", "src/pages/en"]) cpSync(join(root, path), join(copy, path), { recursive: true });
+    for (const name of ["releases", "mcu-releases", "disney-plus-order", "update-state"]) rmSync(join(copy, "src/json", name + ".json"), { force: true });
+    await step("bun run update gives the README what the website shows", { record: saved }, async (site) => {
+        const updated = await update(site);
+        assert(updated.text.includes("Release data: from marvelorder.com"), updated.text);
+        const compared = await compare(site);
+        assert.equal(compared.code, 0, compared.text);
+        assert(compared.text.includes("agree on all " + agree(site).length + " upcoming titles"), compared.text);
+    });
+    await step("bun run check:live sees a date that moved, and the next update takes it", { record: changed, world: moved }, async (site) => {
+        const before = await compare(site);
+        assert.equal(before.code, 1, before.text);
+        assert(before.text.includes('Avengers: Secret Wars is "December 17, 2027" in the README and "February 18, 2028" on the website'), before.text);
+        await update(site);
+        const after = await compare(site);
+        assert.equal(after.code, 0, after.text);
+    });
+} finally {
+    rmSync(copy, { recursive: true });
+}

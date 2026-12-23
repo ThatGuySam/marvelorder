@@ -19,7 +19,8 @@ Only deploy preview/wrangler.jsonc to the preview Worker. Preview responses requ
 
 ### Release data
 
-The rules for the README and the website are in ../src/helpers/node/updater.
+[How updates work](../README.md#how-updates-work) has the whole path, from Wikipedia to the
+website, the README and Netlify. The rules for all of them are in ../src/helpers/node/updater.
 The modules below never touch files, so they also run in a Worker.
 
 - collect-source.ts fetches a source, parses it and accepts or refuses it. The
@@ -34,7 +35,14 @@ The modules below never touch files, so they also run in a Worker.
 - release-record.ts describes and checks the record that the updater stores and the
   timeline serves.
 
-[The updater](updater/README.md) runs these on Cloudflare four times a day. The live
+Three more modules belong to the repository's side of it.
+
+- release-feed.ts reads the data the website publishes and says when not to use it.
+- stored-releases.ts keeps it in ../src/json/releases.json. The README's Upcoming list
+  and the pages Netlify builds (../src/helpers/node/release-pages.ts) read that file.
+- compare-upcoming.ts compares the README with the website for bun run check:live.
+
+[The updater](updater/README.md) runs on Cloudflare four times a day. The live
 timeline puts the result on top of data.json when it serves a page, so the site changes
 without a build. snapshot.json says when data.json was made and which file it describes.
 bun preview/build.ts writes both.

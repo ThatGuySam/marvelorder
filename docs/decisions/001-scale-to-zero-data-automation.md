@@ -203,3 +203,8 @@ the timeline carries its own packaged catalog. Corrections are still made in thi
 
 Reading that record happens while serving a page. That is a read from Cloudflare's own storage,
 never from a source, so a source that is down cannot slow down or break a page.
+
+The scheduled workflow on GitHub now takes its release data from that record, so the README, the
+pages Netlify builds and the timeline have one source. It has its own limits and still reads
+Wikipedia itself when the record is missing, broken or more than two days old. So neither side
+needs the other to keep going, and Netlify still builds from checked-in files alone.

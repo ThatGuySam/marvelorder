@@ -2,6 +2,7 @@
 // and on any machine with Bun: bun run update
 //
 // TMDB_API_KEY is optional. Without it titles, posters and descriptions stay as they are.
+// preview/updater/check.mjs passes the address of a rehearsal website's releases.json.
 
 import { spawnSync } from 'node:child_process'
 
@@ -29,7 +30,10 @@ function checkSite () {
     return status === 0
 }
 
+const [ feedUrl ] = process.argv.slice( 2 )
+
 const report = await runUpdate( {
+    feedUrl,
     tmdbApiKey: TMDB_API_KEY.trim(),
     checkSite,
 } )

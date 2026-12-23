@@ -10,7 +10,7 @@ export const confirmHours = 20
 export const slowConfirmHours = 7 * 24
 
 // GitHub stops a schedule after 60 days without a commit, which has happened here before.
-// Moving this date once a month keeps the daily run alive through quiet months.
+// Moving this date once a month keeps it alive through quiet months.
 const heartbeatDays = 30
 
 interface Candidate {

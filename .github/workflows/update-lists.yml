@@ -1,12 +1,13 @@
 name: Update lists
 
 # Runs `bun run update`, the same command as on any other machine. It takes the release data
-# from marvelorder.com, where a Cloudflare Worker collects it at 01:41, 07:41, 13:41 and 19:41 UTC.
+# from marvelorder.com, where a Cloudflare Worker collects it at 01:41, 07:41, 13:41 and 19:41 UTC,
+# so this follows about an hour later. GitHub often starts it some hours late, which is fine.
 # See "How updates work" in README.md and docs/decisions/001-scale-to-zero-data-automation.md
 
 on:
   schedule:
-    - cron: 23 10 * * *
+    - cron: 53 2,8,14,20 * * *
   workflow_dispatch: {}
 
 permissions: {}
@@ -52,7 +53,7 @@ jobs:
         run: bun run update
 
       # Says in the summary whether the README and the website agree. Never fails the run:
-      # the website can be a few hours ahead, and the update above has already done what it can.
+      # the website can be ahead, and the update above has already done what it can.
       - name: Compare the README with the website
         run: bun run check:live README.md || true
 

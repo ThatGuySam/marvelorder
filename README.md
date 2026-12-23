@@ -139,11 +139,11 @@ The same titles and dates as on [marvelorder.com](https://marvelorder.com). Most
 
 1. Four times a day, a small Cloudflare Worker reads two Wikipedia pages and [our hand-checked corrections](https://github.com/ThatGuySam/marvelorder/blob/main/src/json/release-corrections.json). A new date has to stay the same for most of a day before it counts.
 2. [marvelorder.com](https://marvelorder.com) shows the result a few minutes later and shares it as [releases.json](https://marvelorder.com/timeline/releases.json).
-3. Once a day, [GitHub Actions](https://github.com/ThatGuySam/marvelorder/actions/workflows/update-lists.yml) reads that file and updates the lists on this page and the data in `src/json`. Netlify only rebuilds the title pages when something on them could have changed.
+3. Also four times a day, [GitHub Actions](https://github.com/ThatGuySam/marvelorder/actions/workflows/update-lists.yml) reads that file and updates the lists on this page and the data in `src/json`. Netlify only rebuilds the title pages when something on them could have changed.
 
 When a step fails, the last good data stays. If GitHub can't get the data from marvelorder.com, it reads Wikipedia itself with the same rules.
 
-**To fix a name or a date**, edit `src/json/release-corrections.json` and add the page that proves it. The website picks it up within about six hours of it landing on `main`, and this page follows the next day.
+**To fix a name or a date**, edit `src/json/release-corrections.json` and add the page that proves it. The website picks it up within about six hours of it landing on `main`, and this page follows a few hours later.
 
 You can run the same commands yourself. No keys needed.
 
