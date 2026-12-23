@@ -169,7 +169,8 @@ function getPageFields ( page?: MappedListing | null ) {
 function getCorrectedFields ( correction: ReleaseCorrection | undefined, isCorrected: boolean ) {
     return {
         ...( correction?.slug ? { slug: correction.slug } : {} ),
-        ...( correction && isCorrected ? { source: correction.source, checked: correction.checked } : {} ),
+        // Without a date of its own it only changes the name or the label
+        ...( correction?.date !== undefined && isCorrected ? { source: correction.source, checked: correction.checked } : {} ),
         ...( correction?.status && isCorrected ? { status: correction.status } : {} ),
     }
 }

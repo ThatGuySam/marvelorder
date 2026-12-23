@@ -134,7 +134,9 @@ describe( 'Resolved list', () => {
         expect( paged.find( 'tv/999' ) ).toMatchObject( { title: 'Zodiac', date: '2028', url: 'https://marvelorder.com/en/zodiac-999' } )
         expect( paged.findRow( 'zodiac-999' )?.url ).toBe( 'https://marvelorder.com/en/zodiac-999' )
         // A correction can keep the first address
-        expect( run( { listings, corrections: [ ...corrections, { id: 'tv/999', slug: 'zodiac', source, checked: '2027-01-01' } ] } ).findRow( 'zodiac' )?.tmdb ).toBe( 'tv/999' )
+        const pinned: ReleaseCorrection = { id: 'tv/999', slug: 'zodiac', source: 'https://www.marvel.com/', checked: '2027-01-01' }
+
+        expect( run( { listings, corrections: [ ...corrections, pinned ] } ).findRow( 'zodiac' ) ).toMatchObject( { tmdb: 'tv/999', source } )
     } )
 
     test( 'leaves a project without a name out until Marvel itself talks about it', () => {
