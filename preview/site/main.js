@@ -333,16 +333,17 @@ function mark(r, i, x, y, width, height, small, asset) {
             b = f * im.height;
         c.drawImage(im, x - a / 2, y - b / 2, a, b);
     }
-    if (r.season && !small && z > 0.7 && (asset.tile || asset.atlas)) {
+    let bottom;
+    if (asset.tile || asset.atlas) {
         const ratio = asset.atlas
             ? r.tile[3] / r.tile[2]
             : asset.tile.height / asset.tile.width;
-        const bottom = y + hoverScale * Math.min(height, width * ratio) / 2;
-        text(r.season.toUpperCase(), x, bottom + 12, 10, "Arial", 1.5, width);
+        bottom = y + hoverScale * Math.min(height, width * ratio) / 2;
     } else if (asset.failed) {
         const words = r.title.toUpperCase().split(" "),
             n = Math.ceil(words.length / 2);
         const size = Math.min(height * 0.42, width * 0.14);
+        bottom = y + size * (words.length > 1 ? 1.04 : 0.52);
         text(
             words.slice(0, n).join(" "),
             x,
@@ -363,6 +364,8 @@ function mark(r, i, x, y, width, height, small, asset) {
                 width
             );
     }
+    if (r.season && !small && z > 0.7 && bottom)
+        text(r.season.toUpperCase(), x, bottom + 12, 10, "Arial", 1.5, width);
     hits.push({ i, x, y, a: width / 2 + 4, b: Math.max(22, height / 2 + 6) });
 }
 function reveal(r, now, order) {

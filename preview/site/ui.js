@@ -289,7 +289,8 @@ export function installUI(api) {
             a.target = "_blank";
             a.rel = "sponsored noopener";
         }
-        if (r.source) {
+        // A title without a page of ours leads to its source, so once is enough.
+        if (r.source && r.source !== r.url) {
             const source = link("Release source ↗", r.source);
             source.target = "_blank";
             source.rel = "noopener";
