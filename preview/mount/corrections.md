@@ -4,7 +4,7 @@ The existing issue and edit links work without a service. The inline form appear
 
 - The timeline Worker already has a migrated CORRECTIONS_DB. For a new environment, apply `corrections.sql` to a private D1 database bound as `CORRECTIONS_DB`.
 - Set `CORRECTIONS_KEY` to a random secret of at least 32 bytes used only by the Worker and trusted deployer. Set `CORRECTIONS_GITHUB_TOKEN` to a repo-scoped token with Contents and Pull requests write permissions. Protect main and preview/stellar-rail against direct bot writes. The reviewed timeline currently lives on preview/stellar-rail. Update the fixed base and tests if that changes.
-- Optional email requires the Cloudflare `EMAIL` Worker binding and a verified sender in `MAIL_FROM`. Without both, the form omits email. Keep all secrets out of source, logs, client bundles and PR jobs.
+- Optional email requires the Cloudflare `EMAIL` Worker binding and a verified sender in `MAIL_FROM`. Both are off and wait as a comment in wrangler.jsonc. Without both, the form omits email. Keep all secrets out of source, logs, client bundles and PR jobs.
 - Run `node preview/mount/corrections.test.mjs` through mq2. SQLite exercises the D1 statements. GitHub and Cloudflare Email Sending are mocked. Confirm a real end-to-end submission in a controlled environment before opening intake.
 
 ## Intake

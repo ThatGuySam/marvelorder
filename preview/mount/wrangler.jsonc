@@ -1,12 +1,16 @@
 {
     "name": "marvelorder-timeline",
+    // This login can reach several accounts.
+    "account_id": "8d4ef8fe891f53e5658d3fdd5a4c7630",
     "main": "./worker.js",
     "compatibility_date": "2026-06-01",
     "compatibility_flags": ["nodejs_compat"],
     "workers_dev": false,
     "preview_urls": false,
-    "send_email": [{"name":"EMAIL","allowed_sender_addresses":["hello@notify.marvelorder.com"]}],
-    "vars": {"MAIL_FROM":"hello@notify.marvelorder.com"},
+    // Email sign-in and the correction form are off, because the live Worker has no secrets and
+    // no sender. To turn on email, onboard the sending domain as account/README.md says, then add
+    //   "send_email": [{"name":"EMAIL","allowed_sender_addresses":["hello@notify.marvelorder.com"]}],
+    //   "vars": {"MAIL_FROM":"hello@notify.marvelorder.com"},
     "assets": {
         "directory": "./dist",
         "binding": "ASSETS",
@@ -14,6 +18,8 @@
         "html_handling": "none",
         "not_found_handling": "none"
     },
+    // Written by marvelorder-updater. This Worker only reads it.
+    "kv_namespaces": [{"binding": "RELEASES", "id": "ceeb4925e3cd4dc3b8671d6025942c89"}],
     "d1_databases": [{"binding": "ACCOUNT_DB", "database_name": "marvelorder-watchlists", "database_id": "88742443-edc5-476f-8c89-092b26237b4d"}, {"binding": "CORRECTIONS_DB", "database_name": "marvelorder-corrections", "database_id": "907cce13-615e-4dba-8215-ccc8459eb57a"}],
     "services": [{"binding":"MEDIA","service":"marvelorder-stellar-preview"}],
     "routes": [
