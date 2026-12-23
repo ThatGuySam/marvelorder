@@ -67,7 +67,10 @@ record.releases.push(long, { ...long, id: long.id + "/season-2", season: "2", da
             await page.click("#overview");
 
             await page.click("#find");
-            await page.locator("input[type=search]").fill("season 2028");
+            // Results with and without artwork, in line
+            await page.locator("input[type=search]").fill("2028");
+            const edges = await page.locator("#matches [role=option] > span").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
+            assert(edges.length > 5 && new Set(edges).size === 1, edges.join(" "));
             await shot(page, "search-dates");
             await page.locator("input[type=search]").fill("young");
             await shot(page, "search");
@@ -87,6 +90,7 @@ record.releases.push(long, { ...long, id: long.id + "/season-2", season: "2", da
             await page.reload();
             await page.waitForSelector(".png:enabled");
             assert.match(await page.locator(".selected").textContent(), /4/);
+            for (const year of await page.locator(".choices small").all()) assert((await year.boundingBox()).height < 24, "a year breaks in two");
             await shot(page, "studio");
             await page.selectOption(".frame", "tall");
             await page.waitForSelector(".png:enabled");

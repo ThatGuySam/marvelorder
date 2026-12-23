@@ -75,7 +75,7 @@ Run from the repository root, with bun install done there and in preview/mount/a
 
        sh preview/release.sh .artifacts/release
 
-3. Deploy the timeline while KV is still empty. No page may change, only main.js, ui.js and share.js.
+3. Deploy the timeline while KV is still empty. No page may change, only main.js, ui.js, share.js, style.css and studio.css.
 
        node_modules/.bin/wrangler deploy --config .artifacts/release/preview/mount/wrangler.jsonc
        node preview/home/compare.mjs check .artifacts/before.json

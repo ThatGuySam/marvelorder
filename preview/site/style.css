@@ -642,6 +642,10 @@ dialog.details {
     object-fit: contain;
     margin: 0;
 }
+/* Titles without artwork line up with the ones that have it. */
+.results:has(img) button > span:first-child {
+    margin-left: 88px;
+}
 .results small {
     display: block;
     font-size: 12px;

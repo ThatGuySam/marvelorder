@@ -177,6 +177,7 @@ dialog.studio[open] {
     color: white;
 }
 .choices small {
+    flex: none;
     margin-left: auto;
     color: #aba5c3;
     font-variant-numeric: tabular-nums;
