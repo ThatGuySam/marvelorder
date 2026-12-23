@@ -99,11 +99,11 @@ const added = { outline: outline.slice(0, row) +
     '<tr><th scope="row" rowspan="2">Moon Girl &amp; Co</th><td>1</td><td><span class="dtstart">2029-05</span></td></tr>' +
     '<tr><td>2</td><td><span class="dtstart">2030</span></td></tr>' + outline.slice(row) };
 const announced = await step("a new show with two seasons waits too", { record: changed, world: added }, (site) =>
-    assert.equal(find(site.feed, "title/moon-girl-co"), undefined));
+    assert.equal(find(site.feed, "title/moon-girl-and-co"), undefined));
 await step("then it has its own pages", { record: age(announced), world: added }, async (site) => {
     const upcoming = agree(site);
-    assert(upcoming.some(({ id }) => id === "title/moon-girl-co/season-2"));
-    for (const [slug, title, date] of [["moon-girl-co", "Moon Girl &amp; Co · Season 1", "May 2029"], ["moon-girl-co-season-2", "Moon Girl &amp; Co · Season 2", "2030"]]) {
+    assert(upcoming.some(({ id }) => id === "title/moon-girl-and-co/season-2"));
+    for (const [slug, title, date] of [["moon-girl-and-co", "Moon Girl &amp; Co · Season 1", "May 2029"], ["moon-girl-and-co-season-2", "Moon Girl &amp; Co · Season 2", "2030"]]) {
         const response = await site.get("/timeline/title/" + slug + "/");
         const html = await response.text();
         assert.equal(response.headers.get("x-robots-tag"), "noindex");
