@@ -652,9 +652,9 @@ Built on the same branch. Nothing is pushed or deployed.
 - The README's Upcoming list has the website's 14 titles, with X-Men '97 seasons 3 and 4, Armor
   Wars, and X-Men under its name.
 - Title pages name the dates still to come. The release order keeps its 94 titles that are out and
-  takes the rest from the shared list. The timeline order follows Disney+ instead of the archived
-  spreadsheet, so the older ABC, Hulu and Sony titles are no longer on it. They are still in the
-  README's viewing order.
+  takes the rest from the shared list, without 27 rumored, shelved or TMDB-only titles. The timeline order follows Disney+ instead of the archived
+  spreadsheet, so the older ABC, Hulu and Sony titles are no longer on it. The README's viewing
+  order still has them.
 - bun run check:live compares the README with the website. Update lists runs it four times a day,
   after bun run update, and never fails because of it.
 
