@@ -16,12 +16,9 @@ const env = {
                 run: () => ({ meta:stmt.run(...args) }),
             }) };
         }
-    },
-    ASSETS: { fetch(url) {
-        assert.equal(url, "https://assets.invalid/catalog.json");
-        return Response.json([{ slug:item.slug, title }, { slug:"gone", archived:true }]);
-    } }
+    }
 };
+const getRows = async () => [{ slug:item.slug, title }, { slug:"gone", archived:true }];
 const origin = "https://marvelorder.com";
 const base = origin + "/timeline/api/calendar";
 function call(method, { token, body, ip = "192.0.2.1", from = origin } = {}) {
@@ -31,7 +28,7 @@ function call(method, { token, body, ip = "192.0.2.1", from = origin } = {}) {
     return handleCalendar(new Request(url, { method, body:data, headers:{
         "content-type":"application/json", "content-length":String(data?.length || 0),
         "cf-connecting-ip":ip, ...(!read && {origin:from, authorization:"Bearer " + token})
-    } }), env);
+    } }), env, getRows);
 }
 
 assert.deepEqual(await (await call("GET")).json(), { enabled:true });

@@ -27,16 +27,14 @@ async function allowed(db, ip, method) {
     return !!count;
 }
 
-async function parse(request, assets) {
+async function parse(request, getRows) {
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return;
     const length = Number(request.headers.get("content-length"));
     if (!length || length > 65536) return;
     const body = await request.json().catch(() => null);
     if (!Array.isArray(body?.events) || Object.keys(body).length !== 1 ||
         !body.events.length || body.events.length > 300) return;
-    const catalog = await assets.fetch("https://assets.invalid/catalog.json");
-    if (!catalog.ok) throw new Error("Catalog unavailable");
-    const names = new Map((await catalog.json()).filter(r => !r.archived)
+    const names = new Map((await getRows()).filter(r => !r.archived)
         .map(r => [r.slug, [r.title, r.season].filter(Boolean).join(" · ")]));
     const events = [];
     for (const event of body.events) {
@@ -50,7 +48,8 @@ async function parse(request, assets) {
     return JSON.stringify(events);
 }
 
-export async function handleCalendar(request, env) {
+// getRows gives the catalog the visitor sees, which can be newer than the last build.
+export async function handleCalendar(request, env, getRows) {
     const url = new URL(request.url);
     const db = env.ACCOUNT_DB;
     const method = request.method;
@@ -79,7 +78,7 @@ export async function handleCalendar(request, env) {
                 .bind(await digest(edit[1])).run();
             return result.meta.changes ? reply(200, { ok:true }) : reply(404);
         }
-        const events = await parse(request, env.ASSETS);
+        const events = await parse(request, getRows);
         if (!events) return reply(400);
         if (method === "PUT") {
             const result = await db.prepare(`UPDATE calendar_feeds SET events = ?, revision = revision + 1,

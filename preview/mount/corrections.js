@@ -11,8 +11,11 @@ const json = (data, status = 200) => Response.json(data, {
 const error = status => json({ error: true }, status);
 const uuid = /^[a-f0-9-]{36}$/;
 
-function parse(input) {
-    if (!input || !pages.has(input.page) || input.website) return;
+function parse(input, titles) {
+    if (!input || input.website || typeof input.page !== "string") return;
+    // Titles announced after the last build are known too.
+    const isTitle = input.page.startsWith("/timeline/title/") && titles.has(input.page.slice("/timeline".length));
+    if (!isTitle && !pages.has(input.page)) return;
     const { page, change, source, name = "", email = "" } = input;
     if (![change, source, name, email].every(s => typeof s === "string" && !/[\p{C}]/u.test(s))) return;
     if (change.trim().length < 12 || change.length > 450 || source.length > 300 || name.length > 40) return;
@@ -62,8 +65,8 @@ async function propose(env, id, proposal) {
     return pr.number;
 }
 
-async function submit(env, input, ip, mail) {
-    const proposal = parse(input);
+async function submit(env, input, ip, mail, titles) {
+    const proposal = parse(input, titles);
     if (!proposal || (input.email && !mail)) return error(400);
     const id = crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);
@@ -118,7 +121,7 @@ async function deployed(env, { id, version }) {
     return json({ live: true });
 }
 
-export async function handleCorrections(request, env) {
+export async function handleCorrections(request, env, getTitles) {
     const enabled = !!(env.CORRECTIONS_DB && env.CORRECTIONS_KEY?.length >= 32 && env.CORRECTIONS_GITHUB_TOKEN);
     const mail = !!(enabled && env.EMAIL?.send && env.MAIL_FROM);
     if (request.method === "GET") return json({ enabled, mail });
@@ -135,7 +138,7 @@ export async function handleCorrections(request, env) {
             return await deployed(env, input);
         }
         if (request.headers.get("Origin") !== origin) return error(403);
-        return await submit(env, input, request.headers.get("CF-Connecting-IP") || "unknown", mail);
+        return await submit(env, input, request.headers.get("CF-Connecting-IP") || "unknown", mail, await getTitles());
     } catch {
         return error(503);
     }
