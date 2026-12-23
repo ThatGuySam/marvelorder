@@ -77,9 +77,11 @@ if (mode === "save") {
     console.log("Saved", paths.length, "addresses.", failed.length, "failing:", JSON.stringify(failed));
 } else {
     const expected = touchedPages();
+    // For code only the content counts.
+    const reading = (all, path) => JSON.stringify(files.includes(path) ? [all[path]?.status, all[path]?.body] : all[path]);
     const changed = [...new Set([...Object.keys(before.result), ...paths])]
-        // A page that is new since then has no earlier reading.
-        .filter((path) => JSON.stringify(before.result[path]) !== JSON.stringify(result[path]))
+        .filter((path) => reading(before.result, path) !== reading(result, path))
+        // The page of a new title has no earlier reading.
         .filter((path) => before.result[path] || !expected.has(path) || result[path]?.status !== 200);
     const others = changed.filter((path) => ![...homepage, ...files].includes(path) && !expected.has(path));
     for (const path of others.slice(0, 20)) console.log(path, "\n  before", JSON.stringify(before.result[path]), "\n  now   ", JSON.stringify(result[path]));

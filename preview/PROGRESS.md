@@ -614,3 +614,23 @@ Google Analytics are unchecked. Main fixed the image host and README updater.
 
 Next, rebuild the timeline from fresh catalog data on a schedule, because /
 still shows the December 12 snapshot. Then point the timeline's links home at /.
+
+### December 23 · Release updates on Cloudflare
+
+Built on feat/shared-releases. Nothing is deployed and KV is still empty. Sam asked for
+automatic updates on Cloudflare, with the README and the website showing the same data.
+
+- preview/updater is a new scheduled Worker. It reads Wikipedia and the corrections on main four
+  times a day, uses the rules of bun run update, and keeps one checked record in KV.
+- The timeline puts that record on top of its December 12 snapshot when it serves a page. Six
+  titles appear and Ghost Rider gets its day. Without a good record every page stays byte for byte
+  as built.
+- https://marvelorder.com/timeline/releases.json will hold the accepted data, when it was last
+  checked and what is failing.
+- mount/wrangler.jsonc now describes the live Worker, so a release no longer borrows files from
+  42022b0. Sign-in, corrections and email stay off as they are.
+- Share links can name titles without a TMDB number. Before, one such title broke every link.
+
+[The updater guide](updater/README.md) has the checks, the release steps and the rollback. Live
+versions before this release are 37c4544a-2c61-4eae-b417-1dead82aa29d for marvelorder-timeline and
+9df08cc6-a1f1-47ef-aa90-7dacb78dafb0 for marvelorder-home, which does not change.
