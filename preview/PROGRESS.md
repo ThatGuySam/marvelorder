@@ -631,6 +631,16 @@ automatic updates on Cloudflare, with the README and the website showing the sam
   42022b0. Sign-in, corrections and email stay off as they are.
 - Share links can name titles without a TMDB number. Before, one such title broke every link.
 
+Checked on this machine: bun run netlify-build passed with 152 tests. updater/check.mjs ran all
+twelve scenarios in workerd. One scheduled run in wrangler dev read the real Wikipedia pages and
+showed the 14 upcoming titles in the feed and on the homepage. home/verify.cjs passed with newer
+data on phone and desktop Chromium. updater/verify.cjs passed before two late style fixes, for long
+titles in the studio and for search results without artwork. Run it again before the release.
+Safari and a real phone are unchecked.
+
+Next, bun run update has to take its data from releases.json. Until it does, updater/agree.mjs
+reports X-Men, X-Men '97 seasons 3 and 4 and Armor Wars as different in the README.
+
 [The updater guide](updater/README.md) has the checks, the release steps and the rollback. Live
 versions before this release are 37c4544a-2c61-4eae-b417-1dead82aa29d for marvelorder-timeline and
 9df08cc6-a1f1-47ef-aa90-7dacb78dafb0 for marvelorder-home, which does not change.
