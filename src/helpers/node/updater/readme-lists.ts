@@ -1,15 +1,4 @@
 import type { MappedListing } from '~/src/helpers/node/listing.ts'
-import { getAuthoritativeReleaseDateOverride } from '~/src/helpers/node/listing-source-overrides.ts'
-import {
-    defaultFilters,
-    isMarvelStudios,
-    matchesFilters,
-} from '~/src/helpers/listing-filters.ts'
-import { ensureMappedListings } from '~/src/helpers/node/listing.ts'
-import {
-    canonicalizeTimelineListings,
-    isPrimaryTimelineCandidate,
-} from '~/src/helpers/node/timeline-matcher.ts'
 import type { DisneyOrder } from '~/src/helpers/node/updater/disney-order.ts'
 import {
     findReleaseListing,
@@ -27,12 +16,19 @@ import {
     getDateSortValue,
     getDaysBetween,
     isExactDate,
-    isFutureDate,
 } from '~/src/helpers/node/updater/release-date.ts'
+import {
+    getUpcoming,
+    sortReleases,
+} from '~/src/helpers/node/updater/resolve-releases.ts'
+import {
+    getReleaseUrl,
+    siteUrl,
+    type StoredRelease,
+} from '~/src/helpers/node/updater/stored-releases.ts'
+import { getSeasonLabel } from '~/src/helpers/node/updater/timeline-catalog.ts'
 import { getTitleKey } from '~/src/helpers/node/updater/title-key.ts'
 import type { Listing, MCUTimelineSheetRecord } from '~/src/helpers/types.ts'
-
-const siteUrl = 'https://marvelorder.com'
 
 const mediaLabels = {
     series: '📺 Series',
@@ -54,9 +50,17 @@ const sheetTypeLabels: Record<string, string> = {
 // After that it is one of the shows Disney+ leaves out, like the ones set in other universes.
 const unplacedSeriesDays = 120
 
+// For titles Marvel announced without a date
+export const noDateLabel = 'No date yet'
+
 export interface ListEntry {
     title: string
+    // "Season 2", for a show with several
+    season?: string
     listing: MappedListing | null
+    // For releases, which know their own page
+    url?: string
+    editUrl?: string
     // Movie, series, or a studio, already formatted
     label?: string
     date?: string
@@ -103,6 +107,7 @@ export function makeInUniverseList ( order: DisneyOrder, releases: McuRelease[],
                 title: listing?.title || title,
                 season: season ? String( season ) : undefined,
             } ),
+            ...( season ? { season: getSeasonLabel( String( season ) ), date: titleReleases.find( release => getSeasonNumber( release ) === season )?.date } : {} ),
             listing,
             label: getMediaLabel( listing, titleReleases ),
         }
@@ -149,8 +154,11 @@ export function makeUnplacedList ( order: DisneyOrder, releases: McuRelease[], l
         const titleReleases = releasesByTitle.get( getTitleKey( release.title ) ) || []
         const listing = findReleaseListing( findListing, release.title, titleReleases )
 
+        const season = getReleaseSeason( release, titleReleases )
+
         return {
-            title: getReleaseTitle( release, titleReleases, listing ),
+            title: getReleaseLabel( { title: listing?.title || release.title, season } ),
+            ...( season ? { season: getSeasonLabel( season ) } : {} ),
             listing,
             date: release.date,
         }
@@ -168,76 +176,25 @@ function sortByDate ( entries: ListEntry[] ) {
     } )
 }
 
-function getReleaseTitle ( release: McuRelease, titleReleases: McuRelease[], listing: MappedListing | null ) {
-    const isOnlySeason = titleReleases.length === 1 && getSeasonNumber( release ) === 1
-
-    return getReleaseLabel( {
-        title: listing?.title || release.title,
-        season: isOnlySeason ? undefined : release.season,
-    } )
+// A show with one season so far goes by its name alone
+function getReleaseSeason ( release: McuRelease, titleReleases: McuRelease[] ) {
+    return titleReleases.length === 1 && getSeasonNumber( release ) === 1 ? undefined : release.season
 }
 
-export function makeUpcomingList ( releases: McuRelease[], listings: Listing[], today: string ): ReadmeList {
-    const findListing = makeListingFinder( listings )
-    const releasesByTitle = groupByTitle( releases )
-    const entries: ListEntry[] = []
-    const coveredListingIds = new Set<number>()
-
-    // The MCU comes from the release tables, which know about new seasons too
-    for ( const release of releases ) {
-        const titleReleases = releasesByTitle.get( getTitleKey( release.title ) ) || []
-        const listing = findReleaseListing( findListing, release.title, titleReleases )
-
-        // Also when the tables no longer back a date. Our own page may still have the old one.
-        if ( listing ) {
-            coveredListingIds.add( listing.id )
-        }
-
-        if ( !isFutureDate( release.date, today ) || !isBackedRelease( release, today ) ) {
-            continue
-        }
-
-        entries.push( {
-            title: getReleaseTitle( release, titleReleases, listing ),
-            listing,
-            date: release.date,
-        } )
-    }
-
-    // Everything else, like Sony's films, comes from our own pages
-    const isListed = matchesFilters( defaultFilters )
-    const unconfirmed: string[] = []
-
-    for ( const listing of ensureMappedListings( canonicalizeTimelineListings( listings ) ) ) {
-        const isCandidate = isFutureDate( listing.dateString, today )
-            && !coveredListingIds.has( listing.id )
-            && !releasesByTitle.has( getTitleKey( listing.title ) )
-            && isPrimaryTimelineCandidate( listing )
-            && isListed( listing )
-
-        if ( !isCandidate ) {
-            continue
-        }
-
-        // Marvel Studios dates need a second source: the release tables or a sourced override
-        if ( isMarvelStudios( listing ) && !getAuthoritativeReleaseDateOverride( listing ) ) {
-            unconfirmed.push( `${ listing.title } (${ listing.dateString })` )
-            continue
-        }
-
-        entries.push( {
-            title: listing.title,
-            listing,
-            date: listing.dateString,
-        } )
-    }
+// The releases the website shows as still to come, with its names and dates
+export function makeUpcomingList ( releases: StoredRelease[], today: string ): ReadmeList {
+    const upcoming = sortReleases( getUpcoming( releases, today ) )
+    const withoutPage = upcoming.filter( release => !release.url )
 
     return {
-        entries: sortByDate( entries ),
-        notes: [
-            ...getMissingPageNotes( entries ),
-            ...( unconfirmed.length > 0 ? [ `Left out, because only TMDB has a date: ${ unconfirmed.join( ', ' ) }.` ] : [] ),
-        ],
+        entries: upcoming.map( release => ( {
+            title: getReleaseLabel( release ),
+            listing: null,
+            url: getReleaseUrl( release ),
+            editUrl: release.editUrl,
+            date: release.date,
+        } ) ),
+        notes: withoutPage.length > 0 ? [ `No page yet for: ${ withoutPage.map( getReleaseLabel ).join( ', ' ) }.` ] : [],
     }
 }
 
@@ -280,18 +237,18 @@ export function makeViewingOrderList ( records: MCUTimelineSheetRecord[], listin
     return { entries: Array.from( entries.values() ), notes: [] }
 }
 
-function makeTitleLink ( { title, listing }: ListEntry ) {
+function makeTitleLink ( { title, listing, url = listing ? `${ siteUrl }${ listing.endpoint }` : '' }: ListEntry ) {
     const safeTitle = title.replace( /[[\]<>`|\\]/g, '\\$&' )
 
-    return listing ? `[${ safeTitle }](${ siteUrl }${ listing.endpoint })` : safeTitle
+    return url ? `[${ safeTitle }](${ url })` : safeTitle
 }
 
 function makeLine ( parts: Array<string | undefined | false> ) {
     return `- ${ parts.filter( Boolean ).join( ' - ' ) }`
 }
 
-function getEditLink ( { listing }: ListEntry ) {
-    return !!listing && `[Edit](${ listing.githubEditUrl })`
+function getEditLink ( { listing, editUrl = listing?.githubEditUrl }: ListEntry ) {
+    return !!editUrl && `[Edit](${ editUrl })`
 }
 
 export function makeNumberedMarkdown ( entries: ListEntry[] ) {
@@ -310,6 +267,6 @@ export function makeUnplacedMarkdown ( entries: ListEntry[] ) {
 
 export function makeDatedMarkdown ( entries: ListEntry[] ) {
     return entries
-        .map( entry => makeLine( [ formatReleaseDate( entry.date || '' ), makeTitleLink( entry ), getEditLink( entry ) ] ) )
+        .map( entry => makeLine( [ entry.date ? formatReleaseDate( entry.date ) : noDateLabel, makeTitleLink( entry ), getEditLink( entry ) ] ) )
         .join( '\n' )
 }

@@ -7,10 +7,13 @@ import { storePath } from '~/src/config.ts'
 import type { DisneyOrder } from '~/src/helpers/node/updater/disney-order.ts'
 import type { McuReleases } from '~/src/helpers/node/updater/mcu-releases.ts'
 import { UpdateState } from '~/src/helpers/node/updater/state.ts'
+import type { StoredRelease } from '~/src/helpers/node/updater/stored-releases.ts'
 
 export const disneyOrderPath = `${ storePath }/disney-plus-order.json`
 
 export const mcuReleasesPath = `${ storePath }/mcu-releases.json`
+
+export const releasesPath = `${ storePath }/releases.json`
 
 export const updateStatePath = `${ storePath }/update-state.json`
 
@@ -20,6 +23,10 @@ export async function readDisneyOrder (): Promise<DisneyOrder | null> {
 
 export async function readMcuReleases (): Promise<McuReleases | null> {
     return await fs.pathExists( mcuReleasesPath ) ? fs.readJson( mcuReleasesPath ) : null
+}
+
+export async function readReleases (): Promise<StoredRelease[]> {
+    return await fs.pathExists( releasesPath ) ? ( await fs.readJson( releasesPath ) ).releases : []
 }
 
 export async function readUpdateState ( now = new Date() ) {

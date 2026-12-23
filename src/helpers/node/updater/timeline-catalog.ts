@@ -62,7 +62,7 @@ function getSeason ( { season = '' }: Pick<CatalogRow, 'season'> ) {
     return season.match( /^Season (\d+)$/ )?.[ 1 ] || season
 }
 
-function getSeasonLabel ( season: string ) {
+export function getSeasonLabel ( season: string ) {
     return /^\d+$/.test( season ) ? `Season ${ season }` : season
 }
 

@@ -25,8 +25,8 @@ const minimumReleases = 80
 const routineChanges = 8
 
 // Never accept a page that lost, or would change, more than these shares of the rows.
-const maximumMissingShare = 0.1
-const maximumChangedShare = 0.25
+export const maximumMissingShare = 0.1
+export const maximumChangedShare = 0.25
 
 // How long the source may disagree with a stored future date before we stop showing it
 const unconfirmedGraceDays = 14
@@ -199,7 +199,7 @@ export function parseMcuReleases ( html: string, minimum = minimumReleases ): Mc
 }
 
 // Released for long enough that a new date would be a mistake, not a late postponement
-function isSettledRelease ( date: string, today: string ) {
+export function isSettledRelease ( date: string, today: string ) {
     return isExactDate( date ) && date < today && getDaysBetween( date, today ) > settledAfterDays
 }
 

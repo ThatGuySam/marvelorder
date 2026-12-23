@@ -9,7 +9,7 @@ https://www.reddit.com/r/weeklyplanetpodcast/comments/kb3ibw/updated_marvel_rele
 ## Features
 
 - ✅ **Let's you mark and keep track of which you've seen**
-- ✅ **Data Checked Daily**
+- ✅ **Data Checked Four Times a Day**
 - ✅ **Updates automatically from Wikipedia and TMDb Data**
 - ✅ **Includes non-MCU films and series**
 - ✅ **Listing saved as Markdown for easy edits**
@@ -115,7 +115,7 @@ Released, but Disney+ has not placed them yet:
 
 
 ## Upcoming
-MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Marvel_Cinematic_Universe) ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Only titles with a date are listed.
+The same titles and dates as on [marvelorder.com](https://marvelorder.com). Most MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Marvel_Cinematic_Universe) ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Titles that were announced without a date are at the end. Rumors are left out.
 <!-- start-upcoming-list -->
 
 - January 13, 2027 - [Your Friendly Neighborhood Spider-Man: Season 2](https://marvelorder.com/en/your-friendly-neighborhood-spider-man-138503) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/your-friendly-neighborhood-spider-man-138503.md)
@@ -123,29 +123,41 @@ MCU dates come from [Wikipedia](https://en.wikipedia.org/wiki/Outline_of_the_Mar
 - June 18, 2027 - [Spider-Man: Beyond the Spider-Verse](https://marvelorder.com/en/spider-man-beyond-the-spider-verse-911916) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/spider-man-beyond-the-spider-verse-911916.md)
 - October 2027 - [Marvel Zombies: The Winter Soldier](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
 - December 17, 2027 - [Avengers: Secret Wars](https://marvelorder.com/en/avengers-secret-wars-1003598) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-secret-wars-1003598.md)
-- May 5, 2028 - [Untitled X-Men Film](https://marvelorder.com/en/untitled-x-men-film-1293690) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/untitled-x-men-film-1293690.md)
+- 2027 - [X-Men '97: Season 3](https://marvelorder.com/en/x-men-97-138502) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md)
+- May 5, 2028 - [X-Men](https://marvelorder.com/en/untitled-x-men-film-1293690) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/untitled-x-men-film-1293690.md)
 - July 28, 2028 - [Ghost Rider](https://marvelorder.com/en/ghost-rider-1738010) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/ghost-rider-1738010.md)
 - October 2028 - [Marvel Zombies: The Fist of Khonshu](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
 - December 15, 2028 - [Black Panther 3](https://marvelorder.com/en/black-panther-3-1386618) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/black-panther-3-1386618.md)
-- 2028 - Zodiac
+- 2028 - [X-Men '97: Season 4](https://marvelorder.com/en/x-men-97-138502) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md)
+- 2028 - [Zodiac](https://marvelorder.com/timeline/title/zodiac/)
 - October 2029 - [Marvel Zombies: The Last Guardian](https://marvelorder.com/en/marvel-zombies-138505) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md)
+- No date yet - [Armor Wars](https://marvelorder.com/en/armor-wars-1030022) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/armor-wars-1030022.md)
 
 <!-- end-upcoming-list -->
 
-## Updating the lists
+## How updates work
 
-One command updates the lists on this page and the data behind them.
+1. Four times a day, a small Cloudflare Worker reads two Wikipedia pages and [our hand-checked corrections](https://github.com/ThatGuySam/marvelorder/blob/main/src/json/release-corrections.json). A new date has to stay the same for most of a day before it counts.
+2. [marvelorder.com](https://marvelorder.com) shows the result a few minutes later and shares it as [releases.json](https://marvelorder.com/timeline/releases.json).
+3. Once a day, [GitHub Actions](https://github.com/ThatGuySam/marvelorder/actions/workflows/update-lists.yml) reads that file and updates the lists on this page and the data in `src/json`. Netlify only rebuilds the title pages when something on them could have changed.
+
+When a step fails, the last good data stays. If GitHub can't get the data from marvelorder.com, it reads Wikipedia itself with the same rules.
+
+**To fix a name or a date**, edit `src/json/release-corrections.json` and add the page that proves it. The website picks it up within about six hours of it landing on `main`, and this page follows the next day.
+
+You can run the same commands yourself. No keys needed.
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
-bun run update
+bun run update       # update the lists and the data behind them
+bun run check:live   # compare Upcoming with the website
 ```
 
-[GitHub Actions](https://github.com/ThatGuySam/marvelorder/actions/workflows/update-lists.yml) runs the same command every day and commits what changed. It works without any keys. Set `TMDB_API_KEY` to also refresh titles, posters and descriptions. A source that fails or looks wrong is skipped, and the last good data stays.
+Set `TMDB_API_KEY` to also refresh titles, posters and descriptions.
 
 ## Site Lists
 
-- [By Timeline](https://marvelorder.com/marvel-cinematic-universe-in-timeline-order/) - Marvel Films and Series by In Universe Timeline
+- [By Timeline](https://marvelorder.com/marvel-cinematic-universe-in-timeline-order/) - Marvel Films and Series by In Universe Timeline, in the Disney+ order
 - [By MCU Release Order](https://marvelorder.com/marvel-cinematic-universe-movies-in-order/) - Marvel Studios Films and Series by Date Released
 - [All By Release Order](https://marvelorder.com) - ALL Marvel Film and Series by Date Released
 

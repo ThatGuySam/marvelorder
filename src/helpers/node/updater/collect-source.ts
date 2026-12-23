@@ -23,7 +23,8 @@ import type { UpdateState } from '~/src/helpers/node/updater/state.ts'
 export interface SourceReport {
     name: string
     // refused: the source failed or looked wrong, so the data we had was kept
-    status: 'updated' | 'unchanged' | 'waiting' | 'refused' | 'skipped'
+    // unused: the same, but another source took its place
+    status: 'updated' | 'unchanged' | 'waiting' | 'refused' | 'skipped' | 'unused'
     notes: string[]
     // Date of the data now in use
     dataFrom?: string

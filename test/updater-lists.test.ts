@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
 import { replaceReadmeList } from '~/src/helpers/node/readme.ts'
+import {
+    compareUpcoming,
+    readCatalog,
+    readUpcomingList,
+} from '~/src/helpers/node/updater/compare-upcoming.ts'
 import type { DisneyOrder } from '~/src/helpers/node/updater/disney-order.ts'
 import type { McuRelease } from '~/src/helpers/node/updater/mcu-releases.ts'
 import {
@@ -11,7 +16,9 @@ import {
     makeUpcomingList,
     makeViewingOrderList,
 } from '~/src/helpers/node/updater/readme-lists.ts'
+import type { StoredRelease } from '~/src/helpers/node/updater/stored-releases.ts'
 import { makeUpdateSummary } from '~/src/helpers/node/updater/summary.ts'
+import type { CatalogRow } from '~/src/helpers/node/updater/timeline-catalog.ts'
 import type { Listing } from '~/src/helpers/types.ts'
 
 const today = '2026-12-21'
@@ -48,10 +55,6 @@ const listings = [
     makeListing( 'Avengers: Doomsday', '2026-12-18', mcuFilm ),
     makeListing( 'Avengers: Secret Wars', '2027-12-16', mcuFilm ),
     makeListing( 'X-Men', '2000-07-13', [ 'movie' ] ),
-    makeListing( 'Untitled X-Men Film', '', mcuFilm ),
-    makeListing( 'Doctor Strange: Time Runs Out', '2027-02-12', mcuFilm ),
-    makeListing( 'A Sony Film', '2027-06-18', [ 'movie', 'company-7505' ] ),
-    makeListing( 'A Film Without A Date', '', [ 'movie', 'company-7505' ] ),
 ]
 
 const releases: McuRelease[] = [
@@ -65,10 +68,6 @@ const releases: McuRelease[] = [
     { title: 'Your Friendly Neighborhood Spider-Man', season: '2', type: 'series', date: '2027-01-13' },
     { title: 'Avengers: Doomsday', type: 'film', date: '2026-12-18' },
     { title: 'Avengers: Secret Wars', type: 'film', date: '2027-12-17' },
-    { title: 'Untitled X-Men film', type: 'film', date: '2028-05-05' },
-    { title: 'Zodiac', season: '1', type: 'series', date: '2028' },
-    { title: 'Armor Wars', type: 'film', date: '' },
-    { title: 'A Pulled Film', type: 'film', date: '2027-05-01', unconfirmedSince: '2026-11-01' },
 ]
 
 const order: DisneyOrder = {
@@ -110,42 +109,71 @@ describe( 'In-universe list', () => {
 } )
 
 describe( 'Upcoming list', () => {
-    const upcoming = makeUpcomingList( releases, listings, today )
+    const page = 'https://marvelorder.com/en'
+    const source = 'https://en.wikipedia.org/wiki/Outline_of_the_Marvel_Cinematic_Universe'
+    const release = ( id: string, title: string, date: string, fields: Partial<StoredRelease> = {} ): StoredRelease => ( {
+        id,
+        title,
+        type: 'movie',
+        date,
+        state: date ? 'upcoming' : 'undated',
+        mcu: true,
+        source,
+        ...fields,
+    } )
+    const shared = [
+        release( 'movie/1', 'Avengers: Doomsday', '2026-12-18', { state: 'released' } ),
+        release( 'tv/2/season-3', 'X-Men \'97', '2027', { season: '3', type: 'tv', url: `${ page }/x-men-97-2` } ),
+        release( 'movie/3', 'Avengers: Secret Wars', '2027-12-17', { url: `${ page }/avengers-secret-wars-3`, editUrl: 'https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-secret-wars-3.md' } ),
+        release( 'title/zodiac', 'Zodiac', '2028', { type: 'tv' } ),
+        release( 'movie/4', 'Armor Wars', '', { url: `${ page }/armor-wars-4` } ),
+        release( 'movie/5', 'Blade', '', { state: 'shelved' } ),
+    ]
 
-    test( 'holds dated future titles and new seasons, soonest first', () => {
-        expect( makeDatedMarkdown( upcoming.entries ).replace( / - \[Edit].*$/gm, '' ).replace( /\]\(.*?\)/g, ']' ).split( '\n' ) ).toEqual( [
-            '- January 13, 2027 - [Your Friendly Neighborhood Spider-Man: Season 2]',
-            '- June 18, 2027 - [A Sony Film]',
-            '- December 17, 2027 - [Avengers: Secret Wars]',
-            '- May 5, 2028 - [Untitled X-Men Film]',
-            '- 2028 - Zodiac',
+    test( 'holds what the website has ahead, soonest first and undated titles last', () => {
+        const { entries, notes } = makeUpcomingList( shared, today )
+
+        expect( makeDatedMarkdown( entries ).split( '\n' ) ).toEqual( [
+            `- December 17, 2027 - [Avengers: Secret Wars](${ page }/avengers-secret-wars-3) - [Edit](https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-secret-wars-3.md)`,
+            `- 2027 - [X-Men '97: Season 3](${ page }/x-men-97-2)`,
+            '- 2028 - [Zodiac](https://marvelorder.com/timeline/title/zodiac/)',
+            `- No date yet - [Armor Wars](${ page }/armor-wars-4)`,
         ] )
+        expect( notes ).toEqual( [ 'No page yet for: Zodiac.' ] )
     } )
 
-    test( 'leaves out Marvel Studios dates nothing else confirms, and says so', () => {
-        expect( upcoming.notes.join( ' ' ) ).toContain( 'only TMDB has a date: Doctor Strange: Time Runs Out (2027-02-12)' )
+    test( 'drops a title on its release day, also when the list is older than that', () => {
+        const titles = ( day: string ) => makeUpcomingList( shared, day ).entries.map( entry => entry.title )
+
+        expect( titles( '2027-12-16' ) ).toContain( 'Avengers: Secret Wars' )
+        expect( titles( '2027-12-17' ) ).not.toContain( 'Avengers: Secret Wars' )
+        expect( titles( '2027-12-31' ) ).toContain( 'X-Men \'97: Season 3' )
+        expect( titles( '2028-01-01' ) ).not.toContain( 'X-Men \'97: Season 3' )
     } )
 
-    test( 'does not bring a date back from our own page once the release tables stop backing it', () => {
-        // Our page for this title has a date checked by hand
-        const secretWars = makeListing( 'Avengers: Secret Wars', '2027-12-16', mcuFilm, { id: 1003598 } )
-        const slipped = releases.map( release => release.title === secretWars.title
-            ? { ...release, unconfirmedSince: '2026-12-21' }
-            : release )
-        const getTitles = ( tables: McuRelease[], day: string ) => makeUpcomingList( tables, [ ...listings.filter( listing => listing.title !== secretWars.title ), secretWars ], day )
-            .entries.map( entry => entry.title )
+    test( 'can be read back and compared with the website, title by title', () => {
+        const readme = `<!-- start-upcoming-list -->\n\n${ makeDatedMarkdown( makeUpcomingList( shared, today ).entries ) }\n\n<!-- end-upcoming-list -->`
+        const inReadme = readUpcomingList( readme )
+        const row = ( tmdb: string, title: string, date: string, season?: string ) => ( { tmdb, title, date, season } as CatalogRow )
+        const website = readCatalog( [
+            row( 'movie/1', 'Avengers: Doomsday', '2026-12-18' ),
+            row( 'tv/2', 'X-Men \'97', '2027', 'Season 3' ),
+            row( 'movie/3', 'Avengers: Secret Wars', '2027-12-17' ),
+            row( 'title/zodiac', 'Zodiac', '2028' ),
+            row( 'movie/4', 'Armor Wars', '' ),
+        ], today )
 
-        expect( getTitles( releases, '2027-01-07' ) ).toContain( secretWars.title )
-        expect( getTitles( slipped, '2026-12-23' ) ).toContain( secretWars.title )
-        expect( getTitles( slipped, '2027-01-07' ) ).not.toContain( secretWars.title )
-        expect( getTitles( slipped, '2027-06-01' ) ).not.toContain( secretWars.title )
-    } )
-
-    test( 'drops a title on its release day', () => {
-        const titles = ( day: string ) => makeUpcomingList( releases, listings, day ).entries.map( entry => entry.title )
-
-        expect( titles( '2026-12-17' ) ).toContain( 'Avengers: Doomsday' )
-        expect( titles( '2026-12-18' ) ).not.toContain( 'Avengers: Doomsday' )
+        expect( compareUpcoming( inReadme, website ) ).toEqual( [] )
+        expect( compareUpcoming( inReadme, [
+            ...website.filter( ( { title } ) => title !== 'Armor Wars' ).map( entry => entry.title === 'Zodiac' ? { ...entry, date: 'February 2028' } : entry ),
+            { title: 'Nova', date: '2029' },
+        ] ) ).toEqual( [
+            'Zodiac is "2028" in the README and "February 2028" on the website',
+            'Armor Wars (No date yet) is only in the README',
+            'Nova (2029) is only on the website',
+        ] )
+        expect( () => readUpcomingList( '' ) ).toThrowError( 'no Upcoming list' )
+        expect( () => readUpcomingList( readme.replace( ' - [Zodiac]', ' [Zodiac]' ) ) ).toThrowError( 'cannot be read' )
     } )
 } )
 
@@ -200,6 +228,7 @@ describe( 'README lists', () => {
 test( 'Summary names stale sources and defuses source text', () => {
     const summary = makeUpdateSummary( {
         ranAt: '2026-12-21T10:00:00.000Z',
+        releaseData: { from: 'this repository', checkedAt: '2026-10-14' },
         sources: [ {
             name: 'Disney+ order',
             status: 'refused',

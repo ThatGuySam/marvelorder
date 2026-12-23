@@ -108,7 +108,7 @@ const renameDays = 3
 // Whatever was out this long before the pages were collected is history, and left out
 const historyDays = 365
 
-function getPageId ( page: Pick<Listing, 'id' | 'tags' | 'first_air_date' | 'type'> ) {
+export function getPageId ( page: Pick<Listing, 'id' | 'tags' | 'first_air_date' | 'type'> ) {
     return `${ isSeriesListing( page ) ? 'tv' : 'movie' }/${ page.id }`
 }
 
@@ -411,7 +411,28 @@ export function resolveReleases ( {
     }
 }
 
-// What belongs in a list of upcoming titles: a date ahead, or announced without one
-export function getUpcoming ( releases: ResolvedRelease[] ) {
-    return releases.filter( ( { state } ) => state === 'upcoming' || state === 'undated' )
+// What belongs in a list of upcoming titles: a date ahead, or announced without one.
+// The states are as old as the list. Whoever keeps a list for longer says what day it is now.
+export function getUpcoming<T extends Pick<ResolvedRelease, 'date' | 'state'>> ( releases: T[], today?: string ) {
+    return releases.filter( ( { date, state } ) => state === 'undated'
+        || ( today && state !== 'shelved' ? isFutureDate( date, today ) : state === 'upcoming' ) )
+}
+
+// Losing more upcoming titles than this at once means the new list is wrong, not the plans
+export const maximumLostShare = 1 / 3
+
+type NamedRelease = Pick<ResolvedRelease, 'id' | 'title' | 'season' | 'date' | 'state'>
+
+// The titles that were ahead in the last list and are in no state at all in the new one
+export function findLostReleases ( previous: NamedRelease[], next: NamedRelease[], today: string ) {
+    const ids = new Set( next.map( ( { id } ) => id ) )
+    // A title keeps its place when it gets a page, though its id changes.
+    const getName = ( { title, season = '' }: NamedRelease ) => `${ title }|${ season }`
+    const names = new Set( next.map( getName ) )
+    const ahead = previous.filter( ( { date, state } ) => state !== 'shelved' && ( date === '' || isFutureDate( date, today ) ) )
+
+    return {
+        ahead,
+        lost: ahead.filter( release => !ids.has( release.id ) && !names.has( getName( release ) ) ),
+    }
 }

@@ -1,6 +1,7 @@
 import fs from 'fs-extra'
 
 import { storePath } from '~/src/config.ts'
+import snapshot from '~/preview/snapshot.json' with { type: 'json' }
 import { getAllListings } from '~/src/helpers/node/listing-files.ts'
 import { replaceReadmeList } from '~/src/helpers/node/readme.ts'
 import {
@@ -14,13 +15,23 @@ import {
     mcuReleasesPath,
     readDisneyOrder,
     readMcuReleases,
+    readReleases,
     readUpdateState,
+    releasesPath,
     updateStatePath,
     writeFileIfChanged,
     writeJsonIfChanged,
 } from '~/src/helpers/node/updater/data-files.ts'
+import {
+    disneyOrderStateKey,
+    type DisneyOrder,
+} from '~/src/helpers/node/updater/disney-order.ts'
 import type { FetchLike } from '~/src/helpers/node/updater/fetch-source.ts'
 import { makePageFinder } from '~/src/helpers/node/updater/find-listing.ts'
+import {
+    mcuReleasesStateKey,
+    type McuReleases,
+} from '~/src/helpers/node/updater/mcu-releases.ts'
 import {
     makeDatedMarkdown,
     makeInUniverseList,
@@ -30,7 +41,22 @@ import {
     makeUpcomingList,
     makeViewingOrderList,
 } from '~/src/helpers/node/updater/readme-lists.ts'
+import {
+    collectReleaseFeed,
+    getOldestCheck,
+    isSameData,
+} from '~/src/helpers/node/updater/release-feed.ts'
+import type { ReleaseFeed } from '~/src/helpers/node/updater/release-record.ts'
+import {
+    findLostReleases,
+    maximumLostShare,
+    resolveReleases,
+} from '~/src/helpers/node/updater/resolve-releases.ts'
 import type { UpdateState } from '~/src/helpers/node/updater/state.ts'
+import {
+    makeStoredReleases,
+    type StoredRelease,
+} from '~/src/helpers/node/updater/stored-releases.ts'
 import {
     applyFiles,
     decideTmdbListings,
@@ -40,11 +66,17 @@ import {
     tmdbReportPath,
     tmdbStateKey,
 } from '~/src/helpers/node/updater/tmdb.ts'
+import type { Listing } from '~/src/helpers/types.ts'
 
 const readmePath = './README.md'
 
 export interface UpdateReport {
     ranAt: string
+    // Where the releases came from, and when that place last checked them
+    releaseData: {
+        from: 'marvelorder.com' | 'Wikipedia' | 'this repository'
+        checkedAt: string
+    }
     sources: SourceReport[]
     lists: Array<{
         name: string
@@ -64,6 +96,8 @@ export interface UpdateOptions {
     checkSite?: () => Promise<boolean> | boolean
 }
 
+// The release data comes from the website, so the README says what the website says. When the
+// website cannot give it, this reads Wikipedia with the same rules, starting from the data we have.
 export async function runUpdate ( {
     now = new Date(),
     fetcher,
@@ -73,16 +107,23 @@ export async function runUpdate ( {
 }: UpdateOptions = {} ): Promise<UpdateReport> {
     const state = await readUpdateState( now )
     const changedFiles: string[] = []
+    const stored = {
+        mcuReleases: await readMcuReleases(),
+        disneyOrder: await readDisneyOrder(),
+        releases: await readReleases(),
+    }
 
-    const previousOrder = await readDisneyOrder()
-    const previousReleases = await readMcuReleases()
+    const published = await collectReleaseFeed( { stored, state, fetcher } )
+    const { feed } = published
 
-    const releases = await collectMcuReleases( {
-        previous: previousReleases,
-        state,
-        fetcher,
-        save: data => writeJsonIfChanged( mcuReleasesPath, data ),
-    } )
+    const releases = feed
+        ? await storePublished( mcuReleasesPath, stored.mcuReleases, feed.accepted.mcuReleases, changedFiles )
+        : await collectMcuReleases( {
+            previous: stored.mcuReleases,
+            state,
+            fetcher,
+            save: data => writeJson( mcuReleasesPath, data, changedFiles ),
+        } )
 
     const tmdb = await runTmdbSource( {
         apiKey: tmdbApiKey,
@@ -97,38 +138,121 @@ export async function runUpdate ( {
     // Read after TMDB, which can add pages
     const listings = await getAllListings()
 
-    const order = await collectDisneyOrder( {
-        previous: previousOrder,
-        state,
-        fetcher,
-        findPage: makePageFinder( listings ),
-        save: data => writeJsonIfChanged( disneyOrderPath, data ),
+    const order = feed
+        ? await storePublished( disneyOrderPath, stored.disneyOrder, feed.accepted.disneyOrder, changedFiles )
+        : await collectDisneyOrder( {
+            previous: stored.disneyOrder,
+            state,
+            fetcher,
+            findPage: makePageFinder( listings ),
+            save: data => writeJson( disneyOrderPath, data, changedFiles ),
+        } )
+
+    if ( feed ) {
+        // Nobody asked Wikipedia, so nothing about it is waiting or failing
+        forgetSource( state, mcuReleasesStateKey )
+        forgetSource( state, disneyOrderStateKey )
+    }
+
+    const upcoming = await updateReleases( {
+        stored: stored.releases,
+        resolved: feed || ( releases.data && resolveReleases( {
+            accepted: releases.data,
+            listings,
+            listingsDate: snapshot.date,
+            today: state.today,
+        } ) ),
+        listings,
+        today: state.today,
+        changedFiles,
     } )
 
     const lists = await updateReadme( {
         listings,
         order: order.data,
         releases: releases.data,
+        upcoming,
         today: state.today,
         changedFiles,
     } )
 
-    for ( const [ source, path ] of [ [ order, disneyOrderPath ], [ releases, mcuReleasesPath ] ] as const ) {
-        if ( source.report.status === 'updated' ) {
-            changedFiles.push( path )
-        }
-    }
+    await writeJson( updateStatePath, state, changedFiles )
 
-    if ( await writeJsonIfChanged( updateStatePath, state ) ) {
-        changedFiles.push( updateStatePath )
+    const collected = [ order, releases ].flatMap( ( { report } ) => report ? [ report ] : [] )
+
+    if ( feed && [ mcuReleasesPath, disneyOrderPath, releasesPath ].some( path => changedFiles.includes( path ) ) ) {
+        published.report.status = 'updated'
     }
 
     return {
         ranAt: now.toISOString(),
-        sources: [ order.report, releases.report, tmdb ],
+        releaseData: getReleaseData( { feed, collected, acceptedAt: releases.data?.acceptedAt || '', now } ),
+        sources: [ published.report, ...collected, tmdb ],
         lists,
         changedFiles: changedFiles.sort(),
     }
+}
+
+async function writeJson ( path: string, data: unknown, changedFiles: string[] ) {
+    if ( await writeJsonIfChanged( path, data ) ) {
+        changedFiles.push( path )
+    }
+}
+
+// The same data accepted on another day is no news. Keeping our copy avoids a commit for it.
+async function storePublished<Data extends McuReleases | DisneyOrder> ( path: string, previous: Data | null, next: Data, changedFiles: string[] ) {
+    if ( previous && isSameData( previous, next ) ) {
+        return { data: previous, report: null }
+    }
+
+    await writeJson( path, next, changedFiles )
+
+    return { data: next, report: null }
+}
+
+function forgetSource ( state: UpdateState, key: string ) {
+    state.markWorking( key )
+    state.settle( key )
+    state.settle( `missing:${ key }:` )
+}
+
+function getReleaseData ( { feed, collected, acceptedAt, now }: {
+    feed: ReleaseFeed | null
+    collected: SourceReport[]
+    acceptedAt: string
+    now: Date
+} ): UpdateReport[ 'releaseData' ] {
+    if ( feed ) {
+        return { from: 'marvelorder.com', checkedAt: getOldestCheck( feed ) }
+    }
+
+    return collected.some( report => report.status !== 'refused' )
+        ? { from: 'Wikipedia', checkedAt: now.toISOString() }
+        : { from: 'this repository', checkedAt: acceptedAt }
+}
+
+async function updateReleases ( { stored, resolved, listings, today, changedFiles }: {
+    stored: StoredRelease[]
+    resolved: Pick<ReleaseFeed, 'releases' | 'notes'> | null
+    listings: Listing[]
+    today: string
+    changedFiles: string[]
+} ) {
+    if ( !resolved ) {
+        return { releases: stored, notes: [], keptBecause: '' }
+    }
+
+    const { ahead, lost } = findLostReleases( stored, resolved.releases, today )
+
+    if ( lost.length > ahead.length * maximumLostShare ) {
+        return { releases: stored, notes: resolved.notes, keptBecause: `the new list lost ${ lost.length } of ${ ahead.length } titles` }
+    }
+
+    const next = makeStoredReleases( resolved.releases, listings )
+
+    await writeJson( releasesPath, next, changedFiles )
+
+    return { releases: next.releases, notes: resolved.notes, keptBecause: '' }
 }
 
 async function runTmdbSource ( { apiKey, minIntervalMs, corroboratedTitles, checkSite, state, fetcher, changedFiles }: {
@@ -197,10 +321,11 @@ async function runTmdbSource ( { apiKey, minIntervalMs, corroboratedTitles, chec
     }
 }
 
-async function updateReadme ( { listings, order, releases, today, changedFiles }: {
-    listings: Awaited<ReturnType<typeof getAllListings>>
-    order: Awaited<ReturnType<typeof readDisneyOrder>>
-    releases: Awaited<ReturnType<typeof readMcuReleases>>
+async function updateReadme ( { listings, order, releases, upcoming, today, changedFiles }: {
+    listings: Listing[]
+    order: DisneyOrder | null
+    releases: McuReleases | null
+    upcoming: Awaited<ReturnType<typeof updateReleases>>
     today: string
     changedFiles: string[]
 } ) {
@@ -242,12 +367,16 @@ async function updateReadme ( { listings, order, releases, today, changedFiles }
         } )
     }
 
-    if ( releases ) {
+    if ( upcoming.releases.length > 0 ) {
         replace( 'Upcoming', 'upcoming-list', 0, () => {
-            const { entries, notes } = makeUpcomingList( releases.releases, listings, today )
+            const { entries, notes } = makeUpcomingList( upcoming.releases, today )
 
-            return { markdown: makeDatedMarkdown( entries ), titles: entries.length, notes }
+            return { markdown: makeDatedMarkdown( entries ), titles: entries.length, notes: [ ...upcoming.notes, ...notes ] }
         } )
+
+        if ( upcoming.keptBecause ) {
+            reports[ reports.length - 1 ].keptBecause = upcoming.keptBecause
+        }
     }
 
     replace( 'Viewing order', 'viewing-order-list', 0.9, () => {

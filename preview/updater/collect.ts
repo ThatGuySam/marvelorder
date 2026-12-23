@@ -12,7 +12,6 @@ import type { DisneyOrder } from "../../src/helpers/node/updater/disney-order";
 import { fetchJson, type FetchLike } from "../../src/helpers/node/updater/fetch-source";
 import { makePageFinder } from "../../src/helpers/node/updater/find-listing";
 import { getReleaseLabel, type McuReleases } from "../../src/helpers/node/updater/mcu-releases";
-import { isFutureDate } from "../../src/helpers/node/updater/release-date";
 import {
     parseAcceptedOrder,
     parseAcceptedReleases,
@@ -24,7 +23,9 @@ import {
     type ReleaseRecord,
 } from "../../src/helpers/node/updater/release-record";
 import {
+    findLostReleases,
     getUpcoming,
+    maximumLostShare,
     resolveReleases,
     type ResolvedRelease,
 } from "../../src/helpers/node/updater/resolve-releases";
@@ -44,9 +45,6 @@ const correctionsPage = "https://github.com/ThatGuySam/marvelorder/blob/main/src
 // With nothing new, the record is written again after this long, so readers can tell a quiet
 // updater from a dead one. Just under two six-hour runs.
 export const recheckHours = 11;
-
-// Losing more upcoming titles than this in one run means the list is wrong, not the plans.
-const maximumLostShare = 1 / 3;
 
 // The checked-in data. The first run starts from it, so nothing regresses.
 export interface Seed {
@@ -148,18 +146,6 @@ export function compareSides(releases: ResolvedRelease[], rows: CatalogRow[], sn
     };
 }
 
-// The titles that were ahead in the last list and are in no state at all in the new one
-function getLost(previous: ResolvedRelease[], next: ResolvedRelease[], today: string) {
-    const ids = new Set(next.map(({ id }) => id));
-    // A title keeps its place when it gets a page, though its id changes.
-    const names = new Set(next.map(({ title, season = "" }) => title + "|" + season));
-    const ahead = previous.filter(({ date, state }) => state !== "shelved" && (date === "" || isFutureDate(date, today)));
-    return {
-        ahead,
-        lost: ahead.filter(({ id, title, season = "" }) => !ids.has(id) && !names.has(title + "|" + season)),
-    };
-}
-
 // The record without the parts that differ on every run
 function getContent({ sources, releases, accepted, corrections, memory, notes }: ReleaseRecord) {
     return JSON.stringify([
@@ -192,7 +178,7 @@ export async function collect({ stored, seed, rows, snapshotDate, now, fetcher }
     let { releases } = resolved;
     // These stay in the record, so anyone can see them for as long as they last.
     const concerns: string[] = [];
-    const { ahead, lost } = getLost(previous.releases, releases, today);
+    const { ahead, lost } = findLostReleases(previous.releases, releases, today);
     if (lost.length > ahead.length * maximumLostShare) {
         concerns.push("Kept the last list. The new one lost " + lost.length + " of " + ahead.length + " upcoming titles.");
         releases = previous.releases;
