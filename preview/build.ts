@@ -85,4 +85,11 @@ const entries = distinctArt(
     enrich(rows.map(({ src, ...row }) => row)).filter(publishable)
 );
 for (const r of entries) r.trailer = media[r.tmdb]?.[r.season || "trailer"];
-await Bun.write(root + "data.json", JSON.stringify(await atlas(root, entries)));
+const data = JSON.stringify(await atlas(root, entries));
+await Bun.write(root + "data.json", data);
+// Newer release data goes on top of this snapshot and has to know how old it is.
+// The updater and the timeline refuse to build with a data.json that this does not describe.
+await Bun.write("preview/snapshot.json", JSON.stringify({
+    date: new Date().toISOString().slice(0, 10),
+    sha256: new Bun.CryptoHasher("sha256").update(data).digest("hex"),
+}, null, 4) + "\n");

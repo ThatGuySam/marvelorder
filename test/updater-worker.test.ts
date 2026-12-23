@@ -34,7 +34,7 @@ test( 'Collecting, accepting and resolving releases needs no files', async () =>
 } )
 
 test( 'The timeline takes in nothing but its own few modules', async () => {
-    const { files } = await getImports( 'timeline-catalog' )
+    const { files } = await getImports( 'release-record', 'timeline-catalog' )
 
-    expect( files.sort() ).toEqual( [ 'release-date', 'release-id', 'timeline-catalog' ].map( name => `src/helpers/node/updater/${ name }.ts` ) )
+    expect( files.sort() ).toEqual( [ 'release-date', 'release-id', 'release-record', 'timeline-catalog' ].map( name => `src/helpers/node/updater/${ name }.ts` ) )
 } )

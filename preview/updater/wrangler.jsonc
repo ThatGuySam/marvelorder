@@ -1,0 +1,15 @@
+{
+    "name": "marvelorder-updater",
+    // This login can reach several accounts.
+    "account_id": "8d4ef8fe891f53e5658d3fdd5a4c7630",
+    "main": "./worker.ts",
+    "compatibility_date": "2026-06-01",
+    "compatibility_flags": ["nodejs_compat"],
+    // Only the schedule can start it.
+    "workers_dev": false,
+    "preview_urls": false,
+    "triggers": {"crons": ["41 1,7,13,19 * * *"]},
+    // Shared with marvelorder-timeline, which only reads it.
+    "kv_namespaces": [{"binding": "RELEASES", "id": "ceeb4925e3cd4dc3b8671d6025942c89"}],
+    "observability": {"enabled": true}
+}
