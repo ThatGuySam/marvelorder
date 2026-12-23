@@ -1,15 +1,17 @@
 // Browser checks on the homepage, run after check.mjs.
 //   NODE_PATH=<folder with playwright-core> node preview/home/verify.cjs SHOTS_FOLDER [live]
-// Without "live" both Workers run locally and the rest comes from the live site.
+// Without "live" the Workers run locally and the rest comes from the live site.
+// RECORD=test/fixtures/release-record.json puts newer release data on top of the build.
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
-const { mkdirSync } = require("node:fs");
+const { mkdirSync, readFileSync } = require("node:fs");
 const site = "https://marvelorder.com";
 const [shots = ".artifacts/home", live] = process.argv.slice(2);
 mkdirSync(shots, { recursive: true });
 
 (async () => {
-    const server = live ? null : await (await import("./local.mjs")).start(0);
+    const server = live ? null : await (await import("./local.mjs")).start(0, "timeline",
+        process.env.RECORD && { record: readFileSync(process.env.RECORD, "utf8") });
     const local = server && (await server.ready).origin;
     const browser = await chromium.launch({
         executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
