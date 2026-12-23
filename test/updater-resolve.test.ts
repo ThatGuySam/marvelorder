@@ -170,6 +170,7 @@ describe( 'Website catalog', () => {
             { change: swap( 'Your Friendly Neighborhood Spider-Man', { date: '2028-01' }, '3' ) },
             { add: [ { title: 'Fantastic Four: World War Hulk', type: 'film', date: '2029-05-04' } ] },
             { add: [ { title: 'Wonder Man', season: '2', type: 'series', date: '2028-01' } ] },
+            { add: [ { title: 'Zodiac', season: '2', type: 'series', date: '2029' } ] },
             // A first date for an undated film, and a date taken back
             { change: swap( 'Armor Wars', { date: '2029' } ) },
             { change: swap( 'Avengers: Secret Wars', { unconfirmedSince: '2026-12-01' } ) },
@@ -270,6 +271,13 @@ describe( 'Website catalog', () => {
         } )
         expect( show ).toHaveProperty( 'trailer' )
         expect( season ).not.toHaveProperty( 'trailer' )
+    } )
+
+    test( 'keeps the address of a first season when a second one is announced', () => {
+        const { findRow } = run( { add: [ { title: 'Zodiac', season: '2', type: 'series', date: '2029' } ] } )
+
+        expect( findRow( 'zodiac' )?.season ).toBe( 'Season 1' )
+        expect( findRow( 'zodiac-season-2' )?.season ).toBe( 'Season 2' )
     } )
 
     test( 'gives a new title everything the pages need', () => {

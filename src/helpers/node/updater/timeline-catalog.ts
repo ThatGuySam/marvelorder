@@ -96,6 +96,7 @@ function compact<T extends object> ( row: T ): T {
 function getReleaseFields ( release: ResolvedRelease ) {
     return {
         title: release.title,
+        season: release.season && getSeasonLabel( release.season ),
         date: release.date,
         phase: getPhase( release.date ),
         source: release.source,
@@ -108,6 +109,7 @@ function getReleaseFields ( release: ResolvedRelease ) {
 
 function updateRow<Row extends CatalogRow> ( row: Row, release: ResolvedRelease ): Row {
     const isSame = row.title === release.title
+        && getSeason( row ) === ( release.season || '' )
         && row.date === release.date
         && !!row.archived === ( release.state === 'shelved' )
         && ( !release.status || row.status === release.status )
@@ -121,7 +123,8 @@ function updateRow<Row extends CatalogRow> ( row: Row, release: ResolvedRelease 
 
 function makeRow<Row extends CatalogRow> ( release: ResolvedRelease, rows: Row[] ): Row {
     const titleId = getTitleId( release.id )
-    const season = release.season && getSeasonLabel( release.season )
+    // Empty for a first season, which may get its label later. Its address stays the same.
+    const seasonSlug = release.id.split( '/' )[ 2 ] || ''
     const show = rows.filter( row => row.tmdb === titleId )
     // The newest season that has artwork
     const sibling = show.findLast( row => row.logo ) || show.at( -1 )
@@ -140,9 +143,8 @@ function makeRow<Row extends CatalogRow> ( release: ResolvedRelease, rows: Row[]
     return compact( {
         ...shared,
         ...getReleaseFields( release ),
-        season,
         description: release.description || shared.description || '',
-        slug: release.slug || ( pageUrl ? makeRowSlug( pageUrl, season ) : release.id.split( '/' ).slice( 1 ).join( '-' ) ),
+        slug: release.slug || [ pageUrl ? getPageSlug( pageUrl ) : titleId.split( '/' )[ 1 ], seasonSlug ].filter( Boolean ).join( '-' ),
     } ) as Row
 }
 
