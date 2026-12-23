@@ -6,6 +6,7 @@ import { bounds } from "./bounds";
 import { getHomepageListings } from "../src/helpers/node/homepage-listings";
 import { ensureMappedListing } from "../src/helpers/node/listing";
 import { isMCU } from "../src/helpers/listing-filters";
+import { getPhase } from "../src/helpers/node/updater/timeline-catalog";
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 const root = "preview/site/";
@@ -14,14 +15,6 @@ const rows = (await getHomepageListings())
     .map((r) => {
         const m = ensureMappedListing(r);
         const date = m.isoDate?.slice(0, 10) || "";
-        const phase = [
-            "2008-04",
-            "2013-04",
-            "2016-04",
-            "2021",
-            "2023",
-            "2025-07",
-        ].filter((d) => date >= d).length;
         console.log(date, isMCU(m) ? "+" : "-", r.title, m.endpoint);
         const type =
             r.media_type || r.type || (r.first_air_date ? "tv" : "movie");
@@ -41,7 +34,7 @@ const rows = (await getHomepageListings())
             description: r.overview || r.description || "",
             type,
             date: date,
-            phase: date && date < "2028" ? phase : 7,
+            phase: getPhase(date),
             mcu: isMCU(m),
             season: r.homepageSeasonLabel,
             url: new URL(m.endpoint, "https://marvelorder.com").href,

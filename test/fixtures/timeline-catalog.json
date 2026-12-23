@@ -1,0 +1,811 @@
+[
+    {
+        "tmdb": "movie/36647",
+        "backdrop": "/hZnnUq0mrUQ3e54SJVca4mf2oAQ.jpg",
+        "amazon": "https://www.amazon.com/dp/B001RJTFP4?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "Blade",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/blade-36647.md",
+        "description": "The Daywalker known as \"Blade\" - a half-vampire, half-mortal man - becomes the protector of humanity against an underground army of vampires.",
+        "type": "movie",
+        "date": "1998-08-21",
+        "phase": 0,
+        "mcu": false,
+        "url": "https://marvelorder.com/en/blade-36647",
+        "logo": "/logos/3ffc7072ee34168e.webp",
+        "box": [
+            1,
+            0,
+            548,
+            177,
+            "1.00"
+        ],
+        "slug": "blade-36647",
+        "trailer": {
+            "id": "O2Y3FFFIvRI",
+            "start": 33
+        },
+        "tile": [
+            1560,
+            78,
+            128,
+            41
+        ]
+    },
+    {
+        "tmdb": "movie/36657",
+        "backdrop": "/3QUVzbcNyfGe3ocWkYAT8emK8Co.jpg",
+        "amazon": "https://www.amazon.com/dp/B000IMKDPC?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "X-Men",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-36657.md",
+        "description": "Two mutants, Rogue and Wolverine, come to a private academy for their kind whose resident superhero team, the X-Men, must oppose a terrorist organization with similar powers.",
+        "type": "movie",
+        "date": "2000-07-13",
+        "phase": 0,
+        "mcu": false,
+        "url": "https://marvelorder.com/en/x-men-36657",
+        "logo": "/logos/e921470402ac20aa.webp",
+        "box": [
+            2,
+            4,
+            548,
+            84,
+            "1.00"
+        ],
+        "slug": "x-men-36657",
+        "trailer": {
+            "id": "s4Wqw8tqgdM",
+            "start": 73
+        },
+        "tile": [
+            0,
+            156,
+            128,
+            20
+        ]
+    },
+    {
+        "tmdb": "movie/36586",
+        "backdrop": "/g8cjJHZFeZQ5GRbFiDp5jXgfOZW.jpg",
+        "amazon": "https://www.amazon.com/dp/B002WSAST6?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "Blade II",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/blade-ii-36586.md",
+        "description": "A rare mutation has occurred within the vampire community - The Reaper. A vampire so consumed with an insatiable bloodlust that they prey on vampires as well as humans, transforming victims who are unlucky enough to survive into Reapers themselves. Blade is asked by the Vampire Nation for his help in preventing a nightmare plague that would wipe out both humans and vampires.",
+        "type": "movie",
+        "date": "2002-03-22",
+        "phase": 0,
+        "mcu": false,
+        "url": "https://marvelorder.com/en/blade-ii-36586",
+        "logo": "/logos/0dc1e774c660f0c6.webp",
+        "box": [
+            1,
+            0,
+            547,
+            160,
+            "1.00"
+        ],
+        "slug": "blade-ii-36586",
+        "trailer": {
+            "id": "fcCQ7xk8zzM",
+            "start": 52
+        },
+        "tile": [
+            260,
+            156,
+            128,
+            37
+        ]
+    },
+    {
+        "tmdb": "movie/36648",
+        "backdrop": "/63eAFgJtN6ZTyFFzlAOoZLhlYqc.jpg",
+        "amazon": "https://www.amazon.com/dp/B07CT4S66N?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "Blade: Trinity",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/blade-trinity-36648.md",
+        "description": "For years, Blade has fought against the vampires in the cover of the night. But now, after falling into the crosshairs of the FBI, he is forced out into the daylight, where he is driven to join forces with a clan of human vampire hunters he never knew existed—The Nightstalkers. Together with Abigail and Hannibal, two deftly trained Nightstalkers, Blade follows a trail of blood to the ancient creature that is also hunting him—the original vampire, Dracula.",
+        "type": "movie",
+        "date": "2004-12-08",
+        "phase": 0,
+        "mcu": false,
+        "url": "https://marvelorder.com/en/blade-trinity-36648",
+        "logo": "/logos/91bad55e33040081.webp",
+        "box": [
+            0,
+            6,
+            550,
+            121,
+            "1.00"
+        ],
+        "slug": "blade-trinity-36648",
+        "trailer": {
+            "id": "fPcNbsW69Eg",
+            "start": 43
+        },
+        "tile": [
+            1300,
+            156,
+            128,
+            28
+        ]
+    },
+    {
+        "tmdb": "movie/1726",
+        "backdrop": "/cKvDv2LpwVEqbdXWoQl4XgGN6le.jpg",
+        "amazon": "https://www.amazon.com/dp/B001FD5KJM?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "Iron Man",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/iron-man-1726.md",
+        "description": "After being held captive in an Afghan cave, billionaire engineer Tony Stark creates a unique weaponized suit of armor to fight evil.",
+        "type": "movie",
+        "date": "2008-05-02",
+        "phase": 1,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/iron-man-1726",
+        "logo": "/logos/501c63bb1cece7f2.webp",
+        "box": [
+            52,
+            10,
+            494,
+            90,
+            "1.00"
+        ],
+        "slug": "iron-man-1726",
+        "trailer": {
+            "id": "8ugaeA-nMTc",
+            "start": 76
+        },
+        "tile": [
+            910,
+            234,
+            128,
+            23
+        ]
+    },
+    {
+        "tmdb": "movie/284054",
+        "backdrop": "/19Ed4XgjahPm4U8JT7SnntERIlt.jpg",
+        "amazon": "https://www.amazon.com/dp/B07CSKDGFF?tag=marvelorder-20&linkCode=osi&th=1&psc=1",
+        "title": "Black Panther",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/black-panther-284054.md",
+        "description": "King T'Challa returns home to the reclusive, technologically advanced African nation of Wakanda to serve as his country's new leader. However, T'Challa soon finds that he is challenged for the throne by factions within his own country as well as without. Using powers reserved to Wakandan kings, T'Challa assumes the Black Panther mantle to join with ex-girlfriend Nakia, the queen-mother, his princess-kid sister, members of the Dora Milaje (the Wakandan 'special forces') and an American secret agent, to prevent Wakanda from being dragged into a world war.",
+        "type": "movie",
+        "date": "2018-02-13",
+        "phase": 3,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/black-panther-284054",
+        "logo": "/logos/6598ccf4505c7cd7.webp",
+        "box": [
+            1,
+            2,
+            549,
+            209,
+            "2.58"
+        ],
+        "slug": "black-panther-284054",
+        "trailer": {
+            "id": "xjDjIWPwcPU",
+            "start": 69
+        },
+        "tile": [
+            1690,
+            546,
+            128,
+            49
+        ]
+    },
+    {
+        "tmdb": "movie/774752",
+        "backdrop": "/rfnmMYuZ6EKOBvQLp2wqP21v7sI.jpg",
+        "title": "The Guardians of the Galaxy Holiday Special",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/the-guardians-of-the-galaxy-holiday-special-774752.md",
+        "description": "Before Star-Lord, Gamora, Drax, Rocket, Mantis and Groot hit the big screen with the next Guardians of the Galaxy film in 2023, watch the Guardians engage in some spirited shenanigans in an all-new original special, created for Disney+, during the 2022 holiday season.",
+        "type": "movie",
+        "date": "2022-11-25",
+        "phase": 4,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/the-guardians-of-the-galaxy-holiday-special-774752",
+        "logo": "/logos/58b0d2ac862571f2.webp",
+        "box": [
+            2,
+            8,
+            541,
+            269,
+            "1.00"
+        ],
+        "slug": "the-guardians-of-the-galaxy-holiday-special-774752",
+        "trailer": {
+            "id": "OYhFFQl4fLs",
+            "start": 37
+        },
+        "tile": [
+            1560,
+            780,
+            128,
+            64
+        ],
+        "source": "https://thewaltdisneycompany.com/news/marvel-studios-unwraps-the-guardians-of-the-galaxy-holiday-special-trailer/",
+        "checked": "2026-12-12"
+    },
+    {
+        "tmdb": "tv/138502",
+        "backdrop": "/iDnTAeR2WNA62XQG0ivtteDSjd5.jpg",
+        "title": "X-Men '97",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md",
+        "description": "The X-Men, a band of mutants who use their uncanny gifts to protect a world that hates and fears them, are challenged like never before, forced to face a dangerous and unexpected new future.",
+        "type": "tv",
+        "date": "2024-03-20",
+        "phase": 5,
+        "mcu": true,
+        "season": "Season 1",
+        "url": "https://marvelorder.com/en/x-men-97-138502",
+        "logo": "/logos/d1e032269be42fea.webp",
+        "box": [
+            4,
+            7,
+            484,
+            320,
+            "1.00"
+        ],
+        "slug": "x-men-97-138502-season-1",
+        "trailer": {
+            "id": "pv3Ss8o9gGQ",
+            "start": 53
+        },
+        "tile": [
+            910,
+            858,
+            115,
+            76
+        ]
+    },
+    {
+        "tmdb": "tv/138503",
+        "title": "Your Friendly Neighborhood Spider-Man",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/your-friendly-neighborhood-spider-man-138503.md",
+        "description": "Follow Peter Parker on his way to becoming Spider-Man, with a journey unlike any we've ever seen.",
+        "type": "tv",
+        "date": "2025-01-29",
+        "phase": 5,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/your-friendly-neighborhood-spider-man-138503",
+        "logo": "/logos/409bafa893fbac9b.webp",
+        "box": [
+            0,
+            1,
+            550,
+            212,
+            "1.00"
+        ],
+        "slug": "your-friendly-neighborhood-spider-man-138503",
+        "trailer": {
+            "id": "N3J2JRQg040",
+            "start": 61
+        },
+        "tile": [
+            1560,
+            858,
+            128,
+            49
+        ]
+    },
+    {
+        "tmdb": "tv/202555",
+        "backdrop": "/3HQctzbZdtv0bazlHiLdc1urK11.jpg",
+        "title": "Daredevil: Born Again",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/daredevil-born-again-202555.md",
+        "description": "Matt Murdock, a blind lawyer with heightened abilities, is fighting for justice through his bustling law firm, while former mob boss Wilson Fisk pursues his own political endeavors in New York. When their past identities begin to emerge, both men find themselves on an inevitable collision course.",
+        "type": "tv",
+        "date": "2025-03-04",
+        "phase": 5,
+        "mcu": true,
+        "season": "Season 1",
+        "url": "https://marvelorder.com/en/daredevil-born-again-202555",
+        "logo": "/logos/a89d1d67909a054c.webp",
+        "box": [
+            1,
+            4,
+            549,
+            132,
+            "1.00"
+        ],
+        "slug": "daredevil-born-again-202555-season-1",
+        "trailer": {
+            "id": "7xALolZzhSM",
+            "start": 63
+        },
+        "tile": [
+            0,
+            936,
+            128,
+            31
+        ]
+    },
+    {
+        "tmdb": "tv/138505",
+        "backdrop": "/lxQMxqao3vs2ehxESrkQU6acU86.jpg",
+        "title": "Marvel Zombies",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/marvel-zombies-138505.md",
+        "description": "After the Avengers are overtaken by a zombie plague, a desperate group of survivors discover the key to bringing an end to the super-powered undead, racing across a dystopian landscape and risking life and limb to save their world.",
+        "type": "tv",
+        "date": "2025-09-24",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/marvel-zombies-138505",
+        "logo": "/logos/06405989fa581685.webp",
+        "box": [
+            3,
+            4,
+            512,
+            308,
+            "1.00"
+        ],
+        "slug": "marvel-zombies-138505",
+        "trailer": {
+            "id": "twHYF506-9Y",
+            "start": 52
+        },
+        "tile": [
+            650,
+            936,
+            126,
+            76
+        ]
+    },
+    {
+        "tmdb": "tv/198178",
+        "backdrop": "/los8S8iCRn5Q7irl0LNAp6C6Gmz.jpg",
+        "title": "Wonder Man",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/wonder-man-198178.md",
+        "description": "Simon and Trevor, two actors at opposite ends of their careers, chase life-changing roles.",
+        "type": "tv",
+        "date": "2026-01-27",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/wonder-man-198178",
+        "logo": "/logos/9f3af7e59d5616de.webp",
+        "box": [
+            0,
+            0,
+            550,
+            87,
+            "1.00"
+        ],
+        "slug": "wonder-man-198178",
+        "trailer": {
+            "id": "lgoxHC7WF9w",
+            "start": 71
+        },
+        "tile": [
+            780,
+            936,
+            128,
+            20
+        ]
+    },
+    {
+        "tmdb": "tv/202555",
+        "backdrop": "/3HQctzbZdtv0bazlHiLdc1urK11.jpg",
+        "title": "Daredevil: Born Again",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/daredevil-born-again-202555.md",
+        "description": "Matt Murdock, a blind lawyer with heightened abilities, is fighting for justice through his bustling law firm, while former mob boss Wilson Fisk pursues his own political endeavors in New York. When their past identities begin to emerge, both men find themselves on an inevitable collision course.",
+        "type": "tv",
+        "date": "2026-03-24",
+        "phase": 6,
+        "mcu": true,
+        "season": "Season 2",
+        "url": "https://marvelorder.com/en/daredevil-born-again-202555",
+        "logo": "/logos/a89d1d67909a054c.webp",
+        "box": [
+            1,
+            4,
+            549,
+            132,
+            "1.00"
+        ],
+        "slug": "daredevil-born-again-202555-season-2",
+        "trailer": {
+            "id": "U1MqJBVn8Rk",
+            "start": 54,
+            "reviewed": true
+        },
+        "tile": [
+            0,
+            936,
+            128,
+            31
+        ]
+    },
+    {
+        "tmdb": "tv/138502",
+        "backdrop": "/iDnTAeR2WNA62XQG0ivtteDSjd5.jpg",
+        "title": "X-Men '97",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md",
+        "description": "The X-Men, a band of mutants who use their uncanny gifts to protect a world that hates and fears them, are challenged like never before, forced to face a dangerous and unexpected new future.",
+        "type": "tv",
+        "date": "2026-07-01",
+        "phase": 6,
+        "mcu": true,
+        "season": "Season 2",
+        "url": "https://marvelorder.com/en/x-men-97-138502",
+        "logo": "/logos/d1e032269be42fea.webp",
+        "box": [
+            4,
+            7,
+            484,
+            320,
+            "1.00"
+        ],
+        "slug": "x-men-97-138502-season-2",
+        "trailer": {
+            "id": "mfUtseK27pc",
+            "start": 59,
+            "reviewed": true
+        },
+        "tile": [
+            910,
+            858,
+            115,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/969681",
+        "backdrop": "/63JYqhefGrbVg0YqZ3xWqn0pwT2.jpg",
+        "title": "Spider-Man: Brand New Day",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/spider-man-brand-new-day-969681.md",
+        "description": "Four years after the events of Spider-Man: No Way Home, Peter Parker is no more and Spider-Man is at the top of his game keeping New York City safe. Things are going well until an unusual trail of crimes pulls Spider-Man into a web of mystery larger than he's ever faced before. In order to take on what's ahead, Spider-Man not only needs to be at the top of his physical and mental game, but he must also be prepared to face the repercussions of his past!",
+        "type": "movie",
+        "date": "2026-07-31",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/spider-man-brand-new-day-969681",
+        "logo": "/logos/c4506d5fb37b8d23.webp",
+        "box": [
+            0,
+            1,
+            547,
+            137,
+            "1.00"
+        ],
+        "slug": "spider-man-brand-new-day-969681",
+        "trailer": {
+            "id": "62bIsvRcPv0",
+            "start": 81
+        },
+        "tile": [
+            1040,
+            936,
+            128,
+            32
+        ]
+    },
+    {
+        "tmdb": "tv/213375",
+        "backdrop": "/hgo15B8eUnbEjszVV1qdV8sGz9S.jpg",
+        "title": "VisionQuest",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/visionquest-213375.md",
+        "description": "After the events of WandaVision, White Vision struggles to connect with the memories given to him as he lacks the emotions or feelings associated with them.",
+        "type": "tv",
+        "date": "2026-10-13",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/visionquest-213375",
+        "logo": "/logos/a3d6c505797c071c.webp",
+        "box": [
+            4,
+            4,
+            546,
+            53,
+            "1.00"
+        ],
+        "slug": "visionquest-213375",
+        "trailer": {
+            "id": "oSVTAUKyrL8",
+            "start": 62
+        },
+        "tile": [
+            1170,
+            936,
+            128,
+            12
+        ],
+        "source": "https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/",
+        "checked": "2026-12-12"
+    },
+    {
+        "tmdb": "movie/1003596",
+        "backdrop": "/6KDDoTq8Vq3HuQHULzuvPiCJbMI.jpg",
+        "title": "Avengers: Doomsday",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-doomsday-1003596.md",
+        "description": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+        "type": "movie",
+        "date": "2026-12-18",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/avengers-doomsday-1003596",
+        "logo": "/logos/6f25903c7f2cec18.webp",
+        "box": [
+            0,
+            0,
+            550,
+            212,
+            "1.20"
+        ],
+        "slug": "avengers-doomsday-1003596",
+        "trailer": {
+            "id": "irVNGjRFZGk",
+            "start": 73
+        },
+        "tile": [
+            1300,
+            936,
+            128,
+            49
+        ]
+    },
+    {
+        "tmdb": "tv/138502",
+        "backdrop": "/iDnTAeR2WNA62XQG0ivtteDSjd5.jpg",
+        "title": "X-Men '97",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md",
+        "description": "Marvel Animation’s continuation of the 1990s series. The announced window for season 3 is 2027. No day has been confirmed.",
+        "type": "tv",
+        "date": "2027",
+        "phase": 6,
+        "mcu": true,
+        "season": "Season 3",
+        "url": "https://marvelorder.com/en/x-men-97-138502",
+        "logo": "/logos/d1e032269be42fea.webp",
+        "box": [
+            4,
+            7,
+            484,
+            320,
+            "1.00"
+        ],
+        "status": "Release window",
+        "source": "https://www.murphysmultiverse.com/marvel-studios-confirms-release-windows-for-x-men-97-seasons-3-and-4/",
+        "checked": "2026-12-12",
+        "slug": "x-men-97-138502-season-3",
+        "tile": [
+            910,
+            858,
+            115,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/911916",
+        "title": "Spider-Man: Beyond the Spider-Verse",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/spider-man-beyond-the-spider-verse-911916.md",
+        "description": "The further continuing story of Miles Morales and the many other Spider-People from different realities.",
+        "type": "movie",
+        "date": "2027-06-18",
+        "phase": 6,
+        "mcu": false,
+        "url": "https://marvelorder.com/en/spider-man-beyond-the-spider-verse-911916",
+        "logo": "/logos/f6fb23f018a59d39.webp",
+        "box": [
+            4,
+            9,
+            534,
+            204,
+            "1.00"
+        ],
+        "slug": "spider-man-beyond-the-spider-verse-911916",
+        "trailer": {
+            "id": "XfoUcZpzOFg",
+            "start": 82
+        },
+        "tile": [
+            1430,
+            936,
+            128,
+            49
+        ]
+    },
+    {
+        "tmdb": "movie/1003598",
+        "backdrop": "/rytc6Lf4447C0CDncwFa4gxe0vY.jpg",
+        "title": "Avengers: Secret Wars",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/avengers-secret-wars-1003598.md",
+        "description": "An upcoming film in Phase Six of the Marvel Cinematic Universe (MCU) and the finale of The Multiverse Saga. Plot TBA.",
+        "type": "movie",
+        "date": "2027-12-17",
+        "phase": 6,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/avengers-secret-wars-1003598",
+        "logo": "/logos/be35abdbd474a311.webp",
+        "box": [
+            16,
+            102,
+            193,
+            122,
+            "1.61"
+        ],
+        "slug": "avengers-secret-wars-1003598",
+        "tile": [
+            1560,
+            936,
+            120,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/1738010",
+        "backdrop": "/8ZuU1bCXvqcHdFIIiJAtkGRPw1j.jpg",
+        "title": "Ghost Rider",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/ghost-rider-1738010.md",
+        "description": "A film set in the Marvel Cinematic Universe (MCU) based on the Marvel Comics character of the same name. Plot TBA.",
+        "type": "movie",
+        "date": "2028",
+        "phase": 8,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/ghost-rider-1738010",
+        "logo": "/logos/d2e9d1dd5412787b.webp",
+        "box": [
+            1,
+            1,
+            549,
+            259,
+            "1.00"
+        ],
+        "source": "https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/",
+        "status": "2028 window",
+        "checked": "2026-12-12",
+        "slug": "ghost-rider-1738010",
+        "tile": [
+            1690,
+            936,
+            128,
+            60
+        ]
+    },
+    {
+        "tmdb": "tv/138502",
+        "backdrop": "/iDnTAeR2WNA62XQG0ivtteDSjd5.jpg",
+        "title": "X-Men '97",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/x-men-97-138502.md",
+        "description": "Marvel Animation’s continuation of the 1990s series. The announced window for season 4 is 2028. No day has been confirmed.",
+        "type": "tv",
+        "date": "2028",
+        "phase": 8,
+        "mcu": true,
+        "season": "Season 4",
+        "url": "https://marvelorder.com/en/x-men-97-138502",
+        "logo": "/logos/d1e032269be42fea.webp",
+        "box": [
+            4,
+            7,
+            484,
+            320,
+            "1.00"
+        ],
+        "status": "Release window",
+        "source": "https://www.murphysmultiverse.com/marvel-studios-confirms-release-windows-for-x-men-97-seasons-3-and-4/",
+        "checked": "2026-12-12",
+        "slug": "x-men-97-138502-season-4",
+        "tile": [
+            910,
+            858,
+            115,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/1293690",
+        "title": "X-Men",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/untitled-x-men-film-1293690.md",
+        "description": "Jake Schreier directs Marvel Studios’ new X-Men film, set to arrive after Avengers: Secret Wars.",
+        "type": "movie",
+        "date": "2028-05-05",
+        "phase": 8,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/untitled-x-men-film-1293690",
+        "artKey": "nb0TIJ4WRJNboBzUFQKL7vP7ypm",
+        "artScore": 4,
+        "logo": "/logos/cc818312a64c802f.webp",
+        "box": [
+            0,
+            0,
+            334,
+            330,
+            "1.00"
+        ],
+        "status": "Announced",
+        "source": "https://au.variety.com/2026/film/news/x-men-release-date-marvel-reboot-39422/",
+        "checked": "2026-12-12",
+        "slug": "x-men-1293690",
+        "tile": [
+            0,
+            1014,
+            77,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/1386618",
+        "backdrop": "/5b8t06v1cTd9H5IgWs6gj6987JM.jpg",
+        "title": "Black Panther 3",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/black-panther-3-1386618.md",
+        "description": "T'Challa's son, T'Challa, comes of age with eyes on the crown of Wakanda.",
+        "type": "movie",
+        "date": "2028-12-15",
+        "phase": 8,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/black-panther-3-1386618",
+        "logo": "/logos/35d1747f337c460c.webp",
+        "box": [
+            0,
+            0,
+            550,
+            329,
+            "1.00"
+        ],
+        "source": "https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/",
+        "checked": "2026-12-12",
+        "slug": "black-panther-3-1386618",
+        "tile": [
+            130,
+            1014,
+            127,
+            76
+        ]
+    },
+    {
+        "tmdb": "movie/1030022",
+        "backdrop": "/h7BU4fdLjF8ly8NF8mJ4hAQOLKU.jpg",
+        "title": "Armor Wars",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/armor-wars-1030022.md",
+        "description": "James Rhodes, aka War Machine faces the consequences of Tony Stark's worst fear coming true: what happens when his tech falls into the wrong hands?",
+        "type": "movie",
+        "date": "",
+        "phase": 7,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/armor-wars-1030022",
+        "logo": "/logos/dd89b6791996aaa7.webp",
+        "box": [
+            9,
+            97,
+            437,
+            149,
+            "1.00"
+        ],
+        "slug": "armor-wars-1030022",
+        "tile": [
+            260,
+            1014,
+            128,
+            44
+        ]
+    },
+    {
+        "tmdb": "movie/617127",
+        "backdrop": "/hFtJz4TvoiJJcw2ZOMdhK22aU9P.jpg",
+        "title": "Blade",
+        "editUrl": "https://github.com/ThatGuySam/marvelorder/blob/main/src/pages/en/blade-617127.md",
+        "description": "The version announced with Mahershala Ali did not move forward. It has no scheduled release.",
+        "type": "movie",
+        "date": "",
+        "phase": 7,
+        "mcu": true,
+        "url": "https://marvelorder.com/en/blade-617127",
+        "logo": "/logos/9d57043738dbdbed.webp",
+        "box": [
+            4,
+            1,
+            544,
+            147,
+            "1.00"
+        ],
+        "status": "Shelved",
+        "archived": true,
+        "source": "https://www.latimes.com/entertainment-arts/story/2026-08-03/why-mahershala-ali-is-no-longer-starring-in-marvels-blade",
+        "checked": "2026-12-12",
+        "slug": "blade-617127",
+        "tile": [
+            390,
+            1014,
+            128,
+            35
+        ]
+    }
+]

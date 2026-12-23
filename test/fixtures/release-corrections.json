@@ -1,0 +1,109 @@
+{
+    "corrections": [
+        {
+            "id": "movie/340102",
+            "date": "2020-08-28",
+            "source": "https://www.20thcenturystudios.com/movies/the-new-mutants",
+            "checked": "2026-12-12"
+        },
+        {
+            "id": "movie/774752",
+            "date": "2022-11-25",
+            "source": "https://thewaltdisneycompany.com/news/marvel-studios-unwraps-the-guardians-of-the-galaxy-holiday-special-trailer/",
+            "checked": "2026-12-12"
+        },
+        {
+            "id": "movie/969681",
+            "date": "2026-07-31",
+            "source": "https://www.sony.com/en/SonyInfo/IR/library/presen/er/pdf/24q3_sonyspeech.pdf",
+            "checked": "2026-03-12"
+        },
+        {
+            "id": "tv/213375",
+            "titleIncludes": "visionquest",
+            "date": "2026-10-13",
+            "source": "https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/1003596",
+            "titleIncludes": "avengers doomsday",
+            "date": "2026-12-18",
+            "source": "https://www.marvel.com/movies/avengers-doomsday",
+            "checked": "2026-07-27"
+        },
+        {
+            "id": "tv/138502",
+            "season": "3",
+            "date": "2027",
+            "status": "Release window",
+            "description": "Marvel Animation’s continuation of the 1990s series. The announced window for season 3 is 2027. No day has been confirmed.",
+            "source": "https://www.murphysmultiverse.com/marvel-studios-confirms-release-windows-for-x-men-97-seasons-3-and-4/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/911916",
+            "date": "2027-06-18",
+            "source": "https://www.sony.com/en/SonyInfo/IR/library/presen/er/pdf/24q3_sonyspeech.pdf",
+            "checked": "2026-03-12"
+        },
+        {
+            "id": "movie/1003598",
+            "date": "2027-12-17",
+            "source": "https://www.marvel.com/movies/avengers-secret-wars",
+            "checked": "2026-07-27"
+        },
+        {
+            "id": "tv/138502",
+            "season": "4",
+            "date": "2028",
+            "status": "Release window",
+            "description": "Marvel Animation’s continuation of the 1990s series. The announced window for season 4 is 2028. No day has been confirmed.",
+            "source": "https://www.murphysmultiverse.com/marvel-studios-confirms-release-windows-for-x-men-97-seasons-3-and-4/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/1293690",
+            "titleIncludes": "x men",
+            "title": "X-Men",
+            "slug": "x-men-1293690",
+            "date": "2028-05-05",
+            "status": "Announced",
+            "description": "Jake Schreier directs Marvel Studios’ new X-Men film, set to arrive after Avengers: Secret Wars.",
+            "source": "https://au.variety.com/2026/film/news/x-men-release-date-marvel-reboot-39422/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/1738010",
+            "titleIncludes": "ghost rider",
+            "date": "2028",
+            "status": "2028 window",
+            "source": "https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/1386618",
+            "titleEquals": "black panther 3",
+            "date": "2028-12-15",
+            "source": "https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/1037199",
+            "titleEquals": "black panther 3",
+            "date": "2028-12-15",
+            "source": "https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/",
+            "checked": "2026-12-22"
+        },
+        {
+            "id": "movie/617127",
+            "title": "Blade",
+            "date": "",
+            "status": "Shelved",
+            "archived": true,
+            "description": "The version announced with Mahershala Ali did not move forward. It has no scheduled release.",
+            "source": "https://www.latimes.com/entertainment-arts/story/2026-08-03/why-mahershala-ali-is-no-longer-starring-in-marvels-blade",
+            "checked": "2026-12-22"
+        }
+    ]
+}

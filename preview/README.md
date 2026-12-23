@@ -11,11 +11,31 @@ node --test preview/sync/index.test.js
 
 The first command snapshots the existing records, copies available artwork and packs the overview sheet. The second bakes the two dust textures for the moving sky. Serve preview/dist at the origin root for the static experience. The preview Worker adds the daily [catalog sync](sync/README.md) and renders updates into the same Astro shell. Regenerate assets before deploying from a clean checkout. Generated files stay out of Git.
 
-The release eras begin in April 2008, April 2013, April 2016, January 2021, January 2023 and July 2025. All Marvel includes parallel continuities alongside the corresponding era. Mutant Saga is an editorial label. Undated projects have a separate Upcoming section. See editorial.ts for dated sources and exceptions.
+The release eras begin in April 2008, April 2013, April 2016, January 2021, January 2023 and July 2025. All Marvel includes parallel continuities alongside the corresponding era. Mutant Saga is an editorial label. Undated projects have a separate Upcoming section. Hand-checked corrections, each with its source and the day it was checked, are in ../src/json/release-corrections.json.
 
 Only deploy preview/wrangler.jsonc to the preview Worker. Preview responses request no indexing. Production would need the same routes and assets on the canonical domain before search engines can use them.
 
 [Creator research](creator-notes.md) · [Verification log](PROGRESS.md)
+
+### Release data
+
+The rules for the README and the website are in ../src/helpers/node/updater.
+The modules below never touch files, so they also run in a Worker.
+
+- collect-source.ts fetches a source, parses it and accepts or refuses it. The
+  caller passes the last good data and the saved state, and stores both after.
+- resolve-releases.ts joins the accepted data, the corrections and our pages
+  into one list. getUpcoming() picks what belongs in a list of upcoming titles.
+  Projects without a name, rumors and dates only TMDB has are left out.
+- timeline-catalog.ts puts that list on top of data.json. Titles that were out
+  when the snapshot was taken stay as they are.
+- release-id.ts names a release the same way everywhere, such as movie/1738010,
+  tv/138503/season-2 or title/zodiac.
+
+To correct a title, edit release-corrections.json. corrections.ts lists the
+fields and says which side wins. In short, a correction fills gaps and beats the
+one wrong date it names in replaces. When the source later gives another date or
+a more exact one, the source wins and the run reports the correction as outdated.
 
 ### Motion previews
 
