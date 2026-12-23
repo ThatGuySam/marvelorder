@@ -666,3 +666,9 @@ Rollback: the timeline goes back in one command, to 37c4544a-2c61-4eae-b417-1dea
 updater stops when its schedule is removed. The README and title pages go back with a revert on
 main. Each of these works without the others, because bun run update can always read Wikipedia
 itself. None has been rehearsed.
+
+Checked so far: the updater, README and page tests pass when run directly in Bun, one real run of
+bun run update found no new dates, and nine title pages render with the right dates. Still to run
+before anything is pushed: bun run netlify-build (Vitest and the site build), sh preview/release.sh,
+which also rehearses the README against the local Workers, and preview/updater/verify.cjs. The new
+title pages and order pages have not been looked at in a browser.
