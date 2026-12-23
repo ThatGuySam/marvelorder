@@ -36,9 +36,9 @@ async function step(title, { record, world, runs = 1 }, check) {
     const get = (path, init) => fetch(new URL(path, origin), { redirect: "manual", ...init });
     try {
         for (let run = 0; run < runs; run++) await server.update();
-        const stored = await server.readRecord();
+        const stored = await server.record.get();
         const site = {
-            get, stored,
+            get, record: server.record,
             home: await (await get("/")).text(),
             data: await (await get("/timeline/data.json")).text(),
             feed: await get("/timeline/releases.json").then((r) => (r.ok ? r.json() : null)),
@@ -71,10 +71,13 @@ function age(record) {
 }
 
 await step("an empty namespace shows the packaged site", { runs: 0 }, isPackaged);
-await step("the first run fills it, and the site follows", {}, (site) => {
+await step("the first run fills it, and the site follows", {}, async (site) => {
     assert(agree(site).length > 5);
     assert.notEqual(site.home, packagedHome);
     assert(!("memory" in site.feed) && !("corrections" in site.feed));
+    // A running timeline does not ask KV again for every page.
+    await site.record.delete();
+    assert.equal(await (await site.get("/")).text(), site.home);
 });
 
 const moved = { outline: outline.replaceAll("2027-12-17", "2028-02-18") };

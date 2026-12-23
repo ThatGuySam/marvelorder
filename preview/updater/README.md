@@ -98,7 +98,8 @@ Run from the repository root, with bun install done there and in preview/mount/a
    agree.mjs compares the README on main with the website, title by title.
 
 When preview/site/data.json is rebuilt, preview/snapshot.json changes with it. Commit that file and
-release both Workers together.
+release the updater first. Release the timeline after the updater's next run. The other way round,
+a title that just got its page would show twice until that run.
 
 ## Rollback
 

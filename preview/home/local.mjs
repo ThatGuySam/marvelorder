@@ -83,7 +83,7 @@ export async function start(port, homepage = "timeline", { record, source } = {}
     const db = await server.getD1Database("ACCOUNT_DB", "marvelorder-timeline");
     const sql = readFileSync(here("../mount/calendar.sql"), "utf8").replaceAll(/^--.*$/gm, "");
     await db.batch(sql.split(";").filter((text) => text.trim()).map((text) => db.prepare(text)));
-    server.readRecord = () => kv.get(recordKey);
+    server.record = { get: () => kv.get(recordKey), delete: () => kv.delete(recordKey) };
     server.update = async () => {
         const { outcome } = await (await server.getWorker("marvelorder-updater")).scheduled({ cron: "41 1 * * *" });
         if (outcome !== "ok") throw Error("The updater ended with " + outcome);
