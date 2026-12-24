@@ -663,12 +663,27 @@ a comparison, then Update lists once by hand. [The updater guide](updater/README
 the commands, the check after each step and what to do when one fails.
 
 Rollback: the timeline goes back in one command, to 37c4544a-2c61-4eae-b417-1dead82aa29d. The
-updater stops when its schedule is removed. The README and title pages go back with a revert on
-main. Each of these works without the others, because bun run update can always read Wikipedia
-itself. None has been rehearsed.
+updater stops when its schedule is removed. The title pages go back on Netlify's Deploys page, and
+main by restoring the files of 2455423. [The updater guide](updater/README.md#rollback) has the
+order. None has been rehearsed.
 
-Checked so far: the updater, README and page tests pass when run directly in Bun, one real run of
-bun run update found no new dates, and nine title pages render with the right dates. Still to run
-before anything is pushed: bun run netlify-build (Vitest and the site build), sh preview/release.sh,
-which also rehearses the README against the local Workers, and preview/updater/verify.cjs. The new
-title pages and order pages have not been looked at in a browser.
+### December 23 · Two reviews, and what changed
+
+Both reviews said to fix first. Every data finding was reproduced with their scripts before the fix.
+
+- A mistyped past year removed a title for good, and a postponed film was published as released on
+  its old day. Neither can happen now. A page that is right again gives a list that is right again.
+- Titles the page drops leave the list after two weeks. They used to stay as "No date yet".
+- Long delays and new names keep a title's page, logo and address. Slips to another month or year
+  are followed.
+- A correction beats what Wikipedia said until the day in its `checked` field. Before, one that was
+  made as the README describes often did nothing.
+- The website shows exactly the published list. The limit that could set the two apart is gone, and
+  the updater holds a doubtful list back for a week at most.
+- The README's own limits now also refuse data that moves over a third of the upcoming dates at once.
+- Two tests failed on this branch and would have stopped the Netlify build. Two more failed as soon
+  as someone corrected a date. Both are fixed. Ghost Rider's correction has its day now.
+
+test/updater-recovery.test.ts makes up three months of slips, delays and new names, then six weeks
+of a page that is right. The list has to match the website on every day and the page at the end.
+Run it with TRIALS=250 after changing a rule. That takes five minutes.
