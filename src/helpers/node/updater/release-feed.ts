@@ -27,8 +27,8 @@ import {
     type ReleaseFeed,
 } from '~/src/helpers/node/updater/release-record.ts'
 import {
-    findLostReleases,
-    maximumLostShare,
+    compareLists,
+    maximumChangedUpcoming,
 } from '~/src/helpers/node/updater/resolve-releases.ts'
 import {
     slowConfirmHours,
@@ -64,9 +64,11 @@ export interface StoredData {
     releases: StoredRelease[]
 }
 
-// The data without the day it was accepted
+// Both sides take over the same news, though not always on the same day
+const ownDays = new Set( [ 'acceptedAt', 'listedSince', 'datedSince' ] )
+
 export function isSameData ( dataA: McuReleases | DisneyOrder | null, dataB: McuReleases | DisneyOrder | null ) {
-    const getContent = ( data: McuReleases | DisneyOrder | null ) => JSON.stringify( { ...data, acceptedAt: '' } )
+    const getContent = ( data: McuReleases | DisneyOrder | null ) => JSON.stringify( data, ( key, value ) => ownDays.has( key ) ? undefined : value )
 
     return getContent( dataA ) === getContent( dataB )
 }
@@ -114,7 +116,7 @@ function checkChanges ( stored: StoredData, feed: ReleaseFeed, today: string ) {
     if ( stored.mcuReleases ) {
         const total = stored.mcuReleases.releases.length
         const { missing, added, moved } = compareReleases( stored.mcuReleases, feed.accepted.mcuReleases )
-        const settled = moved.filter( ( { existing } ) => isSettledRelease( existing.date, today ) )
+        const settled = moved.filter( ( { existing } ) => isSettledRelease( existing, today ) )
 
         if ( missing.length > total * maximumMissingShare ) {
             throw new Error( `it lost ${ missing.length } of ${ total } releases` )
@@ -138,10 +140,15 @@ function checkChanges ( stored: StoredData, feed: ReleaseFeed, today: string ) {
         }
     }
 
-    const { ahead, lost } = findLostReleases( stored.releases, feed.releases, today )
+    // Once we have read the same news on Wikipedia ourselves, neither of these is true any more
+    const { ahead, lost, moved } = compareLists( stored.releases, feed.releases, today )
 
-    if ( lost.length > ahead.length * maximumLostShare ) {
+    if ( lost.length > ahead.length * maximumChangedUpcoming ) {
         throw new Error( `it lost ${ lost.length } of ${ ahead.length } upcoming titles` )
+    }
+
+    if ( moved.length > ahead.length * maximumChangedUpcoming ) {
+        throw new Error( `it moved ${ moved.length } of ${ ahead.length } upcoming titles at once` )
     }
 }
 

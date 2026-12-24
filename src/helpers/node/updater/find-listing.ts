@@ -1,5 +1,6 @@
 import {
     defaultFilters,
+    isMarvelStudios,
     matchesFilters,
 } from '~/src/helpers/listing-filters.ts'
 import {
@@ -30,8 +31,25 @@ export type ListingFinder = ( target: ListingTarget ) => MappedListing | null
 // The first MCU release. Undated MCU titles never mean an older film or show.
 const firstMcuMonth = '2008-04'
 
+// The dates of a page and of its title drift apart when a film is delayed more than once.
+// After this long it is a new film with an old name.
+const longestDelayYears = 10
+
 export function isSeriesListing ( listing: Pick<Listing, 'tags' | 'first_air_date' | 'type'> ) {
     return listing.type === 'tv' || !!listing.tags?.includes( 'tv' ) || !!listing.first_air_date
+}
+
+function getYear ( date: string ) {
+    return Number( date.slice( 0, 4 ) )
+}
+
+// Marvel Studios does not use a name twice, so its page for a delayed title is still the right one
+function isDelayed ( listing: MappedListing, { kind, date = '' }: ListingTarget ) {
+    return isMarvelStudios( listing )
+        && date >= firstMcuMonth
+        && listing.dateString >= firstMcuMonth
+        && Math.abs( getYear( date ) - getYear( listing.dateString ) ) <= longestDelayYears
+        && ( !kind || isSeriesListing( listing ) === ( kind === 'series' ) )
 }
 
 function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarget ) {
@@ -44,7 +62,7 @@ function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarg
         if ( isExact && getDaysBetween( date, listingDate ) <= sameReleaseDays ) {
             score += 100
         }
-        else if ( Math.abs( Number( date.slice( 0, 4 ) ) - Number( listingDate.slice( 0, 4 ) ) ) > 1 ) {
+        else if ( Math.abs( getYear( date ) - getYear( listingDate ) ) > 1 && !isDelayed( listing, { title: '', kind, date } ) ) {
             // The same title from another era
             return Number.NEGATIVE_INFINITY
         }
@@ -57,8 +75,7 @@ function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarg
         score += isSeriesListing( listing ) === ( kind === 'series' ) ? 30 : -30
     }
 
-    // Marvel Studios
-    if ( listing.tags?.includes( 'company-420' ) ) {
+    if ( isMarvelStudios( listing ) ) {
         score += 20
     }
 

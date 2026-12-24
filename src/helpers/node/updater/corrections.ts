@@ -6,17 +6,18 @@
 //   titleEquals       the same, for the whole name
 //   title, slug       the name to show and its address on the timeline
 //   date              2028-05-05, 2028-05, 2028, or empty when there is no date
-//   replaces          the date the source gave when it was checked, if that date was wrong
+//   replaces          a wrong date the source gives, to overrule it however often it returns
 //   status, archived  a label, and whether the project is off the schedule
 //   description       text for the title
 //   source, checked   the page that proves it, and the day it was read
 //
 // When a correction and the source disagree:
 //
-//   1. The more exact of two dates that fit together wins: 2028-07-28 over 2028.
-//   2. The correction wins over silence, and over the one date it replaces.
-//   3. Any other date is news from after the check, so the source wins and the run reports
-//      the correction as outdated. No correction can hold a title back for good.
+//   1. The correction beats silence, and every name and date the source already had on the day
+//      it was checked. Only a more exact date that fits stays: 2028-07-28 over 2028. To go back
+//      to just the year, name the day in "replaces".
+//   2. A name or date the source takes up later is news. It wins, and the run reports the
+//      correction as outdated. No correction can hold a title back for good.
 
 import rawCorrections from '~/src/json/release-corrections.json' with { type: 'json' }
 
@@ -125,17 +126,18 @@ export interface PickedDate {
     isCorrected: boolean
 }
 
-// The date to show, by the rules at the top of this file
-export function pickDate ( sourceDate: string, correction?: Pick<ReleaseCorrection, 'date' | 'replaces'> ): PickedDate {
+// The date to show, by the rules at the top of this file.
+// datedSince is the day the source's date was taken over, or empty for the first snapshot.
+export function pickDate ( sourceDate: string, correction?: Pick<ReleaseCorrection, 'date' | 'replaces' | 'checked'>, datedSince = '' ): PickedDate {
     const correctedDate = correction?.date
 
     if ( !correction || correctedDate === undefined ) {
         return { date: sourceDate, isCorrected: !!correction }
     }
 
-    const isCorrected = sourceDate === ''
-        || sourceDate === correction.replaces
-        || ( correctedDate.length >= sourceDate.length && correctedDate.startsWith( sourceDate ) )
+    const isVaguer = correctedDate !== '' && sourceDate.startsWith( correctedDate )
+    const isCorrected = [ '', correctedDate, correction.replaces ].includes( sourceDate )
+        || ( !isVaguer && correction.checked >= datedSince )
 
     return { date: isCorrected ? correctedDate : sourceDate, isCorrected }
 }

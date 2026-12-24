@@ -14,6 +14,7 @@ import {
     parseMcuReleases,
     type McuRelease,
 } from '~/src/helpers/node/updater/mcu-releases.ts'
+import { parseReleases } from '~/src/helpers/node/updater/release-record.ts'
 import {
     getUpcoming,
     resolveReleases,
@@ -75,6 +76,8 @@ const swap = ( title: string, fields: Partial<McuRelease>, season?: string ) => 
     ? { ...release, ...fields }
     : release
 
+const isAhead = ( { date }: McuRelease ) => date > '2026-12-31'
+
 const correct = ( id: string, fields: Partial<ReleaseCorrection> ) => corrections.map( correction => correction.id === id
     ? { ...correction, ...fields }
     : correction )
@@ -134,7 +137,7 @@ describe( 'Resolved list', () => {
         expect( paged.find( 'tv/999' ) ).toMatchObject( { title: 'Zodiac', date: '2028', url: 'https://marvelorder.com/en/zodiac-999' } )
         expect( paged.findRow( 'zodiac-999' )?.url ).toBe( 'https://marvelorder.com/en/zodiac-999' )
         // A correction can keep the first address
-        const pinned: ReleaseCorrection = { id: 'tv/999', slug: 'zodiac', source: 'https://www.marvel.com/', checked: '2027-01-01' }
+        const pinned: ReleaseCorrection = { id: 'tv/999', slug: 'zodiac', source: 'https://www.marvel.com/', checked: '2026-12-22' }
 
         expect( run( { listings, corrections: [ ...corrections, pinned ] } ).findRow( 'zodiac' ) ).toMatchObject( { tmdb: 'tv/999', source } )
     } )
@@ -175,7 +178,12 @@ describe( 'Website catalog', () => {
             { change: swap( 'Armor Wars', { date: '2029' } ) },
             { change: swap( 'Avengers: Secret Wars', { unconfirmedSince: '2026-12-01' } ) },
             // A new name, and a shelved film that returns
-            { change: swap( 'Untitled X-Men film', { title: 'X-Men: The Reckoning' } ) },
+            { change: swap( 'Untitled X-Men film', { title: 'X-Men: The Reckoning', formerly: [ 'Untitled X-Men film' ], listedSince: '2026-12-20' } ) },
+            // Delays of years, for most titles at once
+            { change: release => isAhead( release ) ? { ...release, date: `${ Number( release.date.slice( 0, 4 ) ) + 3 }` } : release },
+            // Gone for good, one and all
+            { change: swap( 'Zodiac', { missingSince: '2026-12-01' }, '1' ) },
+            { change: release => isAhead( release ) ? { ...release, missingSince: '2026-12-01' } : release },
             { add: [ { title: 'Blade', type: 'film', date: '2029-11-02' } ] },
             // Time passes
             { today: '2027-01-13' },
@@ -218,13 +226,61 @@ describe( 'Website catalog', () => {
         expect( catalog.filter( row => wasOut.includes( row ) ) ).toEqual( wasOut )
     } )
 
-    test( 'drops a title still to come once nothing speaks for it, but never many at once', () => {
+    test( 'drops a title still to come once nothing speaks for it', () => {
         const withoutSeasons = corrections.filter( correction => correction.id !== 'tv/138502' )
-        const { catalog, releases: current } = run( { corrections: withoutSeasons } )
+        const { catalog } = run( { corrections: withoutSeasons } )
 
         expect( rows.filter( row => !catalog.some( other => other.slug === row.slug ) ).map( row => row.slug ) )
             .toEqual( [ 'x-men-97-138502-season-3', 'x-men-97-138502-season-4' ] )
-        expect( applyReleases( rows, current.slice( 0, 3 ), snapshotDate ) ).toEqual( expect.arrayContaining( rows.filter( row => row.date === '' ) ) )
+    } )
+
+    test( 'keeps the page, logo and address of a title through a delay of years', () => {
+        const slugs: Record<string, string> = {
+            'Avengers: Secret Wars': 'avengers-secret-wars-1003598',
+            'Untitled X-Men film': 'x-men-1293690',
+            'Ghost Rider': 'ghost-rider-1738010',
+            'Black Panther III': 'black-panther-3-1386618',
+        }
+        const { findRow, isInStep } = run( { change: release => slugs[ release.title ] ? { ...release, date: '2031-05-02', datedSince: '2026-12-23' } : release } )
+
+        for ( const slug of Object.values( slugs ) ) {
+            const before = rows.find( row => row.slug === slug )
+
+            expect( findRow( slug ) ).toMatchObject( { title: before?.title, logo: before?.logo, tmdb: before?.tmdb, date: '2031-05-02' } )
+        }
+
+        isInStep()
+    } )
+
+    test( 'keeps the page of a film that got a new name and then a new date', () => {
+        const { find, findRow, labels } = run( { change: swap( 'Black Panther III', {
+            title: 'Black Panther: Kingdom of Wakanda', formerly: [ 'Black Panther III' ], date: '2029-02-16', listedSince: '2026-12-25', datedSince: '2027-01-26',
+        } ), today: '2027-02-01' } )
+
+        expect( find( 'movie/1386618' )?.title ).toBe( 'Black Panther: Kingdom of Wakanda' )
+        expect( findRow( 'black-panther-3-1386618' ) ).toMatchObject( { title: 'Black Panther: Kingdom of Wakanda', date: '2029-02-16' } )
+        expect( labels.filter( label => label.includes( 'Panther' ) ) ).toEqual( [ '2029-02-16 Black Panther: Kingdom of Wakanda' ] )
+    } )
+
+    test( 'lists a title the source dropped for two weeks, and then only if someone checked it since', () => {
+        const change = swap( 'Black Panther III', { missingSince: '2027-01-01' } )
+        const getPanther = ( options: RunOptions ) => run( { change, ...options } ).labels.filter( label => label.includes( 'Panther' ) )
+
+        expect( getPanther( { today: '2027-01-10' } ) ).toEqual( [ '2028-12-15 Black Panther 3' ] )
+        // The correction for this film is from before that
+        expect( getPanther( { today: '2027-01-15' } ) ).toEqual( [] )
+        expect( getPanther( { today: '2027-01-15', corrections: correct( 'movie/1386618', { checked: '2027-01-14' } ) } ) ).toEqual( [ '2028-12-15 Black Panther 3' ] )
+        expect( run( { change, today: '2027-01-15' } ).notes.join( ' ' ) ).toContain( 'the source no longer lists it: Black Panther III' )
+    } )
+
+    test( 'leaves out a name without a letter for its address, and nothing else', () => {
+        const names = [ '日本語タイトル', '!!!', '- - -' ]
+        const odd = run( { add: names.map( title => ( { title, type: 'film', date: '2029' } ) ) } )
+
+        expect( odd.labels ).toEqual( run().labels )
+        expect( odd.notes.join( ' ' ) ).toContain( names.join( ', ' ) )
+        expect( () => parseReleases( odd.releases ) ).not.toThrow()
+        expect( run( { add: [ { title: 'Zodiac', season: '日本語', type: 'series', date: '2029' } ] } ).findRow( 'zodiac' ) ).toMatchObject( { title: 'Zodiac', date: '2028' } )
     } )
 
     test( 'gives the day to a title the snapshot only had a year for, also when it is already out', () => {
@@ -332,6 +388,8 @@ describe( 'Corrections', () => {
     test( 'in the repository are complete and usable', () => {
         expect( checkedInCorrections.length ).toBeGreaterThan( 0 )
         expect( checkedInCorrections.every( correction => correction.source.startsWith( 'https://' ) && correction.checked.length === 10 ) ).toBe( true )
+        // One that is dated ahead does not count until then
+        expect( checkedInCorrections.filter( correction => Date.parse( correction.checked ) > Date.now() + 24 * 60 * 60 * 1000 ) ).toEqual( [] )
     } )
 
     test( 'are refused when one is broken', () => {
@@ -350,17 +408,57 @@ describe( 'Corrections', () => {
         expect( read( null ) ).toThrowError( 'has no id' )
     } )
 
-    test( 'win over silence, less exact dates and the date they replace, and nothing else', () => {
-        const pick = ( sourceDate: string, date: string, replaces?: string ) => pickDate( sourceDate, { date, replaces } )
+    test( 'win over silence, less exact dates, a date they replace and whatever the source had when they were checked', () => {
+        const checked = '2026-12-22'
+        const pick = ( sourceDate: string, date: string, datedSince?: string, replaces?: string ) => {
+            const picked = pickDate( sourceDate, { date, replaces, checked }, datedSince )
 
-        expect( pick( '', '2027' ) ).toEqual( { date: '2027', isCorrected: true } )
-        expect( pick( '2028', '2028-05-05' ) ).toEqual( { date: '2028-05-05', isCorrected: true } )
-        expect( pick( '2028-05-12', '2028-05-05', '2028-05-12' ) ).toEqual( { date: '2028-05-05', isCorrected: true } )
-        // More exact, or news
-        expect( pick( '2028-07-28', '2028' ) ).toEqual( { date: '2028-07-28', isCorrected: false } )
-        expect( pick( '2028-05-12', '2028-05-05' ) ).toEqual( { date: '2028-05-12', isCorrected: false } )
-        expect( pick( '2028-06-02', '2028-05-05', '2028-05-12' ) ).toEqual( { date: '2028-06-02', isCorrected: false } )
-        expect( pick( '2029-03-02', '' ) ).toEqual( { date: '2029-03-02', isCorrected: false } )
+            expect( picked.date ).toBe( picked.isCorrected ? date : sourceDate )
+
+            return picked.isCorrected
+        }
+        const [ before, later ] = [ '2026-12-22', '2026-12-23' ]
+
+        expect( pick( '', '2027', later ) ).toBe( true )
+        expect( pick( '2028-05-05', '2028-05-05', later ) ).toBe( true )
+        expect( pick( '2028', '2028-05-05', before ) ).toBe( true )
+        expect( pick( '2028-05-12', '2028-05-05', later, '2028-05-12' ) ).toBe( true )
+        expect( pick( '2028-05-12', '2028-05-05', before ) ).toBe( true )
+        expect( pick( '2027-03', '2027-04-13' ) ).toBe( true )
+        expect( pick( '2029-03-02', '', before ) ).toBe( true )
+        // More exact, or news. The source may have dropped the day we know.
+        expect( pick( '2028-07-28', '2028', before ) ).toBe( false )
+        expect( pick( '2028', '2028-05-05', later ) ).toBe( false )
+        expect( pick( '2028-07-28', '2028', later, '2028-07-28' ) ).toBe( true )
+        expect( pick( '2028-05-12', '2028-05-05', later ) ).toBe( false )
+        expect( pick( '2028-06-02', '2028-05-05', later, '2028-05-12' ) ).toBe( false )
+        expect( pick( '2029-03-02', '', later ) ).toBe( false )
+    } )
+
+    test( 'work the way the README says: a source, the day it was checked, and the right name or date', () => {
+        const checked = '2026-12-24'
+        const fix = ( correction: Partial<ReleaseCorrection> & { id: string } ) => run( { today: checked, corrections: [ ...corrections, { source, checked, ...correction } ] } )
+
+        // Another month, a day in the same month, another name, and a TMDB number none of our pages has
+        expect( fix( { id: 'tv/202555', season: '3', date: '2027-04-13' } ).labels ).toContain( '2027-04-13 Daredevil: Born Again: Season 3' )
+        expect( fix( { id: 'tv/202555', season: '3', date: '2027-03-16' } ).labels ).toContain( '2027-03-16 Daredevil: Born Again: Season 3' )
+        expect( fix( { id: 'title/zodiac', title: 'Zodiac: Secret War' } ).labels ).toContain( '2028 Zodiac: Secret War' )
+        expect( fix( { id: 'tv/424242', title: 'Zodiac', date: '2028-09' } ).labels.filter( label => label.includes( 'Zodiac' ) ) ).toEqual( [ '2028-09 Zodiac' ] )
+        fix( { id: 'title/zodiac', title: 'Zodiac: Secret War' } ).isInStep()
+    } )
+
+    test( 'give way to a name or date the source takes up later, and say so', () => {
+        const later = run( {
+            today: '2027-02-01',
+            change: swap( 'Zodiac', { date: '2029', listedSince: '2027-01-20', datedSince: '2027-01-20' }, '1' ),
+            corrections: [ ...corrections, { id: 'title/zodiac', title: 'Zodiac: Secret War', date: '2028-09-14', source, checked: '2027-01-02' } ],
+        } )
+
+        expect( later.labels ).toContain( '2029 Zodiac' )
+        expect( later.notes ).toContain( 'Outdated correction for Zodiac: it says 2028-09-14, checked 2027-01-02. The source now says 2029.' )
+        expect( later.notes ).toContain( 'Outdated correction for Zodiac: it says "Zodiac: Secret War", checked 2027-01-02. The source uses this name since 2027-01-20.' )
+        // A slip in the year of the check would make it win for years
+        expect( run( { corrections: [ ...corrections, { id: 'title/zodiac', date: '2028-09-14', source, checked: '2036-12-22' } ] } ).labels ).toContain( '2028 Zodiac' )
     } )
 
     test( 'on title pages keep the U.S. day, and give way to a day in their window or a postponement', () => {
@@ -377,7 +475,7 @@ describe( 'Corrections', () => {
     } )
 
     test( 'say so when the source has moved on, and stop holding the title back', () => {
-        const { find, findRow, notes } = run( { change: swap( 'Untitled X-Men film', { date: '2028-11-03' } ) } )
+        const { find, findRow, notes } = run( { change: swap( 'Untitled X-Men film', { date: '2028-11-03', datedSince: '2026-12-23' } ) } )
 
         expect( notes ).toContain( 'Outdated correction for X-Men: it says 2028-05-05, checked 2026-12-22. The source now says 2028-11-03.' )
         // The name still holds, the label and text do not
@@ -396,16 +494,18 @@ describe( 'Corrections', () => {
         const change = swap( 'Avengers: Secret Wars', { unconfirmedSince: '2026-12-01' } )
 
         expect( run( { change } ).labels ).toContain( 'no date Avengers: Secret Wars' )
+        // It still gives a year
+        expect( run( { change: swap( 'Avengers: Secret Wars', { unconfirmedSince: '2026-12-01', vagueDate: '2027' } ) } ).labels ).toContain( '2027 Avengers: Secret Wars' )
         expect( run( { change, today: '2026-12-10' } ).labels ).toContain( '2027-12-17 Avengers: Secret Wars' )
         expect( run( { change, corrections: correct( 'movie/1003598', { checked: '2026-12-20' } ) } ).labels ).toContain( '2027-12-17 Avengers: Secret Wars' )
     } )
 
     test( 'follow a film to its new name', () => {
-        const { find, findRow, notes, catalog } = run( { change: swap( 'Untitled X-Men film', { title: 'X-Men: The Reckoning' } ) } )
+        const { find, findRow, notes, catalog } = run( { change: swap( 'Untitled X-Men film', { title: 'X-Men: The Reckoning', formerly: [ 'Untitled X-Men film' ], listedSince: '2026-12-23' } ) } )
 
         expect( find( 'movie/1293690' ) ).toMatchObject( { title: 'X-Men: The Reckoning', date: '2028-05-05' } )
         expect( findRow( 'x-men-1293690' )?.title ).toBe( 'X-Men: The Reckoning' )
         expect( catalog.filter( row => row.date === '2028-05-05' ) ).toHaveLength( 1 )
-        expect( notes.join( ' ' ) ).not.toContain( 'Reckoning' )
+        expect( notes ).toContain( 'Outdated correction for X-Men: The Reckoning: it says "X-Men", checked 2026-12-22. The source uses this name since 2026-12-23.' )
     } )
 } )

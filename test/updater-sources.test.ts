@@ -10,7 +10,10 @@ import {
 } from '~/src/helpers/node/updater/disney-order.ts'
 import {
     decideMcuReleases,
+    getShownDate,
     isBackedRelease,
+    isGoneRelease,
+    isReleased,
     parseMcuReleases,
     type McuRelease,
     type McuReleases,
@@ -318,9 +321,156 @@ describe( 'MCU releases', () => {
 
         const { releases } = run( 1, renamed ).data
 
-        expect( find( releases, 'Spirits of Vengeance' )?.date ).toBe( '2028-07-28' )
+        expect( find( releases, 'Spirits of Vengeance' ) ).toMatchObject( { date: '2028-07-28', formerly: [ 'Ghost Rider' ] } )
         expect( find( releases, 'Ghost Rider' ) ).toBeUndefined()
         expect( releases ).toHaveLength( observed.length )
+    } )
+
+    // One day of the source after another. Returns what we have after the last one.
+    const follow = ( title: string, ...steps: Array<[ day: number, releases: McuRelease[] ]> ) => {
+        const run = makeDailyRuns( decideMcuReleases, accepted )
+        let row: McuRelease | undefined
+
+        for ( const [ day, releases ] of steps ) {
+            row = find( run( day, releases ).data.releases, title )
+        }
+
+        return row as McuRelease
+    }
+
+    const days = ( from: number, to: number, releases: McuRelease[] ) => Array.from( { length: to - from + 1 }, ( _, index ): [ number, McuRelease[] ] => [ from + index, releases ] )
+
+    test( 'survives a wrong year that says a title is long out', () => {
+        const typo = change( 'Avengers: Secret Wars', '2017-12-17' )
+
+        // However long it stands
+        expect( follow( 'Avengers: Secret Wars', ...days( 0, 60, typo ) ) ).toMatchObject( { date: '2027-12-17', unconfirmedSince: '2026-12-21' } )
+        expect( follow( 'Avengers: Secret Wars', ...days( 0, 3, typo ), [ 4, observed ] ) ).toEqual( find( observed, 'Avengers: Secret Wars' ) )
+        expect( follow( 'Avengers: Secret Wars', ...days( 0, 3, typo ), ...days( 4, 5, change( 'Avengers: Secret Wars', '2028-02-18' ) ) ).date ).toBe( '2028-02-18' )
+    } )
+
+    test( 'takes a surprise release after a week, and stays open to a better date for a month', () => {
+        // Day 0 is December 21, 2026
+        const surprise = change( 'Ghost Rider', '2026-12-20' )
+
+        expect( follow( 'Ghost Rider', ...days( 0, 6, surprise ) ).date ).toBe( '2028-07-28' )
+        expect( follow( 'Ghost Rider', ...days( 0, 7, surprise ) ).date ).toBe( '2026-12-20' )
+        // It was a slip after all
+        expect( follow( 'Ghost Rider', ...days( 0, 30, surprise ), ...days( 31, 32, observed ) ).date ).toBe( '2028-07-28' )
+        expect( follow( 'Ghost Rider', ...days( 0, 60, surprise ), ...days( 61, 90, observed ) ).date ).toBe( '2026-12-20' )
+    } )
+
+    test( 'takes the day of a month or year we were waiting for, also when it is over', () => {
+        expect( follow( 'Zodiac', ...days( 400, 401, change( 'Zodiac', '2028-01-05' ) ) ).date ).toBe( '2028-01-05' )
+        expect( follow( 'Daredevil: Born Again', ...days( 150, 151, observed.map( release => release.date === '2027-03' ? { ...release, date: '2027-03-10' } : release ) ) ) ).toBeDefined()
+    } )
+
+    test( 'never calls a postponed film released', () => {
+        // Its day turns into a year before that day comes
+        const postponed = change( 'Avengers: Secret Wars', '2027' )
+        const row = follow( 'Avengers: Secret Wars', ...days( 300, 460, postponed ) )
+
+        expect( row ).toMatchObject( { date: '2027-12-17', vagueDate: '2027' } )
+        expect( isReleased( row, '2028-04-01' ) ).toBe( false )
+        expect( getShownDate( row, '2028-04-01' ) ).toBe( '2027' )
+        // And the real date still arrives
+        expect( follow( 'Avengers: Secret Wars', ...days( 300, 460, postponed ), ...days( 461, 462, change( 'Avengers: Secret Wars', '2028-07-14' ) ) ).date ).toBe( '2028-07-14' )
+    } )
+
+    test( 'does not hold a date past its own day once the source took it back', () => {
+        const season = ( date: string ) => observed.map( release => release.date === '2027-01-13' ? { ...release, date } : release )
+        const get = ( releases: McuRelease[] ) => releases.find( release => release.title.startsWith( 'Your Friendly' ) && release.season === '2' ) as McuRelease
+        const run = makeDailyRuns( decideMcuReleases, accepted )
+
+        // January 5 to 13, 2027
+        for ( const [ day ] of days( 15, 23, observed ) ) {
+            run( day, season( '2027' ) )
+        }
+
+        const row = get( run( 24, season( '2027' ) ).data.releases )
+
+        expect( getShownDate( row, '2027-01-12' ) ).toBe( '2027-01-13' )
+        expect( getShownDate( row, '2027-01-13' ) ).toBe( '2027' )
+
+        run( 60, season( '2027-06-02' ) )
+
+        expect( get( run( 61, season( '2027-06-02' ) ).data.releases ).date ).toBe( '2027-06-02' )
+    } )
+
+    test( 'keeps a title out that was already out when its date was doubted', () => {
+        const row = follow( 'Avengers: Doomsday', ...days( 12, 27, change( 'Avengers: Doomsday', '' ) ) )
+
+        for ( const today of [ '2027-01-03', '2027-01-16', '2027-01-17', '2027-01-30' ] ) {
+            expect( isReleased( row, today ) ).toBe( true )
+            expect( getShownDate( row, today ) ).toBe( '2026-12-18' )
+        }
+    } )
+
+    test( 'follows a slip to another month or year', () => {
+        for ( const date of [ '2029', '2028-05' ] ) {
+            expect( follow( 'Avengers: Secret Wars', ...days( 0, 1, change( 'Avengers: Secret Wars', date ) ) ).date ).toBe( date )
+        }
+    } )
+
+    test( 'lets go of what the source drops, and of an invented title within days', () => {
+        const run = makeDailyRuns( decideMcuReleases, accepted )
+        const fake: McuRelease = { title: 'Howard the Duck Returns', type: 'film', date: '2029' }
+        const without = observed.filter( release => release.title !== 'Zodiac' )
+
+        run( 0, [ ...observed, fake ] )
+        run( 1, [ ...observed, fake ] )
+
+        const { releases } = run( 2, without ).data
+        const [ zodiac, howard ] = [ find( releases, 'Zodiac' ), find( releases, fake.title ) ] as McuRelease[]
+
+        expect( zodiac.missingSince ).toBe( '2026-12-23' )
+        expect( [ '2027-01-05', '2027-01-06' ].map( today => isGoneRelease( zodiac, today ) ) ).toEqual( [ false, true ] )
+        expect( [ '2026-12-24', '2026-12-25' ].map( today => isGoneRelease( howard, today ) ) ).toEqual( [ false, true ] )
+        // Back at once when it was a slip
+        expect( find( run( 30, observed ).data.releases, 'Zodiac' ) ).toEqual( find( observed, 'Zodiac' ) )
+    } )
+
+    test( 'follows a new name when the date moves with it, when a season is relabelled, and in either order', () => {
+        const rename = ( from: string, fields: Partial<McuRelease>, season?: string ) => observed.map( release => release.title === from && ( !season || release.season === season ) ? { ...release, ...fields } : release )
+        const get = ( ...steps: Array<[ number, McuRelease[] ]> ) => {
+            const run = makeDailyRuns( decideMcuReleases, accepted )
+
+            return steps.map( ( [ day, releases ] ) => run( day, releases ).data.releases ).at( -1 ) as McuRelease[]
+        }
+
+        const moved = rename( 'Black Panther III', { title: 'Black Panther: Kingdom of Wakanda', date: '2029-02-16' } )
+        const panther = get( [ 0, moved ], [ 1, moved ] )
+
+        expect( panther ).toHaveLength( observed.length )
+        expect( find( panther, 'Black Panther: Kingdom of Wakanda' ) ).toMatchObject( { date: '2029-02-16', formerly: [ 'Black Panther III' ], datedSince: '2026-12-22' } )
+
+        const relabelled = rename( 'Marvel Zombies', { season: '2' }, 'The Winter Soldier' )
+
+        expect( get( [ 0, relabelled ], [ 1, relabelled ] ).filter( release => release.title === 'Marvel Zombies' ).map( release => release.season ) ).toEqual( [ '1', '2', 'The Fist of Khonshu', 'The Last Guardian' ] )
+
+        // The new row is there for days before someone removes the old one
+        const renamed = rename( 'Zodiac', { title: 'Marvel Zodiac' } )
+        const both = [ ...observed, ...renamed.filter( release => release.title === 'Marvel Zodiac' ) ]
+
+        expect( get( [ 0, both ], [ 1, both ], [ 3, renamed ] ).filter( release => /Zodiac/.test( release.title ) ) ).toMatchObject( [ { title: 'Marvel Zodiac', formerly: [ 'Zodiac' ] } ] )
+        // A number is a sequel, not a new name
+        const sequel = rename( 'Black Panther III', { title: 'Black Panther 4', date: '2030' } )
+
+        expect( find( get( [ 0, sequel ], [ 1, sequel ] ), 'Black Panther 4' ) ).not.toHaveProperty( 'formerly' )
+        // Another film that happens to come out in the same year
+        const other = rename( 'Zodiac', { title: 'Nova', date: '2028' } )
+
+        expect( find( get( [ 0, other ], [ 1, other ] ), 'Nova' ) ).not.toHaveProperty( 'formerly' )
+    } )
+
+    test( 'counts a row that is gone only once, so old ones do not add up to a refusal', () => {
+        const run = makeDailyRuns( decideMcuReleases, accepted )
+
+        for ( const [ day, count ] of [ [ 0, 8 ], [ 1, 16 ], [ 2, 24 ] ] ) {
+            expect( run( day, observed.slice( count ) ).status ).toBe( 'updated' )
+        }
+
+        expect( run( 3, observed.slice( 24 ) ).status ).toBe( 'unchanged' )
     } )
 
     test( 'refuses a page that lost many rows or changed many at once', () => {

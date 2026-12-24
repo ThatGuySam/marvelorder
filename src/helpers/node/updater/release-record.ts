@@ -73,6 +73,8 @@ const isDay: Check = value => typeof value === 'string' && isExactDate( value )
 
 const isDate: Check = value => value === '' || ( typeof value === 'string' && isReleaseDate( value ) )
 
+const isNames: Check = value => Array.isArray( value ) && value.length <= 20 && value.every( isLine )
+
 // Links end up in pages, so nothing but plain https addresses
 const isLink: Check = value => matches( /^https:\/\/[^\s<>"]{1,400}$/ )( value ) && URL.canParse( value )
 
@@ -114,7 +116,12 @@ const mcuReleaseChecks: Record<keyof McuReleases[ 'releases' ][ number ], Check>
     season: optional( isLine ),
     type: oneOf( 'film', 'series', 'special' ),
     date: isDate,
+    formerly: optional( isNames ),
+    listedSince: optional( isDay ),
+    datedSince: optional( isDay ),
     unconfirmedSince: optional( isDay ),
+    vagueDate: optional( isDate ),
+    missingSince: optional( isDay ),
 }
 
 const orderEntryChecks: Record<keyof DisneyOrder[ 'entries' ][ number ], Check> = {

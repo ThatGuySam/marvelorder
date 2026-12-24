@@ -30,9 +30,12 @@ import {
     makeListingFinder,
 } from '~/src/helpers/node/updater/find-listing.ts'
 import {
+    getDoubtSince,
     getReleaseLabel,
+    getShownDate,
     groupByTitle,
     isBackedRelease,
+    isGoneRelease,
     type McuRelease,
     type McuReleases,
 } from '~/src/helpers/node/updater/mcu-releases.ts'
@@ -42,7 +45,14 @@ import {
     isExactDate,
     isFutureDate,
 } from '~/src/helpers/node/updater/release-date.ts'
-import { makeReleaseId } from '~/src/helpers/node/updater/release-id.ts'
+import {
+    makeIdSlug,
+    makeReleaseId,
+} from '~/src/helpers/node/updater/release-id.ts'
+import {
+    slowConfirmHours,
+    type UpdateState,
+} from '~/src/helpers/node/updater/state.ts'
 import { getTitleKey } from '~/src/helpers/node/updater/title-key.ts'
 import type { Listing } from '~/src/helpers/types.ts'
 
@@ -138,25 +148,36 @@ function getState ( date: string, today: string, isArchived = false ): ReleaseSt
     return isExactDate( date ) ? 'released' : 'lapsed'
 }
 
-// The source's own name wins as soon as it has one. Until then ours fills in.
-// Between spellings of one name, ours reads better: "Black Panther 3" over "Black Panther III".
-function pickTitle ( sourceTitle: string, page?: MappedListing | null, correction?: ReleaseCorrection ) {
+// The source's own name wins as soon as it has one, unless someone checked it after that.
+// Until then ours fills in. Between spellings of one name, ours reads better:
+// "Black Panther 3" over "Black Panther III".
+function pickTitle ( { title: sourceTitle, listedSince = '' }: McuRelease, page?: MappedListing | null, correction?: ReleaseCorrection ) {
     const isNamed = !untitledPattern.test( sourceTitle )
+    const isUsable = ( title: string ) => !untitledPattern.test( title )
+        && ( !isNamed || getTitleKey( title ) === getTitleKey( sourceTitle ) )
 
-    return [ correction?.title, page?.title ].find( title => !!title
-        && !untitledPattern.test( title )
-        && ( !isNamed || getTitleKey( title ) === getTitleKey( sourceTitle ) ) ) || sourceTitle
+    if ( correction?.title && ( isUsable( correction.title ) || correction.checked >= listedSince ) ) {
+        return correction.title
+    }
+
+    return page && isUsable( page.title ) ? page.title : sourceTitle
 }
 
 function pickReleaseDate ( release: McuRelease, correction: ReleaseCorrection | undefined, today: string ): PickedDate {
     if ( isBackedRelease( release, today ) ) {
-        return pickDate( release.date, correction )
+        return pickDate( release.date, correction, release.datedSince )
     }
 
     // The source took its date back. Only a check from after that knows better.
-    const isNewer = !!correction && ( !correction.date || correction.checked > ( release.unconfirmedSince || '' ) )
+    const date = getShownDate( release, today )
+    const isNewer = !!correction && ( correction.date === undefined || correction.date === date || correction.checked > getDoubtSince( release ) )
 
-    return isNewer ? pickDate( '', correction ) : { date: '', isCorrected: false }
+    return isNewer ? pickDate( date, correction ) : { date, isCorrected: false }
+}
+
+// Whether a correction still speaks for a title the source has dropped since
+function isVouchedFor ( { missingSince = '' }: McuRelease, correction?: ReleaseCorrection ) {
+    return correction?.date !== undefined && correction.checked > missingSince
 }
 
 function getPageFields ( page?: MappedListing | null ) {
@@ -193,13 +214,16 @@ export function resolveReleases ( {
     listings,
     listingsDate,
     today,
-    corrections = checkedInCorrections,
+    corrections: allCorrections = checkedInCorrections,
 }: ResolveOptions ): ResolvedReleases {
+    // A day that is still to come would let a correction beat all news until then.
+    // One day of difference is only the time zone.
+    const corrections = allCorrections.filter( ( { checked } ) => checked <= today || getDaysBetween( checked, today ) <= 1 )
     const findListing = makeListingFinder( listings )
     const isListed = matchesFilters( defaultFilters )
     const pages = ensureMappedListings( canonicalizeTimelineListings( listings ) )
         .filter( page => isPrimaryTimelineCandidate( page ) && isListed( page ) )
-    const sourceTitleKeys = new Set( groupByTitle( accepted.releases ).keys() )
+    const sourceTitleKeys = new Set( accepted.releases.flatMap( ( { title, formerly = [] } ) => [ title, ...formerly ] ).map( getTitleKey ) )
 
     const resolved = new Map<string, ResolvedRelease>()
     const usedCorrections = new Set<ReleaseCorrection>()
@@ -212,7 +236,7 @@ export function resolveReleases ( {
     const isHistory = ( date: string ) => isExactDate( date ) && date < listingsDate && getDaysBetween( date, listingsDate ) > historyDays
 
     // The same film or show under a new name. Its page still carries the old one.
-    const findRenamedPage = ( [ release ]: McuRelease[] ) => {
+    const findPageByDate = ( [ release ]: McuRelease[] ) => {
         if ( !isExactDate( release.date ) || release.date <= listingsDate ) {
             return null
         }
@@ -226,6 +250,28 @@ export function resolveReleases ( {
         return candidates.length === 1 ? candidates[ 0 ] : null
     }
 
+    const findPage = ( releases: McuRelease[] ) => {
+        const [ { title } ] = releases
+        // The newest name first
+        const names = [ title, ...releases.flatMap( ( { formerly = [] } ) => formerly.toReversed() ) ]
+
+        return names
+            .map( name => findReleaseListing( findListing, name, releases ) )
+            .find( page => page && isPageOf( releases[ 0 ], page ) ) || findPageByDate( releases )
+    }
+
+    const findCorrection = ( { title, season }: McuRelease, kind: string, titleId: string, page?: MappedListing | null ) => {
+        const id = makeReleaseId( titleId, season )
+        const isSameId = ( correction: ReleaseCorrection ) => makeReleaseId( correction.id, correction.season ) === id
+            && ( isCorrectionFor( correction, title ) || isCorrectionFor( correction, page?.title ) )
+        // It can name a TMDB number that none of our pages has yet
+        const isSameName = ( correction: ReleaseCorrection ) => correction.id.startsWith( `${ kind }/` )
+            && makeReleaseId( titleId, correction.season ) === id
+            && !!correction.title && getTitleKey( correction.title ) === getTitleKey( title )
+
+        return corrections.find( isSameId ) || ( page ? undefined : corrections.find( isSameName ) )
+    }
+
     for ( const sameTitle of groupByTitle( accepted.releases ).values() ) {
         // A film and a show can share a name
         for ( const kind of [ 'movie', 'tv' ] ) {
@@ -235,17 +281,39 @@ export function resolveReleases ( {
                 continue
             }
 
-            const namedPage = findReleaseListing( findListing, releases[ 0 ].title, releases )
-            const page = namedPage && isPageOf( releases[ 0 ], namedPage ) ? namedPage : findRenamedPage( releases )
-            const titleId = page ? getPageId( page ) : `title/${ getTitleKey( releases[ 0 ].title ) }`
+            const page = findPage( releases )
+            const titleKey = getTitleKey( releases[ 0 ].title )
+
+            // Nothing to name it by in an address
+            if ( !/[a-z0-9]/.test( titleKey ) ) {
+                releases.forEach( release => leaveOut( 'its name has no letter we can use', getReleaseLabel( release ) ) )
+                continue
+            }
+
+            const titleId = page ? getPageId( page ) : `title/${ titleKey }`
 
             // Also when nothing below is listed. Our own page may still have an old date.
             claimedPages.add( titleId )
 
-            for ( const release of releases ) {
+            const listed = releases.filter( ( release ) => {
+                const correction = findCorrection( release, kind, titleId, page )
+                const isGone = isGoneRelease( release, today ) && !isVouchedFor( release, correction )
+
+                if ( isGone ) {
+                    leaveOut( 'the source no longer lists it', getReleaseLabel( release ) )
+                }
+
+                // It is about a plan that is off, so it must not bring the title back below
+                if ( isGone && correction ) {
+                    usedCorrections.add( correction )
+                }
+
+                return !isGone
+            } )
+
+            for ( const release of listed ) {
                 const id = makeReleaseId( titleId, release.season )
-                const correction = corrections.find( correction => makeReleaseId( correction.id, correction.season ) === id
-                    && ( isCorrectionFor( correction, release.title ) || isCorrectionFor( correction, page?.title ) ) )
+                const correction = findCorrection( release, kind, titleId, page )
 
                 if ( correction ) {
                     usedCorrections.add( correction )
@@ -257,14 +325,23 @@ export function resolveReleases ( {
                     continue
                 }
 
-                const isOnlySeason = releases.length === 1 && release.season === '1'
-                const title = pickTitle( release.title, page, correction )
+                const isOnlySeason = listed.length === 1 && release.season === '1'
+                const title = pickTitle( release, page, correction )
                 const season = isOnlySeason ? undefined : release.season
                 const label = getReleaseLabel( { title, season } )
                 const isArchived = isCorrected && !!correction?.archived
 
                 if ( correction?.date !== undefined && !isCorrected ) {
                     notes.push( `Outdated correction for ${ label }: it says ${ correction.date || 'no date' }, checked ${ correction.checked }. The source now says ${ date || 'no date' }.` )
+                }
+
+                if ( correction?.title && correction.title !== title ) {
+                    notes.push( `Outdated correction for ${ label }: it says "${ correction.title }", checked ${ correction.checked }. The source uses this name since ${ release.listedSince }.` )
+                }
+
+                if ( season && season !== '1' && makeIdSlug( season ) === '' ) {
+                    leaveOut( 'its name has no letter we can use', label )
+                    continue
                 }
 
                 if ( untitledPattern.test( title ) && !officialSourcePattern.test( correction?.source || '' ) ) {
@@ -418,21 +495,51 @@ export function getUpcoming<T extends Pick<ResolvedRelease, 'date' | 'state'>> (
         || ( today && state !== 'shelved' ? isFutureDate( date, today ) : state === 'upcoming' ) )
 }
 
-// Losing more upcoming titles than this at once means the new list is wrong, not the plans
-export const maximumLostShare = 1 / 3
+// Losing or moving more upcoming titles than this at once means the new list is wrong, not the plans
+export const maximumChangedUpcoming = 1 / 3
 
 type NamedRelease = Pick<ResolvedRelease, 'id' | 'title' | 'season' | 'date' | 'state'>
 
-// The titles that were ahead in the last list and are in no state at all in the new one
-export function findLostReleases ( previous: NamedRelease[], next: NamedRelease[], today: string ) {
-    const ids = new Set( next.map( ( { id } ) => id ) )
+// What happened to the titles that were ahead in the last list: the ones that are in no state
+// at all in the new one, and the ones with another date
+export function compareLists ( previous: NamedRelease[], next: NamedRelease[], today: string ) {
     // A title keeps its place when it gets a page, though its id changes.
     const getName = ( { title, season = '' }: NamedRelease ) => `${ title }|${ season }`
-    const names = new Set( next.map( getName ) )
+    const nextById = new Map( next.map( release => [ release.id, release ] ) )
+    const nextByName = new Map( next.map( release => [ getName( release ), release ] ) )
     const ahead = previous.filter( ( { date, state } ) => state !== 'shelved' && ( date === '' || isFutureDate( date, today ) ) )
+    const find = ( release: NamedRelease ) => nextById.get( release.id ) || nextByName.get( getName( release ) )
 
     return {
         ahead,
-        lost: ahead.filter( release => !ids.has( release.id ) && !names.has( getName( release ) ) ),
+        lost: ahead.filter( release => !find( release ) ),
+        // A day inside the month or year we had is no move
+        moved: ahead.filter( ( release ) => {
+            const current = find( release )
+
+            return !!current && !current.date.startsWith( release.date )
+        } ),
     }
+}
+
+const listDoubtKey = 'release-list:doubt'
+
+// A list with something wrong waits, and the last good one stays. When the same thing is still
+// wrong after a week, it is how things are, and keeping an old list would be worse.
+export function holdsBack ( doubt: string, state: UpdateState ) {
+    const isHeld = doubt !== '' && state.observe( listDoubtKey, doubt ) < slowConfirmHours
+
+    // Forgets a doubt that is gone
+    state.settle( listDoubtKey )
+
+    return isHeld
+}
+
+// Completes "Kept the last list, because ..."
+export function describeLosses ( previous: NamedRelease[], next: NamedRelease[], today: string ) {
+    const { ahead, lost } = compareLists( previous, next, today )
+
+    return lost.length > ahead.length * maximumChangedUpcoming
+        ? `the new one lost ${ lost.length } of ${ ahead.length } upcoming titles: ${ lost.map( getReleaseLabel ).join( ', ' ) }`
+        : ''
 }

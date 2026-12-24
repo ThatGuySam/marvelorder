@@ -55,9 +55,6 @@ export function getPhase ( date: string ) {
     return date >= '2028' ? 8 : phaseStarts.filter( start => date >= start ).length
 }
 
-// Never drop more than this share of the titles still to come
-const maximumRemovedShare = 1 / 3
-
 function getSeason ( { season = '' }: Pick<CatalogRow, 'season'> ) {
     return season.match( /^Season (\d+)$/ )?.[ 1 ] || season
 }
@@ -168,9 +165,9 @@ function withUniqueSlugs<Row extends CatalogRow> ( rows: Row[], additions: Row[]
 //
 // - A row that was already out when the snapshot was taken never changes or goes away.
 // - A row that already agrees stays the same object.
-// - A row that was still to come goes away once nothing speaks for it any more: not the source,
-//   not a correction, not our pages. If that is true of many rows at once something is wrong
-//   with the list, so they all stay.
+// - A row that was still to come goes away once it is not on the list any more. Whoever makes the
+//   list decides whether to believe it. A second opinion here would set the website apart from
+//   the README, which prints the same list.
 // - The same input always gives the same rows, and an empty list gives the snapshot itself.
 export function applyReleases<Row extends CatalogRow> ( rows: Row[], releases: ResolvedRelease[], snapshotDate: string ): Row[] {
     if ( releases.length === 0 ) {
@@ -181,12 +178,8 @@ export function applyReleases<Row extends CatalogRow> ( rows: Row[], releases: R
     const releasesById = new Map( releases.map( release => [ release.id, release ] ) )
     const knownIds = new Set( rows.map( getRowId ) )
 
-    const open = rows.filter( row => !isSettled( row.date ) )
-    const abandoned = open.filter( row => !releasesById.has( getRowId( row ) ) )
-    const removed = new Set( abandoned.length <= open.length * maximumRemovedShare ? abandoned : [] )
-
     const updated = rows
-        .filter( row => !removed.has( row ) )
+        .filter( row => isSettled( row.date ) || releasesById.has( getRowId( row ) ) )
         .map( ( row ) => {
             const release = releasesById.get( getRowId( row ) )
 

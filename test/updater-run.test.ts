@@ -302,8 +302,12 @@ describe( 'With the data the website publishes', () => {
             [ 'came out long ago', await makeFeed( 1, { change: ( feed ) => {
                 feed.accepted.mcuReleases.releases.slice( 0, 4 ).forEach( release => release.date = '2030-01-01' )
             } } ) ],
-            [ 'upcoming titles', await makeFeed( 1, { change: ( feed ) => {
+            [ 'it lost', await makeFeed( 1, { change: ( feed ) => {
                 feed.releases = feed.releases.filter( release => release.state !== 'upcoming' )
+            } } ) ],
+            // The data under it still looks fine
+            [ 'upcoming titles at once', await makeFeed( 1, { change: ( feed ) => {
+                feed.releases.filter( release => release.state === 'upcoming' ).forEach( release => release.date = '2035' )
             } } ) ],
         ]
 

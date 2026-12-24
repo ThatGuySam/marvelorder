@@ -48,8 +48,8 @@ import {
 } from '~/src/helpers/node/updater/release-feed.ts'
 import type { ReleaseFeed } from '~/src/helpers/node/updater/release-record.ts'
 import {
-    findLostReleases,
-    maximumLostShare,
+    describeLosses,
+    holdsBack,
     resolveReleases,
 } from '~/src/helpers/node/updater/resolve-releases.ts'
 import type { UpdateState } from '~/src/helpers/node/updater/state.ts'
@@ -166,7 +166,7 @@ export async function runUpdate ( {
             today: state.today,
         } ) ),
         listings,
-        today: state.today,
+        state,
         changedFiles,
     } )
 
@@ -234,21 +234,21 @@ function getReleaseData ( { feed, collected, acceptedAt, now }: {
         : { from: 'this repository', checkedAt: acceptedAt }
 }
 
-async function updateReleases ( { stored, resolved, listings, today, changedFiles }: {
+async function updateReleases ( { stored, resolved, listings, state, changedFiles }: {
     stored: StoredRelease[]
     resolved: Pick<ReleaseFeed, 'releases' | 'notes'> | null
     listings: Listing[]
-    today: string
+    state: UpdateState
     changedFiles: string[]
 } ) {
     if ( !resolved ) {
         return { releases: stored, notes: [], keptBecause: '' }
     }
 
-    const { ahead, lost } = findLostReleases( stored, resolved.releases, today )
+    const losses = describeLosses( stored, resolved.releases, state.today )
 
-    if ( lost.length > ahead.length * maximumLostShare ) {
-        return { releases: stored, notes: resolved.notes, keptBecause: `the new list lost ${ lost.length } of ${ ahead.length } titles` }
+    if ( holdsBack( losses, state ) ) {
+        return { releases: stored, notes: resolved.notes, keptBecause: losses }
     }
 
     const next = makeStoredReleases( resolved.releases, listings )

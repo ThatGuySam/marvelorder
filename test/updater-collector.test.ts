@@ -231,7 +231,45 @@ describe( 'Updater run', () => {
         const next = await run( JSON.stringify( before ), 6 )
 
         expect( next.record.releases ).toEqual( before.releases )
-        expect( next.record.notes.join() ).toContain( 'The new one lost 8 of 22 upcoming titles.' )
+        expect( next.record.notes.join() ).toContain( 'Kept the last list, because the new one lost 8 of 22 upcoming titles: Lost 0, Lost 1' )
+
+        // Not for good. When it looks the same for a week, it is true.
+        const { runs } = await runAll( [ [ 30 ], [ 150 ], [ 175 ], [ 181 ] ], JSON.stringify( next.record ) )
+
+        expect( runs.map( run => run.record.releases.length === record.releases.length ) ).toEqual( [ false, false, true, true ] )
+        expect( runs[ 3 ].record.memory.candidates ).toEqual( {} )
+        expect( runs[ 3 ].record.notes.join() ).not.toContain( 'Kept the last list' )
+    } )
+
+    test( 'keeps every title in both places through a delay of years', async () => {
+        const dates = { '2027-12-17': '2029-05-04', '2028-05-05': '2030-05-03', '2028-07-28': '2030-07-26', '2028-12-15': '2031-02-14' }
+        const world = { outline: Object.entries( dates ).reduce( ( text, [ from, to ] ) => text.replaceAll( from, to ), outline ) }
+        const { runs } = await runAll( [ [ 0 ], [ 6, world ], [ 30, world ] ] )
+        const { record, problems } = runs[ 2 ]
+        const ids = [ 'movie/1003598', 'movie/1293690', 'movie/1738010', 'movie/1386618' ]
+
+        expect( problems ).toEqual( [] )
+        expect( ids.map( id => find( record, id )?.date ) ).toEqual( Object.values( dates ) )
+        isInStep( record )
+    } )
+
+    test( 'gets a title back after a slip that said it was long out', async () => {
+        const slip = { outline: outline.replaceAll( '2027-12-17', '2017-12-17' ) }
+        const { runs } = await runAll( [ [ 0 ], [ 6, slip ], [ 30, slip ], [ 24 * 20, slip ], [ 24 * 20 + 6 ] ] )
+
+        // It says nothing about the date while that cannot be right, and never that it is out
+        expect( runs.map( ( { record } ) => find( record, 'movie/1003598' )?.date ) ).toEqual( [ '2027-12-17', '2027-12-17', '2027-12-17', '', '2027-12-17' ] )
+        runs.forEach( ( { record } ) => isInStep( record ) )
+        // The titles whose day came by then are out. The rest of the list did not move.
+        expect( find( runs[ 4 ].record, 'movie/1003598' )?.state ).toBe( 'upcoming' )
+    } )
+
+    test( 'goes on when a page lists a title without a name we can use', async () => {
+        const world = { outline: addSeries( '日本語タイトル', '1', '2029' ) }
+        const { runs } = await runAll( [ [ 0 ], [ 6, world ], [ 30, world ] ] )
+
+        expect( runs[ 2 ].record.notes.join() ).toContain( 'its name has no letter we can use: 日本語タイトル' )
+        expect( runs[ 2 ].record.releases ).toEqual( runs[ 0 ].record.releases )
     } )
 } )
 

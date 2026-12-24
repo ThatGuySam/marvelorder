@@ -23,9 +23,9 @@ import {
     type ReleaseRecord,
 } from "../../src/helpers/node/updater/release-record";
 import {
-    findLostReleases,
+    describeLosses,
     getUpcoming,
-    maximumLostShare,
+    holdsBack,
     resolveReleases,
     type ResolvedRelease,
 } from "../../src/helpers/node/updater/resolve-releases";
@@ -138,12 +138,29 @@ const getLabel = (release: { title: string; season?: string; date: string }) =>
 
 // What the website would show has to be exactly what the list says.
 export function compareSides(releases: ResolvedRelease[], rows: CatalogRow[], snapshotDate: string, today: string) {
-    const list = getUpcoming(releases).map(getLabel);
+    const list = getUpcoming(releases, today).map(getLabel);
     const site = getCatalogUpcoming(applyReleases(rows, releases, snapshotDate), today).map(getLabel);
     return {
         onlyInList: list.filter((label) => !site.includes(label)),
         onlyOnSite: site.filter((label) => !list.includes(label)),
     };
+}
+
+function describeDifference(...sides: Parameters<typeof compareSides>) {
+    const { onlyInList, onlyOnSite } = compareSides(...sides);
+    return onlyInList.length || onlyOnSite.length
+        ? "only in the list " + (onlyInList.join(", ") || "none") + ", only on the website " + (onlyOnSite.join(", ") || "none")
+        : "";
+}
+
+// One release that the readers would refuse must not cost the whole record.
+function describeUnusable(releases: ResolvedRelease[]) {
+    try {
+        parseReleases(releases);
+        return "";
+    } catch (error) {
+        return "the new one cannot be used: " + (error as Error).message;
+    }
 }
 
 // The record without the parts that differ on every run
@@ -178,15 +195,19 @@ export async function collect({ stored, seed, rows, snapshotDate, now, fetcher }
     let { releases } = resolved;
     // These stay in the record, so anyone can see them for as long as they last.
     const concerns: string[] = [];
-    const { ahead, lost } = findLostReleases(previous.releases, releases, today);
-    if (lost.length > ahead.length * maximumLostShare) {
-        concerns.push("Kept the last list. The new one lost " + lost.length + " of " + ahead.length + " upcoming titles.");
+    const getDoubt = () => {
+        const difference = describeDifference(releases, rows, snapshotDate, today);
+        return describeLosses(previous.releases, releases, today) || (difference && "the website would not match it: " + difference);
+    };
+    const hasLast = previous.releases.length > 0;
+    const unusable = hasLast ? describeUnusable(releases) : "";
+    const doubt = hasLast && !unusable ? getDoubt() : "";
+    if (holdsBack(doubt, state) || unusable) {
+        concerns.push("Kept the last list, because " + (unusable || doubt) + ".");
         releases = previous.releases;
     }
-    const { onlyInList, onlyOnSite } = compareSides(releases, rows, snapshotDate, today);
-    if (onlyInList.length || onlyOnSite.length)
-        concerns.push("The list and the website differ. Only in the list: " + (onlyInList.join(", ") || "none") +
-            ". Only on the website: " + (onlyOnSite.join(", ") || "none") + ".");
+    const difference = describeDifference(releases, rows, snapshotDate, today);
+    if (difference) concerns.push("The list and the website differ: " + difference + ".");
 
     const moment = now.toISOString();
     const makeSource = (id: string, url: string, report: SourceReport, acceptedAt?: string): RecordSource => {

@@ -8,14 +8,13 @@ import {
 import {
     getReleaseLabel,
     groupByTitle,
-    isBackedRelease,
+    isReleased,
     type McuRelease,
 } from '~/src/helpers/node/updater/mcu-releases.ts'
 import {
     formatReleaseDate,
     getDateSortValue,
     getDaysBetween,
-    isExactDate,
 } from '~/src/helpers/node/updater/release-date.ts'
 import {
     getUpcoming,
@@ -93,7 +92,7 @@ export function makeInUniverseList ( order: DisneyOrder, releases: McuRelease[],
 
     const entries = order.entries.map( ( { title, season } ): ListEntry => {
         const titleReleases = releasesByTitle.get( getTitleKey( title ) ) || []
-        const releasedSeasons = titleReleases.filter( release => release.season && isExactDate( release.date ) && release.date <= today )
+        const releasedSeasons = titleReleases.filter( release => release.season && isReleased( release, today ) )
 
         // Disney+ splits a show with several seasons. Without a season it means a namesake,
         // like the Agent Carter short.
@@ -136,7 +135,7 @@ export function makeUnplacedList ( order: DisneyOrder, releases: McuRelease[], l
     const isPlaced = ( release: McuRelease ) => placedSeasons.has( `${ getTitleKey( release.title ) }|${ getSeasonNumber( release ) || 1 }` )
 
     const unplaced = releases.filter( ( release ) => {
-        if ( !isExactDate( release.date ) || release.date > today || !isBackedRelease( release, today ) || isPlaced( release ) ) {
+        if ( !isReleased( release, today ) || isPlaced( release ) ) {
             return false
         }
 
