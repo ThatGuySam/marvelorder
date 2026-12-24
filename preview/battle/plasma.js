@@ -1,5 +1,5 @@
 // Local event volumes. Only fragments inside a blast quad march through smoke.
-// Style z encodes either strand heat (0..1) or negative normalized blast age.
+// Style z encodes either strand heat (0..1) or negative normalized blast age. Values above 1 are pressure fronts.
 export const plasma = `
 varying vec3 vTint,vStyle;
 varying vec2 vP;
@@ -39,7 +39,16 @@ vec4 plume(vec2 uv,float age){
  return vec4(sum/max(.001,1.-trans), (1.-trans)*vStyle.y);
 }
 void main(){
- if(vStyle.z<0.){
+ if(vStyle.z>1.){
+   vec2 p=(vP-vec2(.5*vLen,0.))*.25;
+   float phase=vStyle.z;
+   float turbulence=field(vec3(p*5.,phase*4.))+.43*field(vec3(p*16.,phase*7.));
+   float r=length(p*vec2(1.88,1.))+.13*(turbulence-.72);
+   float front=exp(-36.*abs(r-.65));
+   float mist=exp(-8.*abs(r-.59));
+   float density=smoothstep(.31,1.1,turbulence)*smoothstep(-.55,.23,p.x);
+   gl_FragColor=vec4(mix(vTint,vec3(.94),front),vStyle.y*density*(.77*front+.46*mist));
+ }else if(vStyle.z<0.){
    gl_FragColor=plume(vP*.25,-vStyle.z);
  }else{
    float d=length(vec2(vP.x-clamp(vP.x,0.,vLen),vP.y));

@@ -104,31 +104,6 @@ export function createEvents(
         style.setXYZ(count++, w * event.scale, clamp(opacity), hot);
     }
     const dot = (p, w, a, h = 1) => line(p, p, w, a, h);
-    function ring(p, r, w, a, axis = vec(0, 0, 1), stretch = 1) {
-        const q = new T.Quaternion().setFromUnitVectors(vec(0, 0, 1), axis);
-        let prev;
-        for (let i = 0; i <= 64; i++) {
-            const angle = (i * TAU) / 64;
-            const v = polar(
-                angle,
-                r *
-                    (1 +
-                        0.041 * Math.sin(angle * 5 + event.phase) +
-                        0.023 * Math.cos(angle * 9 - event.phase))
-            );
-            v.y *= stretch;
-            v.applyQuaternion(q).add(p);
-            if (i)
-                line(
-                    prev,
-                    v,
-                    w,
-                    a * (0.32 + 0.3 * Math.sin(angle * 3 + event.phase)),
-                    0.54
-                );
-            prev = v;
-        }
-    }
     function fracture(a, b, n, jitter) {
         if (!n) return [a, b];
         const m = a
@@ -330,16 +305,19 @@ export function createEvents(
         else if (k === 5) {
             const axis = vec(1, 0.15, 0.48).normalize(),
                 base = vec(-3.7, 0, 0.15);
-            for (let i = 0; i < 7; i++) {
-                const u = t / 0.69 - i * 0.063;
-                if (u > 0 && u < 1)
-                    ring(
-                        base.clone().addScaledVector(axis, u * 8),
-                        0.25 + i * 0.22 + u * 0.38,
-                        0.125,
-                        f * smooth((1 - u) * 5),
-                        axis
-                    );
+            // Oriented quads carry broken, turbulent compression fronts.
+            for (let i = 0; i < 4; i++) {
+                const u = t / 0.69 - i * 0.126;
+                if (u <= 0 || u >= 1) continue;
+                const center = base.clone().addScaledVector(axis, u * 8);
+                const size = 0.23 + u * 0.49;
+                line(
+                    center,
+                    center.clone().addScaledVector(axis, size * 0.22),
+                    size,
+                    f * smooth(u * 6) * smooth((1 - u) * 5),
+                    2 + u + 0.31 * i
+                );
             }
             blast(
                 base.clone().addScaledVector(axis, 8),
@@ -350,7 +328,22 @@ export function createEvents(
             const dir = vec(e.length, rangeFixed(e.phase), e.length * e.rise);
             const head = dir.clone().multiplyScalar(ease(t * 1.55));
             const tail = dir.clone().multiplyScalar(ease((t - 0.48) * 1.93));
-            line(tail, head, 0.32, f * 0.65, 0);
+            line(tail, head, 0.38, f * 0.55, 0);
+            // Hot particles shear off the central beam and fade in its wake.
+            for (const spark of e.particles.slice(0, 32)) {
+                const u = (spark.life * 7 + 2 * t) % 1;
+                const pt = tail
+                    .clone()
+                    .lerp(head, u)
+                    .addScaledVector(spark.v, 0.11 * u);
+                line(
+                    pt,
+                    pt.clone().addScaledVector(dir, 0.026),
+                    spark.size * 0.71,
+                    f * 0.66 * Math.sin(u * Math.PI),
+                    0.8
+                );
+            }
             line(tail, head, 0.078 * (1 + t * e.rise * 0.39), f);
             if (e.rise < 0.22) blast(dir, (t - 0.52) / 0.48, 0.53);
             dot(head, 0.66, f * 0.89, 0);

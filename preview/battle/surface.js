@@ -118,7 +118,7 @@ export function surface(plates, uniforms) {
  color=mix(color,vec3(.023,.63,.73)+.23*vec3(a),ocean*front*land*.89);
  float sun=smoothstep(-.16,.40,dot(N,L));
  color*=.082+sun*(.47+.48*max(light,0.));
- color+=vec3(.08,.83,1.)*rim*(.038+sun*.36)+.10*spec*sun+vec3(.05,.74,1.)*exp(-9.*N.z)*sun;
+ color+=vec3(.08,.83,1.)*rim*(.038+sun*.24)+.10*spec*sun+vec3(.05,.74,1.)*exp(-9.*N.z)*sun;
  float lights=smoothstep(.955,1.,hash(floor(uv*.69)))*smoothstep(.59,.8,p.a)*smoothstep(.47,.62,h);
  color+=vec3(1.,.39,.1)*lights*(1.-sun);
  // Rib cage under the channel and a warm pool at the exposed core.
@@ -174,6 +174,11 @@ export function surface(plates, uniforms) {
  color+=front*(1.-sun)*vec3(.042,.046,.017)*(.67+.49*h);
  color=mix(color,vec3(.14,.18,.26)+.45*color,rear*.47);
  white=mix(white,vec3(.88,.85,.82)*(.88+.16*h+.09*light),front*shellCover*.32);
+ vec3 reflected=reflect(vec3(0.,0.,-1.),normalize(mix(N,n,.27)));
+ float windowLight=pow(max(0.,dot(reflected,normalize(vec3(-.54,.81,.22)))),6.);
+ color+=rear*land*vec3(1.,.85,.58)*(.145+.52*windowLight);
+ color+=front*west*vec3(.13,.32,.25)*smoothstep(.26,.72,filaments)*sun;
+ white+=vec3(.145,.107,.052)*wall*lower*front*(.67+a);
  vec3 result=mix(white*(.84+.16*contact),color*(.34+.66*contact),mode);
  gl_FragColor=vec4(spill(P,result),1.);
  }`,
@@ -203,7 +208,7 @@ export function surface(plates, uniforms) {
         float cloud=smoothstep(.52,.87,f.a*.48+f.b*.42+.29*sheet)*sun*.73;
         cloud*=smoothstep(.12,.45,n.z);
         vec3 glow=mix(vec3(.025,.78,.49),vec3(.09,.88,1.),smoothstep(-.32,.34,n.y));
-        gl_FragColor=vec4(mix(vec3(.94,.956,.956),glow,rim),cloud+rim*.43);
+        gl_FragColor=vec4(mix(vec3(.94,.956,.956),glow,rim),cloud+rim*.29);
       }`,
         })
     );

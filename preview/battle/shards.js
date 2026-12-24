@@ -224,9 +224,9 @@ export function shards(plates, uniforms) {
             );
         const start = pos.length / 3;
         const rings = [
-            [0.84, -0.108],
-            [0.89, -0.067],
-            [0.965, -0.027],
+            [0.99, -0.137],
+            [1.025, -0.076],
+            [1.049, -0.032],
             [1, -0.009],
             [0.985, -0.002],
         ];
@@ -249,13 +249,15 @@ export function shards(plates, uniforms) {
                     1 +
                     lift +
                     depth -
-                    0.013 * s * s +
-                    (x - center[0]) * 0.061 +
+                    0.028 * s * s +
+                    (x - center[0]) * 0.092 +
                     (y - center[1]) * 0.048;
                 const z = Math.sqrt(
                     Math.max(0.01, radius * radius - x * x - y * y)
                 );
-                pos.push(face * x, y, face * z);
+                // Offset lower rings to expose the strata even head-on.
+                const slip = Math.max(0, -depth - 0.005);
+                pos.push(face * (x + slip * 0.26), y - slip * 0.4, face * z);
                 info.push(id, j < 4 ? j * 0.16 : 1, s);
                 if (j) {
                     const m = start + j * count + i,
@@ -307,7 +309,8 @@ export function shards(plates, uniforms) {
  if(id>2.5&&id<3.5)snow*=.32;
  if(id>4.5)snow*=.17;
  if(id>3.5&&id<4.5)snow=max(snow,.73*smoothstep(.19,.44,wisp+.14*p.b)*smoothstep(.08,.30,P.y));
- if(id<1.5)snow=max(snow,.68*smoothstep(.26,.61,wisp+.2*p.b));
+ if(id<1.5)snow*=.72;
+ snow*=.55+.45*smoothstep(.21,.62,wisp+.26*p.b);
  vec3 top=mix(surface,vec3(.97,.935,.922),snow);
  float grain=dot(n,normalize(vec3(-.6,.7,.35)));
  float lambert=.14+.86*smoothstep(-.44,.55,sun);
@@ -316,13 +319,24 @@ export function shards(plates, uniforms) {
  ivory*=.723+.174*sun+.082*grain+.117*v-.08*smoothstep(.87,1.,part.z);
  ivory*=.95+.12*p.a-.28*(1.-smoothstep(.13,.275,p.a));
  top*=.71+.40*wisp+.2*v;
- top=mix(top,vec3(.985,.95,.91),.57*smoothstep(.44,.73,wisp+.11*wind.a)*step(id,4.5));
+ top=mix(top,vec3(.985,.95,.91),.28*smoothstep(.44,.73,wisp+.11*wind.a)*step(id,4.5));
  if(id>4.5)top+=vec3(.14,.145,.135);
  ivory=mix(ivory,vec3(.76,.75,.73)*(.84+.24*p.b),.42);
 
  float cut=1.-smoothstep(.453,.55,p.r+.04*(p.a-.5));
  ivory=mix(ivory,mix(vec3(.26,.21,.17),vec3(.92,.73,.39),smoothstep(.32,.49,p.r+.14*(v-.5))),cut*.86*smoothstep(-.32,-.14,P.x));
- gl_FragColor=vec4(spill(normalize(P),mix(ivory,mix(side,top,part.y)*lambert*(.83+grain*.23+v*.34),mode)),1.);
+ // Ground the snow line in the broken edge and reflect the broad studio key.
+ float bevel=smoothstep(.825,1.,part.z+.062*(wisp-.5));
+ vec3 R=reflect(vec3(0.,0.,-1.),normalize(mix(normalize(N),n,.39)));
+ float spec=pow(max(0.,dot(R,normalize(vec3(-.62,.65,.45)))),12.);
+ float softbox=exp(-9.*abs(R.y-.55+.13*R.x))*(.49+.51*wisp);
+ float alloy=smoothstep(4.5,5.,id);
+ top*=1.-.40*bevel-.26*(1.-smoothstep(.19,.42,p.a));
+ top+=vec3(1.,.92,.78)*(.32*spec+softbox*(.13+.54*alloy));
+ side+=vec3(.35,.30,.23)*smoothstep(.29,.54,part.y)*(.26+v);
+ vec3 finish=mix(side,top,part.y)*lambert*(.74+grain*.25+v*.41);
+ finish+=alloy*(vec3(.115,.145,.18)+vec3(.52,.42,.25)*spec);
+ gl_FragColor=vec4(spill(normalize(P),mix(ivory,finish,mode)),1.);
  }`,
         })
     );
