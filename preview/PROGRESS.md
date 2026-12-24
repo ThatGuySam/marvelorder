@@ -697,3 +697,18 @@ title pages and both order pages were looked at in Chromium. Safari and a real p
 Known and harmless: on the release order, the line of a short card crosses its season label.
 
 Next: the release, by the steps in [the updater guide](updater/README.md#release).
+
+### December 24 · Shared release data live
+
+Released 98ce2f8 to main and Netlify, then marvelorder-timeline
+17e332df-7fd3-45af-90ad-a0507d860e59 with KV empty, then marvelorder-updater
+96285128-c864-42c5-b982-3bdd6af1eb0e on its normal schedule. The first run on
+Cloudflare took 4 seconds and 353 ms of CPU, and all three sources answered.
+With KV empty no page changed across 769 addresses. After the first record
+only the pages that list releases changed. `bun run check:live` agrees on all
+14 upcoming titles. The GitHub job read the feed and changed nothing.
+
+Unproven in production: a real change at the source, and every rollback.
+Safari and a real phone are unchecked. The older daily sync in
+marvelorder-stellar-preview still runs but feeds nothing live. It can go once
+/motion moves.
