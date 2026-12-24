@@ -637,6 +637,8 @@ dialog.details {
     line-height: 1.4;
 }
 .results img {
+    /* Beside a long name it would shrink, and the names would not line up. */
+    flex: none;
     width: 70px;
     height: 38px;
     object-fit: contain;
