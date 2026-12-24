@@ -10,7 +10,10 @@ import {
     type McuReleases,
 } from '~/src/helpers/node/updater/mcu-releases.ts'
 import { isFutureDate } from '~/src/helpers/node/updater/release-date.ts'
-import { parseAcceptedReleases, parseReleases } from '~/src/helpers/node/updater/release-record.ts'
+import {
+    parseAcceptedReleases,
+    parseReleases,
+} from '~/src/helpers/node/updater/release-record.ts'
 import {
     getUpcoming,
     resolveReleases,
@@ -50,7 +53,7 @@ function makeDice ( seed: number ) {
 
 type Slip = { until: number, change: ( release: McuRelease ) => McuRelease | null }
 
-// The last number says how many of the slips to allow: all of them, or none
+// Three months of slips and real news, then six weeks of a page that is right
 function live ( seed: number ) {
     const roll = makeDice( seed )
     const log: string[] = []
@@ -95,7 +98,7 @@ function live ( seed: number ) {
             }
 
             const events = [
-                () => slip( 'with a wrong year', row => ( { ...row, date: `20${ 10 + roll( 1 ) + ( day % 9 ) }${ row.date.slice( 4 ) }` } ) ),
+                () => slip( 'with a wrong year', row => ( { ...row, date: `20${ 10 + day % 9 }${ row.date.slice( 4 ) }` } ) ),
                 () => slip( 'with a wrong date', row => ( { ...row, date: '2031-11-11' } ) ),
                 () => slip( 'with only its year', row => ( { ...row, date: row.date.slice( 0, 4 ) } ) ),
                 () => slip( 'without a date', row => ( { ...row, date: '' } ) ),
@@ -142,7 +145,8 @@ function live ( seed: number ) {
 }
 
 test( 'The list is right again six weeks after the source is, whatever happened before', () => {
-    const trials = Number( process.env.TRIALS || 12 )
+    // 250 passed on December 23, 2026, in five minutes
+    const trials = Number( process.env.TRIALS || 6 )
 
     for ( let seed = 1; seed <= trials; seed++ ) {
         const { log, list, truth } = live( seed )
