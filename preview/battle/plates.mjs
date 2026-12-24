@@ -280,15 +280,46 @@ function chunk(name, data) {
     const raw = Buffer.concat([Buffer.from(name), data]);
     return Buffer.concat([int(data.length), raw, int(crc32(raw))]);
 }
-writeFileSync(
-    "dist/v2/plates.png",
-    Buffer.concat([
-        Buffer.from("89504e470d0a1a0a", "hex"),
-        chunk(
-            "IHDR",
-            Buffer.concat([int(W), int(H), Buffer.from([8, 6, 0, 0, 0])])
-        ),
-        chunk("IDAT", deflateSync(buf)),
-        chunk("IEND", Buffer.alloc(0)),
-    ])
-);
+// The four channels are independent fields, including alpha. Average them
+// directly so that transparent pixels cannot alter the shape of the cuts.
+const low = Buffer.alloc(((W + 1) * H) / 4);
+for (let y = 0; y < H; y += 4) {
+    for (let x = 0; x < W; x += 4) {
+        for (let c = 0; c < 4; c++) {
+            let sum = 0;
+            for (let j = 0; j < 4; j++) {
+                const k = (y + j) * (4 * W + 1) + 4 * x + c + 1;
+                sum += buf[k] + buf[k + 4] + buf[k + 8] + buf[k + 12];
+            }
+            low[(y / 4) * (W + 1) + x + c + 1] = Math.round(sum / 16);
+        }
+    }
+}
+
+function png(name, width, height, rows) {
+    // Lossless PNG Sub prediction compresses the smooth distance channels.
+    for (let j = 0; j < height; j++) {
+        const start = j * (4 * width + 1);
+        rows[start] = 1;
+        for (let k = start + 4 * width; k > start + 4; k--)
+            rows[k] -= rows[k - 4];
+    }
+    writeFileSync(
+        "dist/v2/" + name + ".png",
+        Buffer.concat([
+            Buffer.from("89504e470d0a1a0a", "hex"),
+            chunk(
+                "IHDR",
+                Buffer.concat([
+                    int(width),
+                    int(height),
+                    Buffer.from([8, 6, 0, 0, 0]),
+                ])
+            ),
+            chunk("IDAT", deflateSync(rows)),
+            chunk("IEND", Buffer.alloc(0)),
+        ])
+    );
+}
+png("base", W / 4, H / 4, low);
+png("plates", W, H, buf);

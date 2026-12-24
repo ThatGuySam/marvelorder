@@ -758,3 +758,10 @@ tests. Both candidate shader sets linked and the bundle and corner checks passed
 A headless Intel HD 530 comparison at 720 × 540 reproduced the same pixels after
 rotation and return. Next compare the updated surfaces with the private references,
 measure tile culling and check the production bundle on phone-size Chromium.
+
+Full build q21841 and the 15 tests passed. The new 1024 × 512 field is
+1,087,968 bytes. The lossless 4096 × 2048 field is 12,146,501 bytes, down
+from 24,409,970. q21991 decoded both maps, compared every high-resolution
+channel with the previous bake and verified all 2,097,152 direct averages
+in the base map. q21998 confirmed the live version and the two Battleworld
+routes. Next verify the gesture, light, texture and depth checks in Chromium.
