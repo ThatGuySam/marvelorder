@@ -6,6 +6,18 @@ This is a fan reconstruction. Every longitude and latitude below describes our m
 
 [White and gold](battleworld-v2/ivory.png) · [Full color](battleworld-v2/living.png) · [Phone layout](battleworld-v2/mobile.png)
 
+## Resume the lighting review
+
+On 24 December 2026, the [live globe](https://marvelorder.com/battleworld/) shipped from `bf92983`. The [release log](../../preview/PROGRESS.md) records the production file checks and the phone and desktop browser tests. The screenshots above predate this lighting pass.
+
+- Start with the [matched camera views](../../preview/battle/compare.cjs) and [review procedure](#matched-view-review). The six original photos and the comparison boards stay private.
+- For the tabletop angle, inspect [plate outlines and bevels](../../preview/battle/shards.js) and [atmosphere and reflections](../../preview/battle/surface.js). Preserve the [Helios alignment test](../../preview/battle/verify.cjs) across finishes.
+- For motion, compare the [fixed sequence](../../preview/battle/reel.cjs) with [live events](../../preview/battle/events.js) and the [fire, pressure and light shaders](../../preview/battle/plasma.js). Zoom past 4× with reduced motion off.
+
+The 24 December still review scored the white, orbital and tabletop views 8.5, 7.5 and 6.5 out of 10. Overall resemblance rose from 7.2 to 7.5 between `915ab44` and `bf92983`. Effects fell from 7.5 to 7. The second pass kept the broken pressure fronts because the earlier cone looked like wire. The gold discharge and optic beam still looked geometric.
+
+Next, check the seven effects in motion on iPhone Safari. For the tabletop comparison, try warmer reflected light and a softer cyan rim at the same camera angle before changing the geometry.
+
 ## Matching six references
 
 - **1, white globe.** The sphere is roughly 288 pixels across, centered near (345, 195). Its main wound rises from the lower left toward the upper right. A second opening grazes the lower rim. The widest areas have a dark floor with broken reflective edges. The pale crust changes value across broad areas, with the strongest contrast at the faults.
