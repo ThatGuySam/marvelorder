@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beacons } from "./night.js";
+import * as T from "three";
+import { beacons, lightField } from "./night.js";
 
 test("light clusters stay fixed on the sphere and refine in bounded tiers", () => {
     const { position, data } = beacons();
@@ -14,4 +15,27 @@ test("light clusters stay fixed on the sphere and refine in bounded tiers", () =
     }
     assert.ok(levels[0] > 60 && levels[1] > levels[0] && levels[2] > levels[1]);
     assert.ok(position.length / 3 < 20000);
+});
+
+test("light from the settlements and hot faults wraps, with no daylight baked in", () => {
+    const map = lightField({
+        position: [0, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, 0],
+        data: [0, 0, 1, 1, 0, 1, 3, 0, 1, 1, 2, 1],
+    });
+    const { width, height, data } = map.image;
+    assert.equal(map.wrapS, T.RepeatWrapping);
+    assert.equal(map.format, T.RGFormat);
+    assert.equal(data.byteLength, 256 * 1024);
+    const sample = (x, c) => data[2 * ((width * height) / 2 + x) + c];
+    assert.ok(sample(0, 0) > 0);
+    assert.equal(sample(0, 0), sample(width - 1, 0));
+    assert.equal(sample(0, 1), 0);
+    assert.ok(sample(width / 2, 1) > 0);
+    assert.equal(sample(width / 2, 0), 0);
+    assert.equal(sample(width / 4, 1), 0);
+    assert.equal(sample((3 * width) / 4, 1), 0);
+    assert.deepEqual(
+        lightField(beacons()).image.data,
+        lightField(beacons()).image.data
+    );
 });

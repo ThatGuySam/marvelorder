@@ -777,3 +777,22 @@ verified the extent of the change, image checksums and all base averages.
 The two PNGs now weigh 1,091,211 and 12,178,062 bytes. q22094 passed all 17
 tests, four shader link checks and the bundle build. Next review the combined
 lighting, contours and metal highlights against the eight private pairs.
+
+The first four rounds of lighting calibration rendered 292 frames. The
+combined trial q22093 lowered the grid error to 17.56, 20.78 and 17.09
+in the same three views. Close inspection still showed clipped gold, a
+dim upper shelf and a line across the back. The larger test q22126 also
+exposed a 57.4 ms median during a moving 975 × 2110 close-up on the old
+Intel GPU. Compare the next material pass and a full-resolution terrain
+cache with identical geometry and lighting before deciding what to ship.
+Sam approved a release confined to Battleworld once the checks pass.
+
+q22137 and q22150 compared the revised shelf, gilding and stepped metal
+with all six photos. The new red and amber spill field and the smaller
+lights on connecting paths passed the seam and repeatability tests (q22258).
+White, orbit and tabletop grid errors were 15.41, 19.77 and 17.43. The small,
+high-contrast orbital crops in photos 2 and 3 remain harder to match. All
+eight GPU motion probes returned to the same pixels after each rotation.
+At a pole the new low-angle lighting made the longitude filter visible.
+Check a direction-based polar sample, reduce clipping over the northern shelf
+and test stationary close-up depth and performance next.

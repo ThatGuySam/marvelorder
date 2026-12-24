@@ -52,14 +52,14 @@ Mineral mineral(vec3 p, float span) {
         if(width>.61)break;
         float keep=1.-smoothstep(.24,.61,width);
         float n=field3(q+fold);
-        float crest=1.-smoothstep(.0,.295,abs(n));
+        float crest=1.-smoothstep(.015,.328,abs(n));
         float line=1.-smoothstep(.008,.032+width*.29,abs(n-.086));
-        float chips=crest-.54+.64*n;
-        depth+=keep*pitch*(chips*.075+n*.119);
+        float chips=crest-.54+.63*n;
+        depth+=keep*pitch*(chips*.093+n*.135);
         tint+=weight*keep*(n+.29*chips);
         fractures=max(fractures,weight*keep*line);
         grit+=keep*chips*.22;
-        fold=n*.72;
+        fold=n*.37;
         q=basis*q*2.13+vec3(11.4,25.3,3.7);
         weight*=.69;
         pitch/=2.13;
@@ -91,31 +91,44 @@ vec3 porcelain(vec3 p, vec3 n, vec3 normalV, vec4 map, Mineral m, float wall) {
     // Broad fill on the rim and a softer bounced light inside the fracture.
     float falloff=1.-smoothstep(.23,.93,length(normalV.xy-vec2(-.032,-.131)));
     float occlusion=1.-smoothstep(.18,.58,length((p.xy-vec2(-.266,-.039))*vec2(1.32,.68)));
-    float low=.723+.184*fill+.105*pow(1.-facing,2.)+.035*luster;
-    low+=.052*(map.b-.56)+.033*m.mottling+.033*m.chips;
-    low-=.12*edge+.037*wall+.117*breakage+.011*m.vein;
-    low-=.086*falloff+nearSide*(.064*pit+.101*occlusion);
-    vec3 bone=vec3(1.,.994,.99)*low;
+    float low=.709+.184*fill+.177*pow(1.-facing,2.)+.035*luster;
+    low+=.041*(map.b-.56)+.023*m.mottling+.026*m.chips;
+    low+=.041*nearSide*(1.-smoothstep(.099,.319,length(p.xy-vec2(-.199,.21))));
+    low-=.085*edge+.037*wall+.07*breakage+.011*m.vein;
+    low-=.157*falloff+nearSide*(.025*pit+.109*occlusion);
+    float undercut=length((p.xy-vec2(-.328,-.522))*vec2(.867,1.91));
+    low-=.181*nearSide*(1.-smoothstep(.049,.369,undercut+.043*m.mottling));
+    vec3 bone=vec3(1.,.991,.981)*low;
     // Gold catches direct light only on freshly broken edges. Long hairline
     // cracks are mostly in shadow, including those crossing a raised piece.
     float strata=field3(p*vec3(101.,36.,86.)+.52*m.mottling);
-    float glint=clamp(.37+.18*dot(n,key)+.37*m.mottling+
-                       .84*m.chips+.35*(map.a-.45)+.31*luster+.32*strata,0.,1.);
+    float glint=clamp(.373+.205*dot(n,key)+.304*m.mottling+
+                       .7*m.chips+.315*(map.a-.45)+.17*luster+.268*strata,0.,1.);
     vec3 gold=mix(vec3(.25,.157,.071),vec3(.94,.776,.483),glint);
-    gold+=vec3(.41,.472,.484)*smoothstep(.57,.848,glint);
+    gold+=vec3(.278,.297,.304)*smoothstep(.63,.908,glint);
     float bronze=nearSide*(1.-bottom);
-    float channel=smoothstep(-.47,-.276,p.x)*smoothstep(-.505,-.388,p.y);
-    float dark=bronze*channel*(1.-smoothstep(.435,.492,opening+.031*m.chips));
-    vec3 bronzeFloor=vec3(.248,.208,.173)+.048*map.b+.037*m.mottling+.026*m.chips;
+    float channel=smoothstep(-.47,-.276,p.x)*smoothstep(-.511,-.419,p.y);
+    float dark=bronze*channel*(1.-smoothstep(.456,.5,opening+.022*m.chips));
+    vec3 bronzeFloor=vec3(.232,.198,.164)+.039*map.b+.028*m.mottling+.023*m.chips;
     vec3 metal=mix(gold,bronzeFloor,dark);
-    float mainCut=nearSide*max(bottom,smoothstep(-.014,.13,p.x-.65*p.y+.198));
-    vec3 seam=mix(vec3(.223,.211,.207),vec3(.568,.538,.505),clamp(.46+.9*m.chips+.26*strata,0.,1.));
+    float channelLip=1.-smoothstep(.157,.264,abs(p.x-.581*p.y-.021));
+    float mainCut=smoothstep(-.008,.206,p.z)*max(bottom,channelLip);
+    metal*=1.-.126*bottom-.132*bottom*(1.-smoothstep(.381,.494,opening));
+    vec3 seam=mix(vec3(.317,.302,.295),vec3(.596,.578,.556),clamp(.46+.9*m.chips+.26*strata,0.,1.));
     metal=mix(seam,metal,clamp(mainCut+.69*smoothstep(.12,.47,m.chips+strata-.2),0.,1.));
     float jagged=clamp(lip*(.53+.83*m.chips+.44*m.mottling),0.,1.);
     float amount=max(cut,jagged);
-    float gilt=smoothstep(.125,.303,m.chips+.51*strata)*exp(-abs(opening-.524)*24.)*mainCut;
-    bone+=vec3(.93,.79,.45)*.33*gilt;
-    metal+=vec3(.64,.543,.358)*gilt;
+    float chipped=field3(p*vec3(173.,47.,138.)+1.26*m.mottling);
+    float gilt=smoothstep(-.031,.29,m.chips+.61*strata+.47*chipped);
+    gilt*=exp(-abs(opening-.485+.045*chipped)*18.)*mainCut;
+    float fillet=exp(-abs(opening-.474+.042*chipped)*36.)*mainCut;
+    metal+=vec3(.156,.124,.067)*fillet;
+    bone=mix(bone,vec3(.824,.656,.391),gilt*.39);
+    bone+=vec3(.93,.79,.45)*.086*gilt;
+    float flake=pow(max(0.,dot(reflect(vec3(0.,0.,-1.),n),normalize(vec3(-.56,.721,.412)))),12.);
+    metal+=vec3(.485,.416,.294)*gilt*(.516+.686*flake);
+    // Soft mineral highlights roll into pale gold instead of clipping to white.
+    metal/=1.+max(vec3(0.),metal-vec3(.882))*.882;
     return mix(bone,metal,amount);
 }
 `;

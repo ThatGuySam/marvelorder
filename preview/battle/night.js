@@ -34,7 +34,7 @@ export function beacons() {
         position.push(p.x, p.y, p.z);
         data.push(kind, level, power);
     }
-    function cluster(p, kind, energy) {
+    function cluster(p, kind, energy, previous) {
         const tangent = new T.Vector3()
             .crossVectors(p, new T.Vector3(0, 1, 0))
             .normalize();
@@ -51,6 +51,17 @@ export function beacons() {
                 .addScaledVector(tangent, scatter() * 0.019)
                 .addScaledVector(across, scatter() * 0.006)
                 .normalize();
+            // A few satellites follow the route between adjacent settlements.
+            // Hold their angular offsets fixed as finer lights appear.
+            if (previous && i < 6) {
+                const t = (i + 0.34) / 6;
+                const road = p.clone().lerp(previous, t);
+                const spread = kind === 0 ? 0.205 : 0.087;
+                local
+                    .lerp(road, 1 - spread)
+                    .addScaledVector(across, 0.00113 * Math.sin(t * 5.81))
+                    .normalize();
+            }
             lamp(local, kind, 1, energy * (0.23 + 0.61 * random()));
             if (kind === 3) continue;
             for (let j = 0; j < 3; j++) {
@@ -65,6 +76,7 @@ export function beacons() {
     }
     for (const [kind, ...knots] of paths) {
         const face = kind === 3 ? -1 : 1;
+        let previous;
         for (let i = 1; i < knots.length; i++) {
             const [x, y] = knots[i - 1],
                 [u, v] = knots[i];
@@ -80,7 +92,8 @@ export function beacons() {
                     b,
                     face * Math.sqrt(Math.max(0.001, 1 - a * a - b * b))
                 ).normalize();
-                cluster(p, kind, 0.57 + random() ** 2 * 1.4);
+                cluster(p, kind, 0.57 + random() ** 2 * 1.4, previous);
+                if (kind !== 3) previous = p;
             }
         }
     }
@@ -97,8 +110,53 @@ export function beacons() {
     return { position, data };
 }
 
-export function nightLights(plates, uniforms, fields) {
-    const { position, data } = beacons();
+// Low-frequency spill lights up the relief between the point sources.
+// Red is hot rock, green is settlements. Wrap across the meridian and
+// compensate for longitude compression when measuring the falloff.
+export function lightField({ position, data }) {
+    const width = 512,
+        height = width / 2;
+    const texels = new Uint8Array(width * height * 2);
+    for (let i = 0; i < position.length; i += 3) {
+        if (data[i + 1] !== 0 || data[i] === 3) continue;
+        const x = position[i],
+            y = position[i + 1],
+            z = position[i + 2];
+        const u = width * (0.5 + Math.atan2(x, z) / (Math.PI * 2));
+        const v = height * (0.5 + Math.asin(y) / Math.PI);
+        const scale = Math.max(0.22, Math.hypot(x, z));
+        const radius = 1.07 + 0.514 * data[i + 2];
+        const dx = (3 * radius) / scale,
+            dy = 3 * radius;
+        const channel = data[i] === 0 ? 0 : 1;
+        for (
+            let j = Math.max(0, Math.floor(v - dy));
+            j < Math.min(v + dy, height);
+            j++
+        ) {
+            for (let k = Math.floor(u - dx); k < u + dx; k++) {
+                const d2 =
+                    (((k + 0.5 - u) * scale) ** 2 + (j + 0.5 - v) ** 2) /
+                    (radius * radius);
+                const index = 2 * (j * width + ((k + width) % width)) + channel;
+                const light =
+                    108 *
+                    data[i + 2] *
+                    (Math.exp(-1.44 * d2) + 0.18 * Math.exp(-0.43 * d2));
+                texels[index] = Math.min(
+                    255,
+                    Math.round(texels[index] + light)
+                );
+            }
+        }
+    }
+    const field = new T.DataTexture(texels, width, height, T.RGFormat);
+    field.wrapS = T.RepeatWrapping;
+    field.magFilter = field.minFilter = T.LinearFilter;
+    field.needsUpdate = true;
+    return field;
+}
+export function nightLights(plates, uniforms, fields, { position, data }) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
         "position",
@@ -119,13 +177,13 @@ export function nightLights(plates, uniforms, fields) {
             attribute vec3 lamp;
             uniform float pixels;
             varying vec3 tint;
-            varying float power;
+            varying float power, widthPx, beacon;
             void main(){
                 vec3 n=normalMatrix*position;
                 bool teal=lamp.x>2.5;
-                float night=1.-smoothstep(-.34,.09,dot(n,normalize(vec3(-.55,.76,-.02))));
+                float night=1.-smoothstep(-.34,.09,dot(n,normalize(vec3(-.645,.76,-.094))));
                 float scale=lamp.y<.5?1.:lamp.y<1.5?smoothstep(320.,1150.,pixels):smoothstep(1200.,4100.,pixels);
-                power=mode*lamp.z*scale*smoothstep(.025,.25,n.z)*(teal?.85:night);
+                power=mode*lamp.z*scale*smoothstep(.025,.25,n.z)*(teal?1.14:night);
                 if(power<.006) {
                     gl_Position=vec4(2.,2.,2.,1.);
                     gl_PointSize=1.;
@@ -135,18 +193,25 @@ export function nightLights(plates, uniforms, fields) {
                 // Follow the exact geometric mip used by the crust.
                 float radius=elevation(uvLamp,position)+.0035;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position*radius,1.);
-                float width=lamp.y<.5?.009:lamp.y<1.5?.0038:.0015;
-                gl_PointSize=clamp(3.6+width*pixels*(.75+.25*lamp.z),4.,teal?34.:23.);
-                tint=lamp.x<.5?vec3(1.,.162,.036):lamp.x<1.5?vec3(1.,.474,.117):teal?vec3(.26,1.,.72):vec3(1.,.8,.48);
+                beacon=teal && lamp.y<.5?1.:0.;
+                float width=beacon>.5?.044:lamp.y<.5?.009:lamp.y<1.5?.00345:.00149;
+                widthPx=clamp(3.6+width*pixels*(.75+.25*lamp.z),4.,teal?49.:21.);
+                gl_PointSize=widthPx;
+                tint=lamp.x<.5?vec3(1.,.193,.048):lamp.x<1.5?vec3(1.,.474,.117):teal?vec3(.26,1.,.72):vec3(1.,.831,.594);
             }`,
             fragmentShader: `
             varying vec3 tint;
-            varying float power;
+            varying float power, widthPx, beacon;
             void main(){
                 vec2 p=gl_PointCoord-.5;
                 float r2=dot(p,p);
+                p*=mix(vec2(1.),vec2(.51,1.94),beacon);
+                float shape=dot(p,p);
                 float halo=.32*exp(-27.*r2)+.08*exp(-11.*r2);
-                float core=1.62*exp(-224.*r2);
+                // Integrate tiny cores over a pixel to limit shimmer while panning.
+                float k=1./(1./224.+.16667/(widthPx*widthPx));
+                float core=1.72*(k/224.)*exp(-k*shape);
+                halo+=beacon*(.413*exp(-36.*shape)-halo*.78);
                 vec3 hot=mix(tint,vec3(1.,.945,.78),.35);
                 gl_FragColor=vec4((tint*halo+hot*core)*power*(1.-smoothstep(.135,.25,r2)),1.);
             }`,
