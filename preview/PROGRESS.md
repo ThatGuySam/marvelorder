@@ -796,3 +796,14 @@ eight GPU motion probes returned to the same pixels after each rotation.
 At a pole the new low-angle lighting made the longitude filter visible.
 Check a direction-based polar sample, reduce clipping over the northern shelf
 and test stationary close-up depth and performance next.
+
+The second lighting search (q22254) compared 388 more renders and verified
+that the two browser PNG decoding paths gave the correct raw channel data.
+The five small crops now use centers, scales and rolls fitted from the other
+photos. Re-rendering the starting revision at the same camera settings
+(q22394) gave 25.84, 24.77 and 35.84 in the three main views. The next
+candidate scored 15.27, 19.23 and 16.95. All eight comparisons improved.
+The 2× phone-size check showed a full-resolution return after dragging.
+The first depth probe rendered its overlay before the clouds. Match the
+order of the actual effects and check it again before accepting the cache.
+Compare one-pixel movement across the pole, ice, metal and night lights.

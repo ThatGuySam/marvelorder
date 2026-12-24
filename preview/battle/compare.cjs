@@ -20,14 +20,16 @@ const crops = [
     ["pole", 0, 0, 5350, 1, 0, 90],
 ];
 // Photo, crop [x,y,w,h], projected center and radius in ORIGINAL pixels,
-// horizontal orbit, pitch, roll (degrees), material. Small insets are approximate.
+// Horizontal orbit, pitch, roll (degrees), material. Centers and scales
+// for 2–4 were fitted to photos 5 and 6 using shared luminance features,
+// independent of the rendered globe. Use a circular disc for every crop.
 const shots = [
     [1, 0, 0, 696, 392, 345, 195, 144, 0, 0, 0, 0],
-    [2, 112, 0, 113, 112, 171, 68, 60, 180, 0, 0, 1],
-    [2, 0, 112, 225, 113, 128, 195, 99, 1, -1, 0, 1],
-    [3, 167, 0, 168, 298, 334, 174, 177, 180, 0, 0, 1],
-    [3, 0, 299, 335, 298, 194, 452, 219, 2, -1, 0, 1],
-    [4, 11, 75, 468, 314, 264, 222, 191, -4, 5, 0, 1],
+    [2, 112, 0, 113, 112, 170.52, 74.48, 64.35, 180, 0, -1.67, 1],
+    [2, 0, 112, 225, 113, 115.23, 174.7, 87.02, 0, 0, 1.48, 1],
+    [3, 167, 0, 168, 298, 325.86, 201.26, 177.8, 180, 0, -1.13, 1],
+    [3, 0, 299, 335, 298, 174.73, 469.52, 236.74, 0, 0, 0.23, 1],
+    [4, 11, 75, 468, 314, 251.97, 240.91, 186.7, 0, 0, 0.74, 1],
     [5, 0, 0, 1280, 1280, 639, 655, 607, 0, 0, 0, 1],
     [6, 0, 0, 1210, 774, 642, 571, 564, 180, 0, 0, 1],
 ];
