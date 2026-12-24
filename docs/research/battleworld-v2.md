@@ -32,11 +32,24 @@ Fractions run from the left and top of the fitted disc. The aim is to preserve t
 
 ### How the layers work
 
-1. The surface generator samples a unit sphere in three dimensions. A fixed seed fixes the geography across reloads. Separate paths define the white and color openings. A warped network of neighboring cells fills the unknown hemisphere.
-2. A 4096 × 2048 texture carries two distance fields, broad terrain and fine fracture relief. The mesh displaces vertices radially. The recessed area is a connected floor with sloping sides. There is no separate hollow, traversable interior.
+1. The surface generator samples a unit sphere in three dimensions. A fixed seed fixes the geography across reloads. The paths for the two reference images combine into one displacement field. Both finishes use the same vertices, projection and rotation. The rear uses the tabletop object as an invented continuation. Its orientation is unknown.
+2. A 4096 × 2048 texture carries two distance fields, broad terrain and fine fracture relief. The mesh displaces vertices radially. The recessed area has a connected floor with sloping sides. Eleven separate sections of crust extend over the floor, with bevels and visible undersides. The reverse includes an inferred teal channel and stepped overlapping metal panels.
 3. The material uses the relief gradient for small-scale lighting. The white finish concentrates gold flecks on the lip, then falls toward bronze in deep areas. In color the same detail becomes ice, rock, water, cloud streaks and the band of ribs.
 4. The rim, sun angle and dark-side specks depend on the viewing angle. Rotation moves the landscape under the light. The colors are interpretive because the reference captures have different exposure and compression.
-5. Past 4× magnification, local cells animate short red optic beams, impacts and forked lightning. The effect reaches full strength at 7×. Reduced motion suppresses these events. The events have no assigned character or canonical battle site.
+5. Past 4× magnification, random paths animate thick blue strikes, violet branch networks and gold braids. Green or orange blasts throw particles radially. A sequence of sound rings travels into a detonation. Red beams choose a length and elevation, with low shots producing an impact. Reduced motion suppresses these events. The events have no assigned character or canonical battle site.
+
+## Matched-view review
+
+The local comparison tool takes an attachment directory and a private output directory. Run `node compare.cjs INPUT OUTPUT` from preview/battle after building with Node 24 or later and making Playwright Core available. It renders four individual photographs and two crops each from photographs 2 and 3. Each pair uses a fitted center and radius from the input, with camera rotation estimated from the visible landmarks. It does not solve for the original lens. Keep the supplied photographs and comparison boards outside the public build.
+
+| Review | Observed gap | Change and remaining uncertainty |
+|---|---|---|
+| White artwork | The original opening measured roughly 24–35 px across against 8–18 px in the first render. The grey recess read as gold. | A wider trough, shadowed left plate and chipped outer edge replace the thin seam. The left plate still has more visible fragments than the artwork. |
+| Color screen grabs | The old shelf hugged the sphere. The interior was a radial fan. | Raised wedges expose vertical faces. The central pool is smaller, with ribs confined to sections of the wall. Fracture depth and the underside shapes remain estimates. |
+| Tabletop object | The earlier globe had no overlapping silver panels or hooked channel. | The far side now has a narrow outer rim, teal bed and stepped armor. Placing this view opposite the orbital view is an artistic decision. |
+| Helios toggle | Two different distances displaced the vertices. | The test writes fragment depth into RGB and compares opaque passes, camera matrices and viewport in both finishes at initial scale and 5.96×. The transparent atmosphere is excluded. |
+
+For a closer look at effects, `node reel.cjs OUTPUT` renders 168 review frames at a fixed perspective with each event selected in turn. The live view chooses events and directions randomly.
 
 ## What belongs where
 

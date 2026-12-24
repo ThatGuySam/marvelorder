@@ -1,3 +1,4 @@
+import { shards } from "./shards.js";
 import * as T from "three";
 export function surface(plates, uniforms) {
     plates.wrapS = T.RepeatWrapping;
@@ -5,15 +6,22 @@ export function surface(plates, uniforms) {
     const fields = `
  uniform sampler2D plates;
  uniform float mode;
- float fault(vec4 p){return mix(p.x,p.y,mode);}
- float relief(vec4 p){
+ // Both finishes use the same physical cuts, even in close views.
+ float fault(vec4 p){return min(p.y,p.x);}
+ float hollow(vec3 q){
+ return smoothstep(.34,.66,q.z)*(1.-smoothstep(.78,1.12,length((q.xy-vec2(-.54,-.06))/vec2(.222,.302))));
+ }
+ float relief(vec4 p,vec3 q){
  float d=fault(p);
- float land=smoothstep(.446,.524,d);
- return .941+.056*land+.018*(p.b-.5)+(.006-.003*land)*(p.a-.5)
- +.006*exp(-abs(d-.526)*95.)-.002*(1.-smoothstep(.19,.34,p.a));
+ float land=smoothstep(.428,.536,d);
+ float lip=exp(-abs(d-.527)*57.);
+ float block=.009+.011*smoothstep(.44,.56,p.b)+.015*(p.b-.5);
+ float broken=.022*sin(7.*q.y+4.*q.x)*cos(6.*q.x-2.*q.z)+.009*sin(14.*q.z-3.*q.x);
+ return .867+.115*land+block+broken+.009*(p.a-.5)+.017*lip
+ -.044*hollow(q)-.008*(1.-smoothstep(.17,.32,p.a));
  }`;
     const mesh = new T.Mesh(
-        new T.SphereGeometry(1, 640, 320).rotateY(-Math.PI / 2),
+        new T.SphereGeometry(1, 896, 448).rotateY(-Math.PI / 2),
         new T.ShaderMaterial({
             uniforms: { plates: { value: plates }, ...uniforms },
             vertexShader:
@@ -24,7 +32,7 @@ export function surface(plates, uniforms) {
  st=uv;
  normalV=normalMatrix*normal;
  worldP=position;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position*relief(texture2D(plates,uv)),1.);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position*relief(texture2D(plates,uv),position),1.);
  }`,
             fragmentShader:
                 fields +
@@ -49,7 +57,7 @@ export function surface(plates, uniforms) {
  float land=smoothstep(.45,.521,d);
  float edge=exp(-abs(d-.48)*58.);
  float crack=(1.-smoothstep(.185,.33,a))*smoothstep(.18,.54,h);
- float bump=relief(p)+.00049*grain-.00075*crack;
+ float bump=.055*land+.008*p.b+.003*p.a+.00049*grain-.00075*crack;
  vec3 n=normalize(N-vec3(dFdx(bump),dFdy(bump),0.)*min(850.,.205/max(.00001,length(dFdx(N)))));
  vec3 L=normalize(vec3(-.55,.76,mix(.48,-.02,mode)));
  float light=dot(n,L);
@@ -63,67 +71,109 @@ export function surface(plates, uniforms) {
  vec3 metal=mix(vec3(.17,.10,.045),vec3(1.,.746,.345),fleck)+smoothstep(.61,.94,fleck)*vec3(.61,.63,.53);
  metal=mix(vec3(.21,.173,.15)+.15*h,metal,smoothstep(.10,.43,d+grain*.08));
  vec3 white=mix(metal,stone,land*(1.-edge*.34)*(1.-crack*.25))*occlusion;
- white+=vec3(1.,.79,.47)*edge*max(0.,grain+.05);
+ float depression=hollow(P);
+ float front=smoothstep(.15,.75,P.z);
+ float lower=1.-smoothstep(-.64,-.43,P.y-.39*P.x);
+ float pocket=1.-smoothstep(.06,.22,length(P.xy-vec2(-.22,-.37)));
+ float wall=1.-smoothstep(.36,.522,d);
+ vec3 taupe=vec3(.223,.198,.174)+.175*h+.045*grain;
+ white=mix(white,taupe,wall*(1.-lower)*(1.-pocket)*front*.94);
+ white=mix(white,stone*(.83-.31*edge-.23*wall),depression);
+ white*=1.-.23*exp(-abs(d-.537)*31.)-.125*sin(3.14159*depression);
+ white+=vec3(1.,.79,.47)*edge*max(0.,grain+.105)*(1.-depression);
+
+ // Porcelain continues down the walls of the broader exposed basin.
+ float shellCover=smoothstep(.466,.54,p.x+.015*grain)*front;
+ white=mix(white,stone*(.84+.16*land-.13*edge-.19*depression+.02*grain),shellCover*.94);
+ white+=.08*vec3(1.,.992,.985)*smoothstep(.02,.85,N.y);
  // Continental shelf, oxidized metal, ice and clouds.
  float belt=P.y+.18*sin(P.x*6.+P.z*3.)+.21*(h-.5);
- vec3 rock=mix(vec3(.72,.31,.28),vec3(.91,.60,.32),smoothstep(.21,.53,h));
+ vec3 rock=mix(vec3(.56,.33,.35),vec3(.81,.69,.57),smoothstep(.21,.53,h));
  rock=mix(rock,vec3(.12,.38,.19),smoothstep(.46,.68,h));
  rock=mix(rock,vec3(.045,.39,.48),smoothstep(.58,.75,h));
  vec3 ice=vec3(.98,.938,.905);
  rock=mix(rock,ice,smoothstep(.53,.78,abs(belt)+.26*(a-.43)));
- float striation=sin(uv.y*.8+uv.x*.26+12.*h);
+ float striation=sin(uv.y*.42+uv.x*.13+14.*h);
  float ribs=smoothstep(.1,.9,sin(uv.y*.63+uv.x*.23+3.*h));
  vec3 bed=mix(vec3(.032,.067,.083),vec3(.12,.61,.56),smoothstep(.34,.76,h));
  bed=mix(bed,vec3(.77,.38,.16),(1.-smoothstep(-.25,.35,P.y))*smoothstep(-.72,-.18,P.x));
  bed*=.62+.26*ribs+.43*a;
- vec3 color=mix(bed,rock,land)*(occlusion+.085*striation);
- vec2 cloudUV=st+vec2(.006*sin(P.y*14.+h*2.)+.00018*time,.0007*striation);
+ vec3 color=mix(bed,rock,land)*(occlusion+.023*striation);
+ vec2 cloudUV=st+vec2(.006*sin(P.y*14.+h*2.),.0007*striation);
  vec4 clouds=texture2D(plates,cloudUV);
  float veil=smoothstep(.58,.79,clouds.b*.57+clouds.a*.59+.16*abs(P.y)+.08*grain);
  color=mix(color,ice,veil*land*.84);
- float sun=smoothstep(-.29,.44,dot(N,L));
- color*=.082+sun*(.51+.57*max(light,0.));
- color+=vec3(.08,.83,1.)*rim*(.13+sun*1.38)+.10*spec*sun+vec3(.05,.74,1.)*exp(-9.*N.z)*sun;
+ float ocean=1.-smoothstep(.037,.116,abs(P.x+.795-.13*P.y*P.y+.061*(h-.5)));
+ color=mix(color,vec3(.023,.63,.73)+.23*vec3(a),ocean*front*land*.89);
+ float sun=smoothstep(-.16,.40,dot(N,L));
+ color*=.082+sun*(.47+.48*max(light,0.));
+ color+=vec3(.08,.83,1.)*rim*(.038+sun*.69)+.10*spec*sun+vec3(.05,.74,1.)*exp(-9.*N.z)*sun;
  float lights=smoothstep(.955,1.,hash(floor(uv*.69)))*smoothstep(.59,.8,p.a)*smoothstep(.47,.62,h);
  color+=vec3(1.,.39,.1)*lights*(1.-sun);
  // Rib cage under the channel and a warm pool at the exposed core.
- float basin=(1.-land)*smoothstep(.4,.9,P.z);
+ float basin=(1.-land)*smoothstep(.43,.82,P.z);
  float radial=length(P.xy-vec2(.04,.29));
  float slat=smoothstep(.42,.55,sin(atan(P.y-.29,P.x-.04)*125.+grain+2.*sin(radial*21.)));
- float band=smoothstep(.41,.455,radial)*(1.-smoothstep(.51,.56,radial));
- vec3 inner=mix(vec3(.075,.22,.19),vec3(.91,.49,.22),1.-smoothstep(-.17,.34,P.y+grain*.085));
- color=mix(color,inner*(.43+.53*h+.34*a+.27*grain),basin*(1.-smoothstep(.4,.54,radial)));
+ float band=smoothstep(.417,.466,radial)*(1.-smoothstep(.51,.56,radial))*smoothstep(.13,.62,h)*smoothstep(-.54,.04,-P.y);
+ vec3 inner=mix(vec3(.075,.22,.19),vec3(.72,.42,.23),1.-smoothstep(-.17,.34,P.y+grain*.085));
+ color=mix(color,inner*(.51+.52*h+.39*a+.35*grain),basin*(1.-smoothstep(.4,.54,radial)));
  color=mix(color,vec3(.125,.16,.145)*(.51+slat+.4*a),basin*band);
- 
- color+=vec3(1.,.69,.23)*basin*exp(-9.*length(P.xy-vec2(-.27,.164)));
+
+ color+=vec3(1.,.69,.23)*basin*exp(-22.*length(P.xy-vec2(-.27,.164)));
  color+=vec3(.01,.37,.41)*basin*exp(-7.*length(P.xy-vec2(-.43,.35)));
- 
-// Local storm cells stay attached to the rotating shell. Sparse, staggered events.
+
+
+ float west=front*smoothstep(.50,.75,-P.x);
+ float strip=length(vec2((P.x+.47)*.94,(P.y-.165)*.70));
+ color*=1.-.52*exp(-68.*abs(strip-.198))*front*smoothstep(.44,.54,-P.x);
+ color=mix(color,vec3(.047,.195,.164)*(.4+a),west*(1.-ocean)*.62);
+ float filaments=texture2D(plates,vec2(1.58*st.x,st.y*6.+.076*sin(27.*st.x+3.*h))).a;
+ color+=sun*land*smoothstep(.34,.73,filaments)*vec3(.15,.145,.16)*(1.-rim);
+ // The rift casts a broad shadow on the recessed shell.
+ color*=1.-.53*exp(-abs(d-.46)*21.);
+ float rear=smoothstep(.23,.65,-P.z);
+ vec3 plating=mix(vec3(.39,.47,.51),vec3(.87,.737,.45),smoothstep(.47,.6,P.y+.09*(h-.5)));
+ float lamps=step(.98,hash(floor(uv/5.)))*smoothstep(.34,.6,h);
+ vec3 turquoise=mix(vec3(.035,.056,.103),vec3(.026,.47,.433),smoothstep(.15,.49,P.x-.16*P.y)*smoothstep(-.26,.22,P.y));
+ turquoise+=lamps*vec3(.24,.92,.54);
+ turquoise*=1.-.66*smoothstep(.52,.66,P.x);turquoise+=vec3(.028,.12,.11)*smoothstep(.22,.41,P.x);
+ color=mix(color,mix(turquoise,plating*(.49+.51*h+.15*a+.36*light),land),rear);
+ float emberLine=1.-smoothstep(.001,.012,abs(d-.503));
+ float embers=smoothstep(.53,.66,h)*emberLine*step(.82,hash(floor(uv*.33)))*smoothstep(.34,.52,p.a);
+ color+=vec3(1.35,.31,.074)*embers*(1.-sun)*smoothstep(.14,.65,-P.y);
+ white=mix(white,vec3(.82,.635,.34)*(.82+.21*a+.47*grain),.54*lower*wall*front);
+ color+=vec3(.10,.115,.136)*sun*smoothstep(.45,.64,filaments)*land;
  vec3 result=mix(white,color,mode);
- if(closeUp>0.){
-   vec2 tile=st*vec2(48.,24.);
-   vec2 cell=floor(tile);
-   float seed=hash(cell);
-   vec2 q=fract(tile)-.5+.35*vec2(seed-.5,hash(cell+32.)-.5);
-   float t=mod(time+seed*11.,8.);
-   float distanceToCenter=length(q);
-   float halo=exp(-72.*distanceToCenter*distanceToCenter);
-   if(seed<.45){
-     float flash=smoothstep(.03,.14,t)*(1.-smoothstep(.15,.55,t))+.6*exp(-abs(t-.64)*18.);
-     float bolt=abs(q.x+.25*q.y+.069*(fuzz(vec2(q.y*23.,seed))-.5)+.027*(fuzz(vec2(q.y*75.,seed))-.5));
-     float branch=abs(q.x-.39*q.y+.035*(fuzz(vec2(q.y*40.,seed))-.5));
-     result+=vec3(.31,.58,1.)*flash*closeUp*halo*(.47+2.7*exp(-bolt*173.)+step(q.y,0.)*exp(-branch*195.));
-   }else{
-     float streak=abs(q.y+(.72-seed)*q.x*2.);
-     float beam=smoothstep(.0,.14,t)*(1.-smoothstep(.17,.58,t))*exp(-streak*164.)*smoothstep(-.27,-.21,q.x)*(1.-smoothstep(.01,.02,q.x));
-     float age=max(0.,t-.19);
-     float blast=smoothstep(.15,.24,t)*exp(-age*4.)*(halo+exp(-abs(distanceToCenter-age*.16)*115.));
-     result+=closeUp*(beam*vec3(1.8,.055,.012)+blast*vec3(1.4,.55,.09));
-   }
- }
  gl_FragColor=vec4(result,1.);
  }`,
         })
     );
+    mesh.add(shards(plates, uniforms));
+    const air = new T.Mesh(
+        new T.SphereGeometry(1.037, 192, 112),
+        new T.ShaderMaterial({
+            uniforms: { ...uniforms, plates: { value: plates } },
+            transparent: true,
+            depthWrite: false,
+            vertexShader: `varying vec3 N; varying vec2 coord;
+      void main(){N=normalMatrix*normal;coord=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader: `uniform float mode; uniform sampler2D plates;
+      varying vec3 N;varying vec2 coord;
+      void main(){
+        if(mode<.5)discard;
+        vec3 n=normalize(N);
+        float sun=smoothstep(-.17,.67,dot(n,normalize(vec3(-.68,.7,.02))));
+        float rim=exp(-abs(n.z-.255)*13.)*sun;
+        vec2 w=coord*vec2(1.,3.8);
+        w.y+=.07*sin(17.*coord.x+sin(8.*coord.y))+.012*texture2D(plates,coord).b;
+        vec4 f=texture2D(plates,w);
+        float cloud=smoothstep(.63,.89,f.a*.62+f.b*.51)*sun*.51;
+        vec3 glow=mix(vec3(.025,.78,.49),vec3(.09,.88,1.),smoothstep(-.32,.34,n.y));
+        gl_FragColor=vec4(mix(vec3(.94,.956,.956),glow,rim),cloud+rim*.57);
+      }`,
+        })
+    );
+    mesh.add(air);
     return mesh;
 }

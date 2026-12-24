@@ -1,3 +1,4 @@
+import { createEvents } from "./events.js";
 import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
@@ -33,7 +34,7 @@ stage.append(canvas);
 const pins = points.map((p) => {
     const el = document.createElement("button");
     el.className = "pin" + (p.group === "Doomsday" ? " film" : "");
-    el.ariaLabel = p.name + " · Fan estimate";
+    el.ariaLabel = p.name;
     el.onclick = () => pick(p);
     $("#pins").append(el);
     return {
@@ -80,7 +81,7 @@ function list() {
         const b = document.createElement("button");
         b.textContent = p.name;
         const s = document.createElement("small");
-        s.textContent = p.group + " · Fan estimate";
+        s.textContent = p.group;
         b.append(s);
         b.onclick = () => pick(p);
         rows.append(b);
@@ -213,6 +214,10 @@ try {
     window.onresize();
     const tex = await new T.TextureLoader().loadAsync("plates.png");
     group.add(surface(tex, uniforms));
+    const events = createEvents(group);
+    reduced.addEventListener("change", () => {
+        dirty = true;
+    });
     $("#loading").hidden = true;
     stage.dataset.phase = "orbit";
     const v = new T.Vector3();
@@ -260,6 +265,7 @@ try {
             el.style.transform =
                 "translate(" + (x - 13) + "px," + (y - 13) + "px)";
         }
+        events(ms / 1000, zoom, active);
         previous = ms;
         renderer.render(scene, camera);
     }

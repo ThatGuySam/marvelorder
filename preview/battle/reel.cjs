@@ -1,0 +1,95 @@
+// Offline proof using production geometry and the same procedural effects.
+const { chromium } = require("playwright-core"),
+    { build } = require("esbuild");
+const fs = require("node:fs"),
+    path = require("node:path");
+const root = process.argv[2];
+async function capture() {
+    fs.mkdirSync(root, { recursive: true });
+    const js = await build({
+        stdin: {
+            resolveDir: __dirname,
+            contents: `
+import * as T from 'three'
+import {surface} from './surface.js'
+import {createEvents} from './events.js'
+const world=new T.Scene(),camera=new T.OrthographicCamera(-.117,.117,.117,-.117,.01,12)
+camera.position.z=4
+const render=new T.WebGLRenderer({alpha:true,preserveDrawingBuffer:true})
+render.setSize(576,576)
+const out=document.createElement('canvas')
+out.width=576;out.height=640
+const c=out.getContext('2d')
+const u={mode:{value:0},time:{value:0},closeUp:{value:1}}
+const labels=['Blue strike','Violet storm','Golden braid','Green shockwave','Fireball','Sonic pressure','Optic beam']
+const seconds=[1.24,2.35,1.92,1.55,1.48,2.05,1.12]
+window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
+ const planet=surface(tex,u)
+ world.add(planet)
+ const fx=new T.Group()
+ world.add(fx)
+ const update=createEvents(fx)
+ const back=document.createElement('canvas')
+ back.width=back.height=576
+ window.frame=(i,j)=>{
+ if(j===0){
+   planet.rotation.set(-.16,.23,0)
+   fx.rotation.copy(planet.rotation)
+   u.mode.value=i%2
+   fx.visible=false;planet.visible=true
+   render.render(world,camera)
+   back.getContext('2d').drawImage(render.domElement,0,0)
+   fx.visible=true;planet.visible=false
+ }
+ update(i*4+j*seconds[i]*.755/23,9,true,i)
+ render.render(world,camera)
+ c.fillStyle='#12171b';c.fillRect(0,0,576,640)
+ c.drawImage(back,0,0);c.drawImage(render.domElement,0,0)
+ c.fillStyle='#ffdda8';c.font='bold 19px sans-serif';c.fillText('0'+(i+1)+'   '+labels[i],24,615)
+ c.fillStyle='#b1bbc4';c.font='15px sans-serif';c.fillText('BATTLEWORLD     /     9×',374,615)
+ return out.toDataURL('image/jpeg',.94).split(',')[1]
+ }
+})`,
+        },
+        bundle: true,
+        write: false,
+    });
+    const b = await chromium.launch({
+        executablePath: "/usr/bin/chromium",
+        args: [
+            "--no-sandbox",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+        ],
+    });
+    try {
+        const p = await b.newPage();
+        p.on("console", (m) => {
+            if (m.type() === "error") console.error(m.text());
+        });
+        await p.route("http://localhost/**", (r) =>
+            r.request().url().endsWith("plates.png")
+                ? r.fulfill({ path: path.resolve("dist/v2/plates.png") })
+                : r.fulfill({ contentType: "text/html", body: "<body></body>" })
+        );
+        await p.goto("http://localhost/");
+        await p.addScriptTag({ content: js.outputFiles[0].text });
+        await p.evaluate(() => window.ready);
+        for (let i = 0; i < 168; i++) {
+            const data = await p.evaluate(
+                (i) => window.frame(Math.floor(i / 24), i % 24),
+                i
+            );
+            fs.writeFileSync(
+                path.join(root, String(i).padStart(3, "0") + ".jpg"),
+                Buffer.from(data, "base64")
+            );
+        }
+    } finally {
+        await b.close();
+    }
+}
+capture().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+});

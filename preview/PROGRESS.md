@@ -720,3 +720,8 @@ Release candidate for marvelorder-battleworld only. The two finishes share a 409
 Deployed 74699a3 to Cloudflare version da83491b-021b-47e1-9dbb-b7310338305c on both Battleworld routes. Chromium verified orbit, both finishes, pin selection, embed and animation past 4×.
 
 The first texture request briefly returned 404 during propagation. A subsequent full check verified byte-identical production HTML, plate texture, script, stylesheet and font. The bare route redirects to the slash route. Desktop and 390 px screenshots are in docs/research/battleworld-v2/. Test on iOS Safari next.
+
+## Dec 24 · Matched views
+Compare the six supplied references in a private local capture rig. Keep photos outside dist and git. Improve broken silhouette and depth, check phone and orbit again, deploy only Battleworld. Last release da83491b-021b-47e1-9dbb-b7310338305c.
+
+Astra, Neon and Opus reviewed the paired views. Tasko supplied the procedural event renderer. Eleven raised pieces share one physical displacement field across finishes. Preview passed at widths 390/1280, eight unit tests passed across two runs, and verify.cjs checked the phone layout, orbit, zoom, embeds, animation and matching Helios depth/projection at 1× and 5.96×. Reviewed eight paired boards and an 11.2s recording. Release to marvelorder-battleworld only, then verify dist/v2. No reference photos in the public files.
