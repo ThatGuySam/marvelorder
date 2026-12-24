@@ -52,7 +52,8 @@ function isDelayed ( listing: MappedListing, { kind, date = '' }: ListingTarget 
         && ( !kind || isSeriesListing( listing ) === ( kind === 'series' ) )
 }
 
-function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarget ) {
+function scoreListing ( listing: MappedListing, target: ListingTarget ) {
+    const { kind, date = '' } = target
     const listingDate = listing.dateString
     let score = 0
 
@@ -62,7 +63,7 @@ function scoreListing ( listing: MappedListing, { kind, date = '' }: ListingTarg
         if ( isExact && getDaysBetween( date, listingDate ) <= sameReleaseDays ) {
             score += 100
         }
-        else if ( Math.abs( getYear( date ) - getYear( listingDate ) ) > 1 && !isDelayed( listing, { title: '', kind, date } ) ) {
+        else if ( Math.abs( getYear( date ) - getYear( listingDate ) ) > 1 && !isDelayed( listing, target ) ) {
             // The same title from another era
             return Number.NEGATIVE_INFINITY
         }
