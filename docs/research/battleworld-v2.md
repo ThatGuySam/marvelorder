@@ -4,6 +4,8 @@
 
 This is a fan reconstruction. Every longitude and latitude below describes our model. No film coordinate is known. A film mention establishes a name, a comics panel establishes a visual precedent, and neither establishes a pin position. Selecting a point rotates the globe at the current scale. Use the crosshair to hide the pins.
 
+[White and gold](battleworld-v2/ivory.png) · [Full color](battleworld-v2/living.png) · [Phone layout](battleworld-v2/mobile.png)
+
 ## Matching six references
 
 - **1, white globe.** The sphere is roughly 288 pixels across, centered near (345, 195). Its main wound rises from the lower left toward the upper right. A second opening grazes the lower rim. The widest areas have a dark floor with broken reflective edges. The pale crust changes value across broad areas, with the strongest contrast at the faults.

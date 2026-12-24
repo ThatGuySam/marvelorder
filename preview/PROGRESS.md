@@ -717,3 +717,6 @@ marvelorder-stellar-preview still runs but feeds nothing live. It can go once
 Rebuild in preview/battle with plates.mjs, surface.js, orbit.js and atlas.js. Keep the existing scoped Worker. Previous live version 40b71e2a-24b3-4c8f-b429-0816fd3a5f65. Next check both modes, close zoom and mobile index before release.
 
 Release candidate for marvelorder-battleworld only. The two finishes share a 4096 × 2048 procedural texture. The [source notes and 51 pins](../docs/research/battleworld-v2.md) cover visual inference and film versus comics. Seven tests passed. Corners has no fixable errors. UI check clean at 390 and 1280. Check the live assets against dist/v2 after deploying. Physical iPhone still untested.
+Deployed 74699a3 to Cloudflare version da83491b-021b-47e1-9dbb-b7310338305c on both Battleworld routes. Chromium verified orbit, both finishes, pin selection, embed and animation past 4×.
+
+The first texture request briefly returned 404 during propagation. A subsequent full check verified byte-identical production HTML, plate texture, script, stylesheet and font. The bare route redirects to the slash route. Desktop and 390 px screenshots are in docs/research/battleworld-v2/. Test on iOS Safari next.
