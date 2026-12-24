@@ -750,3 +750,11 @@ Wheel and pinch now retain the selected patch of ground, including at night.
 The camera and event tests and local bundle passed. Next check actual gestures
 in the browser and refine the rock, metal and lighting. Release only Battleworld
 after the visual, interaction and build checks pass.
+
+The shader and light modules now generate multiscale detail in globe coordinates.
+The loader keeps the coarse texture intact on failure. The deterministic volume,
+lamp tiers and load/fallback tests passed, along with the rest of the 15 unit
+tests. Both candidate shader sets linked and the bundle and corner checks passed.
+A headless Intel HD 530 comparison at 720 × 540 reproduced the same pixels after
+rotation and return. Next compare the updated surfaces with the private references,
+measure tile culling and check the production bundle on phone-size Chromium.
