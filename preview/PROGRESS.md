@@ -687,3 +687,13 @@ Both reviews said to fix first. Every data finding was reproduced with their scr
 test/updater-recovery.test.ts makes up three months of slips, delays and new names, then six weeks
 of a page that is right. The list has to match the website on every day and the page at the end.
 Run it with TRIALS=250 after changing a rule. That takes five minutes.
+
+Checked on December 24: bun run netlify-build passes with 185 tests, and passed before the last two
+style fixes with outside connections refused. The suite also passes with every correction date
+changed. preview/release.sh ran from start to finish at 32f6065. updater/verify.cjs passes on phone
+and desktop Chromium. It found artwork that shrank next to long names, which is fixed. The new
+title pages and both order pages were looked at in Chromium. Safari and a real phone are unchecked.
+
+Known and harmless: on the release order, the line of a short card crosses its season label.
+
+Next: the release, by the steps in [the updater guide](updater/README.md#release).
