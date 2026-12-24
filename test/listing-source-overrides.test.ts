@@ -1,9 +1,16 @@
-import { expect, test } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+import { expect, test, vi } from 'vitest'
 
 import {
     getAuthoritativeReleaseDateOverride,
     normalizeListingObservation,
 } from '~/src/helpers/node/listing-source-overrides.ts'
+
+// A saved copy, so that correcting a date in the live file never breaks this test
+vi.mock( '~/src/json/release-corrections.json', async () => ( {
+    default: JSON.parse( readFileSync( 'test/fixtures/release-corrections.json', 'utf8' ) ),
+} ) )
 
 test( 'Listing observation normalization restores blank TMDB dates when frontmatter clears them', () => {
     const normalizedListing = normalizeListingObservation(

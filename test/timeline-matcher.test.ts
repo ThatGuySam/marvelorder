@@ -91,14 +91,16 @@ test( 'Release listings are re-sorted after selecting the latest observation', (
     ] )
 } )
 
-test( 'Public MCU timeline listings collapse duplicate observation cards', async () => {
+// Every season has a card of its own
+function getCardKeys ( listings: Listing[], options = {} ) {
+    return listings.map( listing => `${ getCanonicalTimelineListingKey( listing, options ) }|${ listing.homepageSeasonKey || '' }` )
+}
+
+// These two read the live files, which change on their own. They only name titles that are out.
+test( 'Public MCU timeline listings show every season once, all from one page', async () => {
     const listings = await getPublicMcuTimelineListings()
 
-    const duplicateKeys = getDuplicateKeys(
-        listings.map( listing => getCanonicalTimelineListingKey( listing ) ),
-    )
-
-    expect( duplicateKeys ).toEqual( [] )
+    expect( getDuplicateKeys( getCardKeys( listings ) ) ).toEqual( [] )
 
     const expectedCanonicalIds = new Map( [
         [ 'Marvel\'s Daredevil', 61889 ],
@@ -111,26 +113,18 @@ test( 'Public MCU timeline listings collapse duplicate observation cards', async
     for ( const [ title, expectedId ] of expectedCanonicalIds.entries() ) {
         const matchingListings = listings.filter( listing => listing.title === title )
 
-        expect( matchingListings ).toHaveLength( 1 )
-        expect( matchingListings[ 0 ].id ).toBe( expectedId )
-        expect( matchingListings[ 0 ].logo_on_black ).toBeTruthy()
+        expect( matchingListings.length ).toBeGreaterThan( 0 )
+        expect( new Set( matchingListings.map( listing => listing.id ) ) ).toEqual( new Set( [ expectedId ] ) )
+        expect( matchingListings.every( listing => !!listing.logo_on_black ) ).toBe( true )
     }
 } )
 
 test( 'Public MCU release listings collapse current duplicate MCU cards', async () => {
     const listings = await getPublicMcuReleaseListings()
 
-    const duplicateKeys = getDuplicateKeys(
-        listings.map( listing => getCanonicalTimelineListingKey( listing, {
-            collapseUndatedTitles: true,
-        } ) ),
-    )
-
-    expect( duplicateKeys ).toEqual( [] )
+    expect( getDuplicateKeys( getCardKeys( listings, { collapseUndatedTitles: true } ) ) ).toEqual( [] )
 
     expect( listings.filter( listing => listing.title === 'What If...?' ) ).toHaveLength( 1 )
-    expect( listings.filter( listing => listing.title === 'Black Panther 3' ) ).toHaveLength( 1 )
-    expect( listings.filter( listing => listing.title === 'Thor 5' ) ).toHaveLength( 1 )
     expect( listings.filter( listing => listing.title === 'Spider-Man: Brand New Day' ) ).toHaveLength( 1 )
     expect( listings.filter( listing => listing.title === 'Spider-Man 4' ) ).toHaveLength( 0 )
     expect( listings.filter( listing => listing.title === 'Avengers: Doomsday' ) ).toHaveLength( 1 )

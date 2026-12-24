@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { afterEach, expect, test, vi } from 'vitest'
 
 import {
@@ -5,6 +7,11 @@ import {
     resolveHomepageListings,
 } from '~/src/helpers/node/homepage-listings.ts'
 import type { Listing } from '~/src/helpers/types.ts'
+
+// A saved copy, so that correcting a date in the live file never breaks this test
+vi.mock( '~/src/json/release-corrections.json', async () => ( {
+    default: JSON.parse( readFileSync( 'test/fixtures/release-corrections.json', 'utf8' ) ),
+} ) )
 
 afterEach( () => {
     vi.useRealTimers()
