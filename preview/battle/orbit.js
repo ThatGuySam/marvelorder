@@ -2,6 +2,7 @@ import { createEvents } from "./events.js";
 import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
+import { reframe } from "./framing.js";
 const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
     dialog = $("dialog");
@@ -18,6 +19,7 @@ let previous = 0,
     visible = true,
     radius,
     cy,
+    focus = { x: 0, y: 0 },
     dirty = true;
 const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
@@ -125,30 +127,39 @@ function mode(v) {
 }
 $("#gold").onclick = () => mode(0);
 $("#color").onclick = () => mode(1);
+function project() {
+    Object.assign(camera, {
+        left: focus.x - innerWidth / 2 / radius,
+        right: focus.x + innerWidth / 2 / radius,
+        top: focus.y + cy / radius,
+        bottom: focus.y + (cy - innerHeight) / radius,
+    });
+    camera.updateProjectionMatrix();
+    dirty = true;
+}
 function resize() {
     document.body.classList.toggle("close", zoom > 1.18);
     const w = innerWidth,
         h = innerHeight;
     cy = h * 0.5 + (w < 620 ? 12 : -10);
     radius = Math.min(w * 0.445, h * (h < 550 ? 0.32 : 0.355)) * zoom;
-    Object.assign(camera, {
-        left: -w / 2 / radius,
-        right: w / 2 / radius,
-        top: cy / radius,
-        bottom: (cy - h) / radius,
-    });
-    camera.updateProjectionMatrix();
-    dirty = true;
+    project();
 }
-function scale(v) {
+function scale(v, from = { x: 0, y: 0 }, to = from) {
+    const oldRadius = radius;
     zoom = clamp(zoom * v, 0.73, 12);
     resize();
+    if (!target) {
+        focus = reframe(focus, oldRadius, radius, zoom, from, to);
+        project();
+    }
 }
 $("#plus").onclick = () => scale(1.5);
 $("#minus").onclick = () => scale(1 / 1.5);
 $("#reset").onclick = () => {
     pick(null);
     target = [0, 0];
+    focus = { x: 0, y: 0 };
     zoom = 1;
     resize();
 };
@@ -159,27 +170,41 @@ function spin(x, y) {
     dirty = true;
 }
 const fingers = new Map();
-const span = () => {
+const pinch = () => {
     const [a, b] = fingers.values();
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    return {
+        span: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        x: (a.clientX + b.clientX - innerWidth) * 0.5,
+        y: cy - (a.clientY + b.clientY) * 0.5,
+    };
 };
 stage.onpointerdown = (e) => {
     stage.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, e);
     target = null;
 };
-stage.onlostpointercapture = (e) => fingers.delete(e.pointerId);
+stage.onpointercancel =
+    stage.onpointerup =
+    stage.onlostpointercapture =
+        (e) => fingers.delete(e.pointerId);
 stage.onpointermove = (e) => {
     const last = fingers.get(e.pointerId);
     if (!last) return;
-    const gap = fingers.size === 2 ? span() : 0;
+    const start = fingers.size === 2 ? pinch() : null;
     fingers.set(e.pointerId, e);
-    if (gap) scale(span() / gap);
-    else spin(e.clientX - last.clientX, e.clientY - last.clientY);
+    if (start) {
+        const end = pinch();
+        if (start.span > 2 && end.span > 2)
+            scale(end.span / start.span, start, end);
+    } else if (fingers.size === 1)
+        spin(e.clientX - last.clientX, e.clientY - last.clientY);
 };
 stage.onwheel = (e) => {
     e.preventDefault();
-    scale(Math.exp(-clamp(e.deltaY, -140, 140) * 0.002));
+    scale(Math.exp(-clamp(e.deltaY, -140, 140) * 0.002), {
+        x: e.clientX - innerWidth / 2,
+        y: cy - e.clientY,
+    });
 };
 window.onkeydown = (e) => {
     if (dialog.open) return;
@@ -235,12 +260,16 @@ try {
             const t =
                 reduced.matches ||
                 (ms - previous > 130 && target.moving) ||
-                Math.abs(dx) + Math.abs(dy) < 0.001
+                Math.abs(dx) + Math.abs(dy) + Math.hypot(focus.x, focus.y) <
+                    0.001
                     ? 1
                     : 0.18;
             target.moving = true;
             yaw += dx * t;
             pitch += dy * t;
+            focus.x *= 1 - t;
+            focus.y *= 1 - t;
+            project();
             if (t === 1) target = null;
         }
         group.rotation.set(pitch, yaw, 0, "XYZ");
@@ -251,8 +280,8 @@ try {
             : clamp((zoom - 4) / 3, 0, 1);
         for (const { p, el, pos } of pins) {
             v.copy(pos).applyQuaternion(group.quaternion);
-            const x = innerWidth / 2 + radius * v.x,
-                y = cy - radius * v.y;
+            const x = innerWidth / 2 + radius * (v.x - focus.x),
+                y = cy - radius * (v.y - focus.y);
             el.hidden =
                 !visible ||
                 v.z < 0.18 ||
@@ -265,7 +294,7 @@ try {
             el.style.transform =
                 "translate(" + (x - 13) + "px," + (y - 13) + "px)";
         }
-        events(ms / 1000, zoom, active);
+        events(ms / 1000, zoom, active, -1, focus);
         previous = ms;
         renderer.render(scene, camera);
     }

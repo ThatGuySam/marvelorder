@@ -114,15 +114,19 @@ export function createEvents(
             .slice(0, -1)
             .concat(fracture(m, b, n - 1, jitter * 0.52));
     }
-    function spawn(kind, time, zoom, solo) {
+    function spawn(kind, time, zoom, solo, focus) {
         group.updateWorldMatrix(true, false);
         const inv = group.getWorldQuaternion(new T.Quaternion()).invert();
         const s = 0.0068 * (9 / T.MathUtils.clamp(zoom, 4, 12)) ** 0.8;
         const normal = polar(
             rand() * TAU,
             s * (solo ? 1.1 : range(1.5, 5.4)),
-            1
-        ).normalize();
+            0
+        );
+        normal.x += focus.x / 1.068;
+        normal.y += focus.y / 1.068;
+        normal.z = Math.sqrt(Math.max(0, 1 - normal.lengthSq()));
+        normal.normalize();
         const q = new T.Quaternion().setFromUnitVectors(vec(0, 0, 1), normal);
         q.multiply(
             new T.Quaternion().setFromAxisAngle(vec(0, 0, 1), rand() * TAU)
@@ -354,7 +358,13 @@ export function createEvents(
     function rangeFixed(phase) {
         return Math.sin(phase) * 1.8;
     }
-    function update(seconds, zoom = 9, enabled = true, forcedKind = -1) {
+    function update(
+        seconds,
+        zoom = 9,
+        enabled = true,
+        forcedKind = -1,
+        focus = { x: 0, y: 0 }
+    ) {
         if (dead) return;
         const m =
             Number.isInteger(forcedKind) && forcedKind >= 0 && forcedKind <= 6
@@ -381,7 +391,8 @@ export function createEvents(
                 k,
                 seconds - (m < 0 ? 0.06 : 0.22) * durations[k],
                 zoom,
-                m >= 0
+                m >= 0,
+                focus
             );
             next = seconds + (m < 0 ? range(0.95, 1.85) : durations[k] * 0.78);
         }

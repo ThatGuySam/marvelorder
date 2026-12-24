@@ -4,6 +4,21 @@ const { chromium } = require("playwright-core"),
 const fs = require("node:fs"),
     path = require("node:path");
 const [src, out] = process.argv.slice(2);
+// Disc coordinates are in projected radii. These frames use the real shader
+// at one instant with no flashes or pins. They contain no reference pixels.
+const crops = [
+    // name, center, radius in pixels, finish, yaw, pitch
+    ["ivory", -0.16, -0.25, 2600, 0],
+    ["gilding", 0.37, -0.69, 4850, 0],
+    ["clouds", 0.03, 0.55, 2720, 1],
+    ["basin", -0.255, 0.16, 2680, 1],
+    ["strata", -0.115, -0.172, 4850, 1],
+    ["lights", 0.74, -0.02, 2720, 1],
+    ["embers", -0.477, -0.672, 4850, 1],
+    ["armor", -0.16, 0.29, 2920, 1, 180],
+    ["seam", 0, 0, 5350, 1, 180],
+    ["pole", 0, 0, 5350, 1, 0, 90],
+];
 // Photo, crop [x,y,w,h], projected center and radius in ORIGINAL pixels,
 // horizontal orbit, pitch, roll (degrees), material. Small insets are approximate.
 const shots = [
@@ -18,6 +33,8 @@ const shots = [
 ];
 async function capture() {
     fs.mkdirSync(out, { recursive: true });
+    const errors = [];
+    const metrics = [];
     const bundle = await build({
         stdin: {
             resolveDir: __dirname,
@@ -56,8 +73,9 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
     try {
         const p = await b.newPage();
         p.on("console", (m) => {
-            if (m.type() === "error") console.error(m.text());
+            if (m.type() === "error") errors.push(m.text());
         });
+        p.on("pageerror", (e) => errors.push(String(e)));
         await p.route("http://localhost/**", (r) =>
             r.request().url().endsWith("plates.png")
                 ? r.fulfill({ path: path.resolve("dist/v2/plates.png") })
@@ -67,6 +85,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
         await p.addScriptTag({ content: bundle.outputFiles[0].text });
         await p.evaluate(() => window.ready);
         for (const [idx, shot] of shots.entries()) {
+            if (process.env.PRIMARY && ![0, 6, 7].includes(idx)) continue;
             const [i, x, y, w, h] = shot;
             const photo = fs
                 .readFileSync(path.join(src, i + "-Photo-" + i + ".jpg"))
@@ -77,8 +96,8 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
                 width: Math.ceil(w * scale * 2),
                 height: Math.ceil(h * scale),
             });
-            await p.evaluate(
-                async ({ x, y, w, h, data, scale, photo }) => {
+            const error = await p.evaluate(
+                async ({ x, y, w, h, data, scale, photo, shot }) => {
                     document.body.style =
                         "margin:0;overflow:hidden;background:#05080c";
                     document.body.innerHTML =
@@ -102,13 +121,88 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
                     await Promise.all(
                         [...document.images].map((im) => im.decode())
                     );
+                    // Compare broad color and lighting on an equal-weight grid.
+                    // Ignore the background, silhouette and partial edge tiles.
+                    // This does not measure the accuracy of individual cracks.
+                    const [, , , , , cx, cy, radius] = shot;
+                    const tile = Math.max(1, Math.round(radius / 16));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    const c = canvas.getContext("2d", {
+                        willReadFrequently: true,
+                    });
+                    c.drawImage(document.images[0], -x, -y);
+                    const a = c.getImageData(0, 0, w, h).data;
+                    c.drawImage(document.images[1], 0, 0);
+                    const b = c.getImageData(0, 0, w, h).data;
+                    let error = 0,
+                        channels = 0;
+                    for (let j = 0; j + tile <= h; j += tile) {
+                        for (let i = 0; i + tile <= w; i += tile) {
+                            if (
+                                Math.hypot(
+                                    x + i + tile / 2 - cx,
+                                    y + j + tile / 2 - cy
+                                ) >
+                                radius * 0.94
+                            )
+                                continue;
+                            const delta = [0, 0, 0];
+                            for (let dy = 0; dy < tile; dy++) {
+                                for (let dx = 0; dx < tile; dx++) {
+                                    const k = 4 * ((j + dy) * w + i + dx);
+                                    for (let n = 0; n < 3; n++)
+                                        delta[n] += a[k + n] - b[k + n];
+                                }
+                            }
+                            for (const d of delta)
+                                error += Math.abs(d) / (tile * tile);
+                            channels += 3;
+                        }
+                    }
+                    return +(error / channels).toFixed(2);
                 },
-                { x, y, w, h, data, scale, photo }
+                { x, y, w, h, data, scale, photo, shot }
+            );
+            metrics.push({ pair: idx + 1, photo: i, meanAbsoluteRGB: error });
+            fs.writeFileSync(
+                path.join(out, "render-" + (idx + 1) + ".png"),
+                Buffer.from(data.split(",")[1], "base64")
             );
             await p.screenshot({
                 path: path.join(out, "pair-" + (idx + 1) + ".png"),
             });
         }
+        if (process.env.DETAIL) {
+            for (const [name, x, y, r, mode, yaw = 0, pitch = 0] of crops) {
+                const shot = [
+                    0,
+                    0,
+                    0,
+                    720,
+                    540,
+                    360 - x * r,
+                    270 + y * r,
+                    r,
+                    yaw,
+                    pitch,
+                    0,
+                    mode,
+                ];
+                const data = await p.evaluate((s) => window.draw(s), shot);
+                fs.writeFileSync(
+                    path.join(out, name + ".png"),
+                    Buffer.from(data.split(",")[1], "base64")
+                );
+            }
+        }
+        if (errors.length) throw new Error(errors.join("\n"));
+        fs.writeFileSync(
+            path.join(out, "metrics.json"),
+            JSON.stringify(metrics, null, 2) + "\n"
+        );
+        console.table(metrics);
     } finally {
         await b.close();
     }

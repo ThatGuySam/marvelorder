@@ -734,3 +734,19 @@ q21637 passed alignment, unit tests, browser, corners and UI. Independent still 
 Pressure fronts, beam sparks, shifted lower plate rings and warm reflections. Verification q21664, rescore q21665, recording q21666. On success inspect polish images and rating2, commit, deploy, verify live files and share cinematic reel and archive.
 q21664 passed shaders, alignment, browser, three tests and both layout widths. q21665 visual scores 8.5/7.5/6.5, overall 7.5, still effects 7.0. Selected the broken wavefronts over the wire cone after inspecting frame 133. Deploy tested dist/v2 to marvelorder-battleworld only.
 Deployed bf92983 as 637c5c3a-4dbe-40e3-9092-e77807a5dc02. Verified redirect and matching live HTML, JS, CSS, plates and font. Delivered cinematic MP4 and comparison ZIP via Tailscale. Next check physical iOS frame pacing and the tabletop lighting.
+
+## Dec 24 · Battleworld surface and night lights
+
+Resumed at `6ac7b56`. Recovered all six supplied photographs. Only the private
+comparison rig reads them. Check all eight fitted views and fixed close crops
+before and after each material pass. Preserve the white default, shared geometry,
+mobile orbit, reduced motion, and the lights on the night side. The production
+Worker is still at `637c5c3a-4dbe-40e3-9092-e77807a5dc02`.
+
+The first baseline recorded mean absolute RGB differences of 25.77, 24.81
+and 35.96 on the white, orbital and tabletop views using grid averages on
+the inner disc. The rig also captures ten close views with `DETAIL=1`.
+Wheel and pinch now retain the selected patch of ground, including at night.
+The camera and event tests and local bundle passed. Next check actual gestures
+in the browser and refine the rock, metal and lighting. Release only Battleworld
+after the visual, interaction and build checks pass.
