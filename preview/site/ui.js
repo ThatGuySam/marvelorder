@@ -30,6 +30,13 @@ const scrollMode = new URLSearchParams(location.search).get("scroll");
 export const nativeScroll = scrollMode !== "legacy";
 const scope = new URLSearchParams(location.search).get("scope");
 export const initialScope = ["mcu","studios"].includes(scope) ? scope : "all";
+// The timeline opens on the next title. One with only a year sorts before every month of that
+// year, so it counts only when nothing has a month or a day.
+export function openingIndex(rows) {
+    const today = new Date().toISOString().slice(0, 10);
+    const next = (length) => rows.findIndex((r) => r.mcu && r.date.length >= length && r.date >= today);
+    return [7, 4].map(next).find((index) => index >= 0) ?? rows.findLastIndex((r) => r.date);
+}
 export const collection = key => key === "all" ? data : data.filter(key === "mcu" ? inMCU : r=>r.mcu);
 const routeURL = (url) => {
     const key = new URLSearchParams(location.search).get("scope");
@@ -366,10 +373,7 @@ export function installUI(api) {
     if (initialItem) queueMicrotask(() => details(initialItem, true));
     addEventListener("popstate", route);
     $("#home").onclick = () => {
-        const rows = api.getRows(),
-            today = new Date().toISOString().slice(0, 10);
-        const i = rows.findIndex((r) => r.mcu && r.date >= today);
-        api.jump(i < 0 ? rows.findLastIndex((r) => r.date) : i);
+        api.jump(openingIndex(api.getRows()));
     };
     $("#catalog").onclick = () => {
         panel("menu", "Release order");

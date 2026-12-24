@@ -1,5 +1,5 @@
 import { space } from "./space.js";
-import { data, installUI, nativeScroll, initialScope, collection } from "./ui.js";
+import { data, installUI, nativeScroll, initialScope, collection, openingIndex } from "./ui.js";
 const $ = (s) => document.querySelector(s),
     rail = $("#rail"),
     c = rail.getContext("2d"),
@@ -103,12 +103,7 @@ function setup(p) {
     } else if (Number.isFinite(window.initialIndex)) {
         pos = clamp(Math.round(window.initialIndex), 0, rows.length - 1);
     } else {
-        const today = new Date().toISOString().slice(0, 10);
-        const upcoming = rows.findIndex(
-            (r) => r.mcu && r.date && r.date >= today
-        );
-        pos = upcoming >= 0 ? upcoming : rows.findLastIndex((r) => r.date);
-        pos = Math.max(0, pos);
+        pos = Math.max(0, openingIndex(rows));
     }
     previousPos = pos;
     layout();
