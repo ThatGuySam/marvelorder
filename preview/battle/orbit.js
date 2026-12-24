@@ -3,14 +3,17 @@ import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
 import { reframe } from "./framing.js";
+import { refinement } from "./refinement.js";
 const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
     dialog = $("dialog");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const initial = new URLSearchParams(location.search);
+const lights = initial.get("view") === "lights" && !location.hash;
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
-    zoom = 1,
+    zoom = lights ? 4 : 1,
     yaw = 0,
     pitch = 0,
     target = null,
@@ -19,7 +22,7 @@ let previous = 0,
     visible = true,
     radius,
     cy,
-    focus = { x: 0, y: 0 },
+    focus = lights ? { x: 0.733, y: -0.022 } : { x: 0, y: 0 },
     dirty = true;
 const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
@@ -59,7 +62,7 @@ function pick(p) {
         "",
         location.pathname + location.search + (p ? "#" + p.id : "")
     );
-    if (new URLSearchParams(location.search).has("embed")) {
+    if (initial.has("embed")) {
         const link = $("header a");
         link.href = location.origin + location.pathname + location.hash;
         link.target = "_blank";
@@ -127,6 +130,10 @@ function mode(v) {
 }
 $("#gold").onclick = () => mode(0);
 $("#color").onclick = () => mode(1);
+// A clean, full-color opening view can be shared without changing the
+// default white globe or overriding later choices made inside the viewer.
+if (initial.get("color") === "1" || lights) mode(1);
+if (initial.get("pins") === "0" || lights) $("#markers").click();
 function project() {
     Object.assign(camera, {
         left: focus.x - innerWidth / 2 / radius,
@@ -237,7 +244,19 @@ try {
         resize();
     };
     window.onresize();
-    const tex = await new T.TextureLoader().loadAsync("plates.png");
+    const loader = new T.TextureLoader();
+    const loadFine = () => loader.loadAsync("plates.png");
+    const tex = await loader.loadAsync("base.png").catch(loadFine);
+    const refine = refinement(
+        tex,
+        uniforms,
+        () => {
+            dirty = true;
+        },
+        tex.image.width < 4096 && renderer.capabilities.maxTextureSize >= 4096
+            ? loadFine
+            : null
+    );
     group.add(surface(tex, uniforms));
     const events = createEvents(group, uniforms);
     reduced.addEventListener("change", () => {
@@ -251,6 +270,7 @@ try {
         const active = !reduced.matches && zoom > 4 && !dialog.open;
         if (!dirty && !target && (!active || ms - previous < 33)) return;
         dirty = false;
+        refine(ms, radius * renderer.getPixelRatio(), reduced.matches);
         if (target) {
             const dx = Math.atan2(
                     Math.sin(target[0] - yaw),

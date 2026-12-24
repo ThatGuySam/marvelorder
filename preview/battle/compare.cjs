@@ -45,17 +45,47 @@ const renderer=new T.WebGLRenderer({alpha:true,preserveDrawingBuffer:true})
 const scene=new T.Scene(), view=new T.OrthographicCamera(-1,1,1,-1,.01,12)
 view.position.z=4
 const u={mode:{value:0},time:{value:0},closeUp:{value:0}}
-window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
- const body=surface(tex,u);scene.add(body)
+const loader=new T.TextureLoader()
+const low=${fs.existsSync(path.resolve("dist/v2/base.png"))}
+window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync('/base.png')]).then(([tex,base])=>{
+ tex.wrapS=T.RepeatWrapping
+ tex.anisotropy=2
+ u.fine={value:tex}
+ u.refinement={value:0}
+ const body=surface(base||tex,u);scene.add(body)
  window.draw=([i,x,y,w,h,cx,cy,r,yaw,pitch,roll,mode])=>{
  renderer.setSize(w,h)
  body.rotation.set(pitch*Math.PI/180,yaw*Math.PI/180,roll*Math.PI/180,'ZXY')
  u.mode.value=mode
+ u.refinement.value=low&&r>460?1:0
  Object.assign(view,{left:(x-cx)/r,right:(x+w-cx)/r,top:(cy-y)/r,bottom:(cy-y-h)/r})
  view.updateProjectionMatrix()
  renderer.setClearColor(mode?0x05080c:0xd8d7d5,1)
  renderer.render(scene,view)
  return renderer.domElement.toDataURL()
+ }
+ window.profile=()=>{
+   const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info')
+   const device=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+   const result={device, size:[720,540], unit:'ms, including a synchronous pixel read'}
+   const pixel=new Uint8Array(4)
+   for (const [name,radius] of [['orbit',246],['close',2920]]){
+     const shot=[0,0,0,720,540,360,270,radius,0,0,0,1]
+     const a=window.draw(shot)
+     const times=[]
+     for(let i=0;i<30;i++){
+       const start=performance.now()
+       body.rotation.y=Math.sin(i*.25)*.168
+       renderer.render(scene,view)
+       gl.readPixels(360,270,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+       if(i>=6)times.push(+(performance.now()-start).toFixed(2))
+     }
+     times.sort((a,b)=>a-b)
+     result[name]={median:(times[11]+times[12])/2,p95:times[22],frames:times.length,
+          triangles:renderer.info.render.triangles,stable:a===window.draw(shot)}
+     if(!result[name].stable)throw Error('Different pixels on return to '+name)
+   }
+   return result
  }
 })`,
         },
@@ -64,11 +94,13 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
     });
     const b = await chromium.launch({
         executablePath: "/usr/bin/chromium",
-        args: [
-            "--no-sandbox",
-            "--use-angle=swiftshader",
-            "--enable-unsafe-swiftshader",
-        ],
+        args: process.env.HARDWARE
+            ? ["--no-sandbox", "--enable-gpu", "--use-angle=gl-egl"]
+            : [
+                  "--no-sandbox",
+                  "--use-angle=swiftshader",
+                  "--enable-unsafe-swiftshader",
+              ],
     });
     try {
         const p = await b.newPage();
@@ -77,14 +109,28 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
         });
         p.on("pageerror", (e) => errors.push(String(e)));
         await p.route("http://localhost/**", (r) =>
-            r.request().url().endsWith("plates.png")
-                ? r.fulfill({ path: path.resolve("dist/v2/plates.png") })
+            r.request().url().endsWith(".png")
+                ? r.fulfill({
+                      path: path.resolve(
+                          "dist/v2",
+                          path.basename(r.request().url())
+                      ),
+                  })
                 : r.fulfill({ contentType: "text/html", body: "<body></body>" })
         );
         await p.goto("http://localhost/");
         await p.addScriptTag({ content: bundle.outputFiles[0].text });
         await p.evaluate(() => window.ready);
+        if (process.env.BENCH) {
+            const results = await p.evaluate(() => window.profile());
+            console.log(results);
+            fs.writeFileSync(
+                path.join(out, "profile.json"),
+                JSON.stringify(results, null, 2) + "\n"
+            );
+        }
         for (const [idx, shot] of shots.entries()) {
+            if (process.env.BENCH === "only") break;
             if (process.env.PRIMARY && ![0, 6, 7].includes(idx)) continue;
             const [i, x, y, w, h] = shot;
             const photo = fs
@@ -198,6 +244,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
             }
         }
         if (errors.length) throw new Error(errors.join("\n"));
+        if (!metrics.length) return;
         fs.writeFileSync(
             path.join(out, "metrics.json"),
             JSON.stringify(metrics, null, 2) + "\n"

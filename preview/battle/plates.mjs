@@ -231,7 +231,9 @@ for (let j = 0; j < H; j++) {
             w = z + 0.06 * rock;
         const cell = cracks(u, v, w, 175);
         const back = cracks(-u, -v, -w, 44) - 0.012;
-        const side = smooth(clamp((0.26 - z) * 3));
+        // Front distances stop at z = 0. Reach 100% of the far-side
+        // field there, including at the poles, so the hard cutoff is invisible.
+        const side = smooth(clamp(1 - z / 0.26));
         const base = cell * 0.66 + 0.017 + 0.032 * mass;
         const gold = min(
             base,

@@ -765,3 +765,15 @@ from 24,409,970. q21991 decoded both maps, compared every high-resolution
 channel with the previous bake and verified all 2,097,152 direct averages
 in the base map. q21998 confirmed the live version and the two Battleworld
 routes. Next verify the gesture, light, texture and depth checks in Chromium.
+
+The first interaction pass, q21948, passed cursor zoom, touch pinch, return
+from a pan, slow and failed texture responses, light visibility, pins, embeds,
+effects and depth checks in Chromium. q21926 measured the same animated
+camera path with and without tiled terrain at 720 × 540 on an Intel HD 530.
+Median frame time including a pixel read went from 37.3 to 16.5 ms in orbit
+and 19.1 to 10.2 ms up close. The largest adjacent distance-field jump along
+the side join dropped from 37 to 2 steps in the corrected bake. q22050
+verified the extent of the change, image checksums and all base averages.
+The two PNGs now weigh 1,091,211 and 12,178,062 bytes. q22094 passed all 17
+tests, four shader link checks and the bundle build. Next review the combined
+lighting, contours and metal highlights against the eight private pairs.

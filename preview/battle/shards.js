@@ -1,5 +1,7 @@
 import { illumination } from "./plasma.js";
 import * as T from "three";
+import { geology } from "./detail.js";
+import { sampling } from "./refinement.js";
 // Outlines in front-disc coordinates. Cross sections widen above the
 // foundation so a side view exposes both the broken underside and the lip.
 const outlines = [
@@ -9,14 +11,15 @@ const outlines = [
         0.039,
         1,
         [
-            [-0.865, 0.15],
+            [-0.865, 0.19],
             [-0.795, 0.4],
             [-0.679, 0.55],
             [-0.72, 0.34],
             [-0.747, 0.18],
             [-0.672, 0.011],
             [-0.742, -0.135],
-            [-0.812, -0.01],
+            [-0.789, -0.156],
+            [-0.855, 0.046],
         ],
     ],
     [
@@ -81,16 +84,16 @@ const outlines = [
         0.029,
         2,
         [
-            [-0.27, 0.575],
-            [-0.082, 0.644],
-            [0.049, 0.719],
-            [0.115, 0.659],
-            [0.219, 0.598],
-            [0.296, 0.502],
+            [-0.291, 0.588],
+            [-0.141, 0.682],
+            [0.043, 0.812],
+            [0.105, 0.726],
+            [0.242, 0.654],
+            [0.316, 0.521],
             [0.131, 0.43],
             [0.063, 0.465],
             [-0.05, 0.408],
-            [-0.168, 0.474],
+            [-0.216, 0.518],
             [-0.165, 0.526],
         ],
     ],
@@ -102,8 +105,8 @@ const outlines = [
             [-0.196, 0.51],
             [-0.082, 0.542],
             [0.006, 0.466],
-            [-0.045, 0.35],
-            [-0.141, 0.38],
+            [-0.032, 0.354],
+            [-0.127, 0.39],
             [-0.186, 0.417],
         ],
     ],
@@ -129,9 +132,9 @@ const outlines = [
         [
             [-0.68, 0.038],
             [-0.608, -0.016],
-            [-0.539, 0.048],
+            [-0.523, 0.08],
             [-0.503, -0.109],
-            [-0.559, -0.316],
+            [-0.563, -0.323],
             [-0.631, -0.285],
             [-0.682, -0.15],
         ],
@@ -177,11 +180,14 @@ const outlines = [
         0.035,
         5,
         [
-            [-0.47, 0.476],
+            [-0.454, 0.431],
+            [-0.407, 0.485],
             [-0.225, 0.534],
             [-0.02, 0.464],
             [0.109, 0.376],
-            [-0.412, 0.302],
+            [0.174, 0.321],
+            [-0.175, 0.294],
+            [-0.405, 0.265],
         ],
     ],
     [
@@ -189,12 +195,12 @@ const outlines = [
         0.033,
         5,
         [
-            [-0.388, 0.277],
-            [0.11, 0.346],
+            [-0.4, 0.255],
+            [0.166, 0.297],
             [0.185, 0.188],
-            [0.375, 0.133],
-            [0.504, -0.055],
-            [-0.014, -0.096],
+            [0.4, 0.113],
+            [0.546, -0.047],
+            [-0.086, -0.013],
             [-0.157, 0.119],
             [-0.239, 0.177],
         ],
@@ -210,6 +216,86 @@ const outlines = [
             [0.679, 0.153],
             [0.531, 0.188],
             [0.423, 0.321],
+        ],
+    ],
+    // The lower steel step, the cut end of the upper lip and the narrow
+    // transition into the copper shoulder break up the two large panels.
+    [
+        -1,
+        0.039,
+        5,
+        [
+            [-0.032, 0.006],
+            [0.277, 0.048],
+            [0.555, 0.097],
+            [0.725, 0.049],
+            [0.581, -0.087],
+            [0.35, -0.152],
+            [0.067, -0.143],
+            [0.007, -0.124],
+        ],
+    ],
+    [
+        -1,
+        0.051,
+        5,
+        [
+            [-0.396, 0.249],
+            [-0.191, 0.27],
+            [-0.193, 0.198],
+            [-0.254, 0.161],
+            [-0.363, 0.186],
+        ],
+    ],
+    [
+        -1,
+        0.044,
+        6,
+        [
+            [0.181, 0.219],
+            [0.274, 0.24],
+            [0.501, 0.141],
+            [0.574, 0.071],
+            [0.373, 0.126],
+            [0.235, 0.17],
+        ],
+    ],
+    [
+        1,
+        0.029,
+        4,
+        [
+            [-0.179, 0.428],
+            [-0.124, 0.39],
+            [-0.053, 0.361],
+            [-0.084, 0.257],
+            [-0.119, 0.267],
+            [-0.172, 0.337],
+        ],
+    ],
+    [
+        1,
+        0.033,
+        4,
+        [
+            [-0.655, 0.512],
+            [-0.51, 0.588],
+            [-0.443, 0.591],
+            [-0.465, 0.49],
+            [-0.609, 0.432],
+        ],
+    ],
+    [
+        1,
+        0.035,
+        4,
+        [
+            [0.103, 0.811],
+            [0.224, 0.758],
+            [0.305, 0.705],
+            [0.333, 0.633],
+            [0.243, 0.663],
+            [0.162, 0.698],
         ],
     ],
 ];
@@ -240,8 +326,10 @@ export function shards(plates, uniforms) {
                 const q =
                     s *
                     (1 +
-                        0.017 * Math.sin(i * 7.28) +
-                        0.023 * Math.cos(i * 0.94));
+                        (face > 0 ? 0.046 : 0.012) *
+                            (0.55 * Math.sin(i * 7.28) +
+                                0.52 * Math.cos(i * 0.94) +
+                                0.63 * Math.cos(i * 0.28)));
                 const [x, y] = center.map(
                     (c, l) => c + (a[l] + t * (b[l] - a[l]) - c) * q
                 );
@@ -249,7 +337,7 @@ export function shards(plates, uniforms) {
                     1 +
                     lift +
                     depth -
-                    0.028 * s * s +
+                    (face > 0 ? 0.019 : 0.007) * s * s +
                     (x - center[0]) * 0.092 +
                     (y - center[1]) * 0.048;
                 const z = Math.sqrt(
@@ -279,64 +367,107 @@ export function shards(plates, uniforms) {
             vertexShader: `
  attribute vec3 detail;
  uniform sampler2D plates;
- varying vec3 part,N,P,viewP;
+ varying vec3 part,N,P,localP;
  varying vec2 st;
  void main(){
- part=detail;P=normalize(position);
- st=vec2(.5+atan(P.x,P.z)/6.283185,.5+asin(P.y)/3.141593);
- vec4 f=texture2D(plates,st);
- N=normalMatrix*P;
- viewP=(modelViewMatrix*vec4(position+P*(f.a-.5)*.027,1.)).xyz;
- gl_Position=projectionMatrix*vec4(viewP,1.);
+    part=detail;
+    P=normalize(position);
+    // On reverse panels unwrap longitude BEFORE interpolation. Interpolating
+    // from .999 to .001 would drag the entire atlas through a single triangle.
+    st=vec2(.5+atan(P.x,P.z)/6.283185,.5+asin(P.y)/3.141593);
+    if(P.z<0. && st.x<.5)st.x+=1.;
+    float mip=log2(float(textureSize(plates,0).x)/1024.);
+    vec4 f=textureLod(plates,st,mip);
+    N=normalMatrix*P;
+    localP=position+P*(f.a-.5)*(part.x<4.5?.015:.004);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(localP,1.);
  }`,
             fragmentShader: `
  uniform sampler2D plates;
  uniform float mode;
  ${illumination}
- varying vec3 part,N,P,viewP;
+ ${geology}
+ ${sampling}
+ varying vec3 part,N,P,localP;
  varying vec2 st;
  void main(){
+    vec3 radial=normalize(N);
+    vec3 point=normalize(P);
+    vec4 p=samplePlates(st);
+    float span=footprint(localP);
+    Mineral m=mineral(localP,span);
+    float id=part.x;
+    float alloy=smoothstep(4.5,5.,id);
+    float bevel=smoothstep(.876,1.,part.z+.04*m.chips);
+    float bump=.0014*p.a+.0015*p.b+.0005*part.y-.0014*bevel+m.relief;
+    vec3 n=rockNormal(radial,bump*mix(.73,.087,alloy),span);
+    vec3 key=normalize(vec3(-.55,.76,-.02));
+    float sun=smoothstep(-.146,.235,dot(radial,key));
+    float light=clamp(dot(n,key),0.,1.);
+    float side=1.-part.y;
+    if(mode<.5){
+        vec3 ivory=porcelain(point,n,radial,p,m,side);
+        gl_FragColor=vec4(spill(point,ivory*(1.-.039*bevel)),1.);
+        return;
+    }
 
- vec3 n=normalize(cross(dFdx(viewP),dFdy(viewP)));
- float sun=dot(normalize(N),normalize(vec3(-.61,.73,.08)));
- vec4 p=texture2D(plates,st);
- vec4 wind=texture2D(plates,st*vec2(.88,3.2)+vec2(.03*P.y,.009*p.b));
- float v=wind.a*.6+p.a*.6-.14;
- float id=part.x;
- vec3 surface=id<1.5?vec3(.14,.43,.46):id<2.5?vec3(.71,.61,.47):id<3.5?vec3(.15,.26,.09):id<4.5?vec3(.65,.32,.26):id<5.5?vec3(.52,.59,.62):vec3(.73,.48,.34);
- float wisp=texture2D(plates,st*vec2(1.5,6.)+vec2(.02*p.b,.023*sin(P.x*12.+P.y*3.)+.013*v)).a;
- float snow=smoothstep(.285,.68,v+.12*sin(18.*P.y+5.*P.x)+.08*P.y+.28*(wisp-.48));
- if(id>2.5&&id<3.5)snow*=.32;
- if(id>4.5)snow*=.17;
- if(id>3.5&&id<4.5)snow=max(snow,.73*smoothstep(.19,.44,wisp+.14*p.b)*smoothstep(.08,.30,P.y));
- if(id<1.5)snow*=.72;
- snow*=.55+.45*smoothstep(.21,.62,wisp+.26*p.b);
- vec3 top=mix(surface,vec3(.97,.935,.922),snow);
- float grain=dot(n,normalize(vec3(-.6,.7,.35)));
- float lambert=.14+.86*smoothstep(-.44,.55,sun);
- vec3 side=vec3(.085,.069,.067)+.105*sin(P.y*625.+7.*p.a)+.13*v;
- vec3 ivory=mix(vec3(.51,.488,.45)+.19*v,vec3(.94,.925,.89),part.y);
- ivory*=.723+.174*sun+.082*grain+.117*v-.08*smoothstep(.87,1.,part.z);
- ivory*=.95+.12*p.a-.28*(1.-smoothstep(.13,.275,p.a));
- top*=.71+.40*wisp+.2*v;
- top=mix(top,vec3(.985,.95,.91),.28*smoothstep(.44,.73,wisp+.11*wind.a)*step(id,4.5));
- if(id>4.5)top+=vec3(.14,.145,.135);
- ivory=mix(ivory,vec3(.76,.75,.73)*(.84+.24*p.b),.42);
-
- float cut=1.-smoothstep(.453,.55,p.r+.04*(p.a-.5));
- ivory=mix(ivory,mix(vec3(.26,.21,.17),vec3(.92,.73,.39),smoothstep(.32,.49,p.r+.14*(v-.5))),cut*.86*smoothstep(-.32,-.14,P.x));
- // Ground the snow line in the broken edge and reflect the broad studio key.
- float bevel=smoothstep(.825,1.,part.z+.062*(wisp-.5));
- vec3 R=reflect(vec3(0.,0.,-1.),normalize(mix(normalize(N),n,.39)));
- float spec=pow(max(0.,dot(R,normalize(vec3(-.62,.65,.45)))),12.);
- float softbox=exp(-9.*abs(R.y-.55+.13*R.x))*(.49+.51*wisp);
- float alloy=smoothstep(4.5,5.,id);
- top*=1.-.40*bevel-.26*(1.-smoothstep(.19,.42,p.a));
- top+=vec3(1.,.92,.78)*(.32*spec+softbox*(.13+.54*alloy));
- side+=vec3(.35,.30,.23)*smoothstep(.29,.54,part.y)*(.26+v);
- vec3 finish=mix(side,top,part.y)*lambert*(.74+grain*.25+v*.41);
- finish+=alloy*(vec3(.115,.145,.18)+vec3(.52,.42,.25)*spec);
- gl_FragColor=vec4(spill(normalize(P),mix(ivory,finish,mode)),1.);
+    // Each overhang has a climate, an eroded snow line, and layers visible
+    // only on its exposed wall. The metallic rear plates catch a broad key.
+    float h=p.b+.16*m.mottling+.1*m.chips;
+    float wear=p.a+.18*m.mottling+.21*m.chips;
+    vec3 sweep=vec3(point.x,point.y-.27*point.x-.096*sin(8.*point.x),point.z);
+    float stroke=field3(sweep*vec3(21.,154.,45.)+1.07*m.mottling);
+    float snow=smoothstep(.321,.666,.47*wear+.25*h+.31*stroke+.176*point.y+.139*m.vein);
+    vec3 ground=vec3(.73,.27,.218);
+    if(id<1.5) {
+        float coast=smoothstep(-.779,-.661,point.x);
+        ground=mix(vec3(.008,.738,.824),vec3(.22,.43,.335),coast);
+        float wind=sin(point.x*32.+point.y*14.+3.*h)+1.17*stroke;
+        snow=smoothstep(.247,.723,.44*wear+.22*h+.29*stroke+.161*wind+.14*m.vein);
+    }else if(id<2.5){
+        ground=mix(vec3(.73,.51,.31),vec3(.351,.434,.155),smoothstep(.21,.67,h));
+        snow=smoothstep(.066,.993,snow+.23*stroke+.186);
+    }else if(id<3.5){
+        ground=mix(vec3(.051,.105,.018),vec3(.253,.371,.067),smoothstep(.3,.62,h));
+        snow=smoothstep(.38,.74,wear+.25*stroke+.127*m.vein);
+    }else if(id<4.5){
+        ground=mix(vec3(.451,.187,.227),vec3(.96,.409,.247),h);
+        snow*=.42+.58*smoothstep(-.42,.074,point.y);
+        snow+=.18*smoothstep(.13,.38,point.y);
+    }
+    vec3 top=mix(ground,vec3(1.,.96,.95),min(snow,1.));
+    top*=.955+.138*wear+.092*stroke+.164*m.chips+.127*m.mottling;
+    top*=.763+.417*light;
+    vec3 R=reflect(vec3(0.,0.,-1.),n);
+    float sparkle=pow(max(0.,dot(R,normalize(vec3(-.44,.72,.49)))),17.);
+    top+=vec3(.394,.355,.346)*sparkle;
+    // The copper shelves catch reflected light from the exposed floor.
+    float reflected=smoothstep(.215,.51,-point.x);
+    if(id>3.5 && id<4.5)reflected=max(reflected,.645*(1.-smoothstep(.072,.38,point.x)));
+    float bounce=reflected*smoothstep(-.49,.02,dot(radial,key));
+    top=mix(vec3(.077,.061,.064)*(.74+.46*h),top,max(sun,.78*bounce));
+    float cut=1.-smoothstep(.18,.36,wear);
+    top*=1.-.26*bevel-.19*cut;
+    if(alloy>.5) {
+        float softness=smoothstep(-.4,.92,dot(n,normalize(vec3(-.32,.66,.57))));
+        float cap=smoothstep(.237,.361,localP.y+.047*localP.x);
+        vec3 metal=mix(vec3(.368,.463,.548),vec3(.526,.477,.472),cap);
+        if(id>5.5)metal=vec3(.647,.545,.469);
+        float band=dot(R,normalize(vec3(.24,.91,.21)));
+        float strip=exp(-31.*abs(band-.687));
+        float brush=field3(localP*vec3(32.,653.,215.))*(1.-smoothstep(.00026,.001,span));
+        top=metal*(.71+.259*softness+.107*h+.069*brush+.032*m.mottling+.045*m.chips);
+        float window=pow(max(0.,dot(R,normalize(vec3(-.655,.716,.249)))),78.);
+        top+=vec3(1.,.836,.54)*(.59*window+.089*strip+.088*bevel+.13*sparkle);
+        top+=vec3(.082,.099,.026)*smoothstep(-.14,.436,-localP.x)*(1.-cap);
+        top+=vec3(.012,.013,.023);
+    }
+    float stripe=.5+.5*sin(localP.y*626.+9.*wear+2.*m.chips);
+    vec3 ledge=mix(vec3(.077,.052,.058),vec3(.155,.19,.224),alloy);
+    ledge*=.67+stripe*.6+.31*m.chips+.39*wear;
+    ledge+=vec3(.83,.7,.49)*smoothstep(.36,.66,part.y)*(.28+.36*alloy);
+    vec3 finish=mix(ledge,top,part.y);
+    gl_FragColor=vec4(spill(point,finish),1.);
  }`,
         })
     );

@@ -19,6 +19,217 @@ const server = require("node:http").createServer((req, res) => {
     );
     fs.createReadStream(__dirname + "/dist/v2/" + file).pipe(res);
 });
+
+// Hold back the big field while zooming, then exercise the real texture
+// upload. Read the camera and blend from WebGL, without a debug API in the app.
+async function verifyZoom(browser, url, assert) {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        reducedMotion: "reduce",
+    });
+    let release;
+    const delayed = new Promise((resolve) => {
+        release = resolve;
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    try {
+        const seen = [];
+        await page.route("**/*.png", async (route) => {
+            const file = route.request().url().split("/").pop();
+            seen.push(file);
+            if (file === "plates.png") await delayed;
+            await route.continue();
+        });
+        await page.addInitScript(() => {
+            const gl = WebGL2RenderingContext.prototype;
+            for (const call of ["drawElements", "drawElementsInstanced"]) {
+                const draw = gl[call];
+                gl[call] = function (...args) {
+                    draw.apply(this, args);
+                    const program = this.getParameter(this.CURRENT_PROGRAM);
+                    const refinement = this.getUniformLocation(
+                        program,
+                        "refinement"
+                    );
+                    if (!refinement) return;
+                    const matrix = this.getUniform(
+                        program,
+                        this.getUniformLocation(program, "projectionMatrix")
+                    );
+                    window.frameState = {
+                        scale: matrix[0] * 195,
+                        x: (1 + matrix[12]) * 195,
+                        y: (1 - matrix[13]) * 422,
+                        fine: this.getUniform(program, refinement),
+                    };
+                };
+            }
+        });
+        await page.goto(url + "?color=1&pins=0");
+        await page.waitForFunction(() => window.frameState?.scale > 100);
+        assert.equal(await page.getAttribute("#color", "aria-pressed"), "true");
+        assert.equal(await page.locator(".pin:visible").count(), 0);
+        const read = () => page.evaluate(() => window.frameState);
+        const first = await read();
+        assert.deepEqual(seen, ["base.png"]);
+        const site = (px, py, view) => [
+            (px - view.x) / view.scale,
+            (py - view.y) / view.scale,
+        ];
+        const anchor = site(323, 431, first);
+        await page.mouse.move(323, 431);
+        for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -140);
+        await page.waitForFunction(() => window.frameState.scale > 475);
+        const zoomed = await read();
+        const underCursor = site(323, 431, zoomed);
+        assert.ok(
+            Math.hypot(underCursor[0] - anchor[0], underCursor[1] - anchor[1]) <
+                0.0001,
+            "Wheel lost its anchor"
+        );
+        const clip = { x: 70, y: 252, width: 260, height: 300 };
+        const low = await page.screenshot({ clip });
+        release();
+        await page.waitForFunction(() => window.frameState.fine === 1);
+        assert.deepEqual(await read(), { ...zoomed, fine: 1 });
+        const high = await page.screenshot({ clip });
+        assert.ok(!low.equals(high), "No additional relief after upload");
+        for (const key of ["ArrowLeft", "ArrowRight"]) {
+            await page.keyboard.press(key);
+            await page.evaluate(
+                () =>
+                    new Promise((resolve) =>
+                        requestAnimationFrame(() =>
+                            requestAnimationFrame(resolve)
+                        )
+                    )
+            );
+            const after = await page.screenshot({ clip });
+            assert.equal(
+                after.equals(high),
+                key === "ArrowRight",
+                "Terrain drifted after the return pan"
+            );
+        }
+        assert.deepEqual(seen, ["base.png", "plates.png"]);
+        await page.click("#reset");
+        await page.waitForFunction(() => window.frameState.scale < 180);
+        const cdp = await page.context().newCDPSession(page);
+        const touch = async (type, points) =>
+            cdp.send("Input.dispatchTouchEvent", {
+                type,
+                touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+            });
+        await touch("touchStart", [
+            [210, 420],
+            [290, 420],
+        ]);
+        await touch("touchMove", [
+            [150, 430],
+            [310, 430],
+        ]);
+        await touch("touchEnd", []);
+        await page.waitForFunction(() => window.frameState.scale > 300);
+        const pinched = await read();
+        const a = site(250, 420, first),
+            b = site(230, 430, pinched);
+        assert.ok(
+            Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.003,
+            "Pinch midpoint drift"
+        );
+        assert.ok(Math.abs(pinched.scale / first.scale - 2) < 0.01);
+        await page.keyboard.press("=");
+        await page.click("#reset");
+        await page.waitForFunction(() => window.frameState.scale < 180);
+        assert.deepEqual(await read(), { ...first, fine: 1 });
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS 1K first frame, delayed 4K, stable pan, cursor zoom and touch pinch"
+        );
+    } finally {
+        release();
+        await page.close();
+    }
+}
+// Count pixels that actually brighten in the point-light pass. This catches
+// lights that exist in memory but have slipped beneath the displaced surface.
+async function verifyLights(browser, url, assert) {
+    const page = await browser.newPage({
+        viewport: { width: 430, height: 932 },
+        reducedMotion: "reduce",
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    try {
+        let requests = 0;
+        await page.route("**/plates.png", (route) => {
+            requests++;
+            return route.abort();
+        });
+        await page.addInitScript(() => {
+            const gl = WebGL2RenderingContext.prototype;
+            const draw = gl.drawArrays;
+            gl.drawArrays = function (...args) {
+                if (args[0] !== this.POINTS) return draw.apply(this, args);
+                const read = () => {
+                    const pixels = new Uint8Array(320 * 320 * 4);
+                    this.readPixels(
+                        55,
+                        294,
+                        320,
+                        320,
+                        this.RGBA,
+                        this.UNSIGNED_BYTE,
+                        pixels
+                    );
+                    return pixels;
+                };
+                const before = read();
+                draw.apply(this, args);
+                const after = read();
+                let bright = 0;
+                for (let i = 0; i < after.length; i += 4) {
+                    if (
+                        after[i] - before[i] > 40 &&
+                        after[i + 1] - before[i + 1] > 15
+                    )
+                        bright++;
+                }
+                window.lamps = bright;
+            };
+        });
+        await page.goto(url + "?view=lights");
+        await page.waitForFunction(() => window.lamps !== undefined);
+        const first = await page.evaluate(() => window.lamps);
+        assert.ok(first > 12, "Missing lights in the close view");
+        assert.equal(requests, 1);
+        assert.equal(await page.locator(".pin:visible").count(), 0);
+        if (process.env.BATTLE_EVIDENCE)
+            await page.screenshot({
+                path: process.env.BATTLE_EVIDENCE + "/lamp-fallback.png",
+            });
+        await page.click("#gold");
+        await page.waitForFunction(() => window.lamps === 0);
+        await page.click("#color");
+        await page.waitForFunction(() => window.lamps > 0);
+        assert.equal(await page.evaluate(() => window.lamps), first);
+        for (let i = 0; i < 3; i++) await page.click("#plus");
+        await page.waitForFunction((before) => window.lamps > before, first);
+        const close = await page.evaluate(() => window.lamps);
+        assert.equal(requests, 1);
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS failed 4K response, gold hides lights, illuminated pixels at 4× and 12×",
+            first,
+            close
+        );
+    } finally {
+        await page.close();
+    }
+}
+
 async function verifyTerrain(browser, url, assert) {
     const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
@@ -29,7 +240,6 @@ async function verifyTerrain(browser, url, assert) {
         await page.addInitScript(() => {
             const gl = WebGL2RenderingContext.prototype;
             const source = gl.shaderSource;
-            const draw = gl.drawElements;
             window.probes = [];
 
             gl.shaderSource = function (shader, code) {
@@ -59,42 +269,45 @@ async function verifyTerrain(browser, url, assert) {
                 return source.call(this, shader, code);
             };
 
-            gl.drawElements = function (...args) {
-                // Exclude the transparent atmosphere.
-                if (!this.getParameter(this.DEPTH_WRITEMASK)) return;
+            for (const call of ["drawElements", "drawElementsInstanced"]) {
+                const draw = gl[call];
+                gl[call] = function (...args) {
+                    // Exclude the transparent atmosphere.
+                    if (!this.getParameter(this.DEPTH_WRITEMASK)) return;
 
-                const program = this.getParameter(this.CURRENT_PROGRAM);
-                const matrix = (name) =>
-                    Array.from(
-                        this.getUniform(
-                            program,
-                            this.getUniformLocation(program, name)
-                        )
+                    const program = this.getParameter(this.CURRENT_PROGRAM);
+                    const matrix = (name) =>
+                        Array.from(
+                            this.getUniform(
+                                program,
+                                this.getUniformLocation(program, name)
+                            )
+                        );
+
+                    draw.apply(this, args);
+
+                    const w = this.drawingBufferWidth;
+                    const h = this.drawingBufferHeight;
+                    const pixels = new Uint8Array(w * h * 4);
+                    this.readPixels(
+                        0,
+                        0,
+                        w,
+                        h,
+                        this.RGBA,
+                        this.UNSIGNED_BYTE,
+                        pixels
                     );
 
-                draw.apply(this, args);
-
-                const w = this.drawingBufferWidth;
-                const h = this.drawingBufferHeight;
-                const pixels = new Uint8Array(w * h * 4);
-                this.readPixels(
-                    0,
-                    0,
-                    w,
-                    h,
-                    this.RGBA,
-                    this.UNSIGNED_BYTE,
-                    pixels
-                );
-
-                window.probes.push({
-                    count: args[1],
-                    projection: matrix("projectionMatrix"),
-                    modelView: matrix("modelViewMatrix"),
-                    viewport: Array.from(this.getParameter(this.VIEWPORT)),
-                    pixels,
-                });
-            };
+                    window.probes.push({
+                        count: args[1] * (args[4] ?? 1),
+                        projection: matrix("projectionMatrix"),
+                        modelView: matrix("modelViewMatrix"),
+                        viewport: Array.from(this.getParameter(this.VIEWPORT)),
+                        pixels,
+                    });
+                };
+            }
         });
 
         await page.goto(url + "#helios");
@@ -148,13 +361,18 @@ server.listen(0, "127.0.0.1", async () => {
     try {
         browser = await chromium.launch({
             executablePath: "/usr/bin/chromium",
-            args: [
-                "--no-sandbox",
-                "--use-angle=swiftshader",
-                "--enable-unsafe-swiftshader",
-            ],
+            args: process.env.HARDWARE
+                ? ["--no-sandbox", "--enable-gpu", "--use-angle=gl-egl"]
+                : [
+                      "--no-sandbox",
+                      "--use-angle=swiftshader",
+                      "--enable-unsafe-swiftshader",
+                  ],
         });
         const assert = require("node:assert/strict");
+        const origin = "http://127.0.0.1:" + server.address().port + "/";
+        await verifyZoom(browser, origin, assert);
+        await verifyLights(browser, origin, assert);
         const page = await browser.newPage({
             viewport: { width: 1150, height: 850 },
             reducedMotion: "reduce",
@@ -164,9 +382,7 @@ server.listen(0, "127.0.0.1", async () => {
         page.on("console", (m) => {
             if (m.type() === "error") errors.push(m.text());
         });
-        await page.goto(
-            "http://127.0.0.1:" + server.address().port + "/?embed=1"
-        );
+        await page.goto(origin + "?embed=1");
         await page.waitForSelector("[data-phase=orbit]");
         const snap = async (name) => {
             await page.evaluate(
