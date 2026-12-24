@@ -42,7 +42,7 @@
                                     class="h-auto relative"
                                     :alt="title"
                                     :base-size="markWidth"
-                                    :style="{ width: `${markWidth}px` }"
+                                    :style="logoStyle"
                                 />
                                 <h2
                                     v-else
@@ -204,6 +204,14 @@ export default defineComponent( {
         },
         seasonLabel (): string {
             return this.listing?.homepageSeasonLabel || ''
+        },
+        logoStyle (): Record<string, string> {
+            const width = `${ this.markWidth }px`
+
+            // Some artwork is as tall as a poster. A label under it would land on the date.
+            return this.seasonLabel
+                ? { width, maxHeight: width, objectFit: 'contain' }
+                : { width }
         },
         articleWidth (): number {
             if ( this.expanded ) {
