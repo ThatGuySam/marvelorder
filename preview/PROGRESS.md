@@ -712,3 +712,8 @@ Unproven in production: a real change at the source, and every rollback.
 Safari and a real phone are unchecked. The older daily sync in
 marvelorder-stellar-preview still runs but feeds nothing live. It can go once
 /motion moves.
+
+## Dec 24 · Battleworld v2
+Rebuild in preview/battle with plates.mjs, surface.js, orbit.js and atlas.js. Keep the existing scoped Worker. Previous live version 40b71e2a-24b3-4c8f-b429-0816fd3a5f65. Next check both modes, close zoom and mobile index before release.
+
+Release candidate for marvelorder-battleworld only. The two finishes share a 4096 × 2048 procedural texture. The [source notes and 51 pins](../docs/research/battleworld-v2.md) cover visual inference and film versus comics. Seven tests passed. Corners has no fixable errors. UI check clean at 390 and 1280. Check the live assets against dist/v2 after deploying. Physical iPhone still untested.

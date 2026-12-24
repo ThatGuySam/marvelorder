@@ -35,7 +35,7 @@ const order =
                 if (!/^\/[\w/.-]+$/.test(file) || file.includes(".."))
                     return route.abort();
                 const dest =
-                    __dirname + (atlas ? "/battle/dist" : "/mount/dist") + file;
+                    __dirname + (atlas ? "/battle/dist/v2" : "/mount/dist") + file;
                 return require("node:fs").existsSync(dest)
                     ? route.fulfill({ path: dest })
                     : route.fulfill({ status: 404 });
@@ -95,7 +95,7 @@ const order =
                         .getAttribute("aria-label")
                 );
             } else {
-                await frame.locator("[data-phase=surface]").waitFor();
+                await frame.locator("[data-phase=orbit]").waitFor();
                 assert.equal(
                     await a.getAttribute("href"),
                     origin + "/battleworld/#manhattan"

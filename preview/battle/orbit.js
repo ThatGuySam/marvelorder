@@ -1,0 +1,271 @@
+import * as T from "three";
+import { surface } from "./surface.js";
+import { points } from "./atlas.js";
+const $ = (s) => document.querySelector(s),
+    stage = $("#stage"),
+    dialog = $("dialog");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = T.MathUtils.clamp,
+    rad = Math.PI / 180;
+let previous = 0,
+    zoom = 1,
+    yaw = 0,
+    pitch = 0,
+    target = null,
+    color = 0,
+    selected,
+    visible = true,
+    radius,
+    cy,
+    dirty = true;
+const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
+camera.position.z = 4;
+const group = new T.Group();
+scene.add(group);
+const uniforms = {
+    mode: { value: 0 },
+    time: { value: 0 },
+    closeUp: { value: 0 },
+};
+const canvas = document.createElement("canvas");
+stage.append(canvas);
+const pins = points.map((p) => {
+    const el = document.createElement("button");
+    el.className = "pin" + (p.group === "Doomsday" ? " film" : "");
+    el.ariaLabel = p.name + " · Fan estimate";
+    el.onclick = () => pick(p);
+    $("#pins").append(el);
+    return {
+        p,
+        el,
+        pos: new T.Vector3().setFromSphericalCoords(
+            1,
+            Math.PI / 2 - p.lat * rad,
+            p.lon * rad
+        ),
+    };
+});
+function pick(p) {
+    dialog.close();
+    selected = p;
+    dirty = true;
+    $("#detail").hidden = !p;
+    history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + (p ? "#" + p.id : "")
+    );
+    if (new URLSearchParams(location.search).has("embed")) {
+        const link = $("header a");
+        link.href = location.origin + location.pathname + location.hash;
+        link.target = "_blank";
+        link.rel = "noopener";
+    }
+    if (!p) return;
+    target = [-p.lon * rad, p.lat * rad];
+    $("#era").textContent = p.group + " · Fan estimate";
+    $("aside h2").textContent = p.name;
+    $("aside p").textContent = p.text;
+    $("aside a").href = p.url;
+}
+$("#count").textContent = points.length;
+function list() {
+    const query = $("input").value.toLowerCase();
+    const rows = $("#rows");
+    rows.replaceChildren();
+    for (const p of points.filter((p) =>
+        (p.name + " " + p.group).toLowerCase().includes(query)
+    )) {
+        const b = document.createElement("button");
+        b.textContent = p.name;
+        const s = document.createElement("small");
+        s.textContent = p.group + " · Fan estimate";
+        b.append(s);
+        b.onclick = () => pick(p);
+        rows.append(b);
+    }
+    if (!rows.children.length) rows.textContent = "No matching locations";
+}
+$("input").oninput = list;
+function open(notes) {
+    $("#list").hidden = notes;
+    $("#journal").hidden = !notes;
+    $("input").value = "";
+    list();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+}
+$("#embed").onclick = () => {
+    const box = $("textarea");
+    box.value =
+        '<iframe title="Battleworld" src="https://marvelorder.com/battleworld/?embed=1' +
+        location.hash +
+        '" width="100%" height="600"></iframe>';
+    box.hidden = false;
+    box.select();
+    box.scrollIntoView();
+};
+$("#index").onclick = () => open(false);
+$("#notes").onclick = () => open(true);
+$("#dismiss").onclick = () => dialog.close();
+$("#clear").onclick = () => pick(null);
+$("#markers").onclick = () => {
+    visible = !visible;
+    $("#markers").ariaPressed = String(visible);
+    dirty = true;
+};
+function mode(v) {
+    color = v;
+    document.body.classList.toggle("dark", !!v);
+    $("#gold").ariaPressed = String(!v);
+    $("#color").ariaPressed = String(!!v);
+    dirty = true;
+}
+$("#gold").onclick = () => mode(0);
+$("#color").onclick = () => mode(1);
+function resize() {
+    document.body.classList.toggle("close", zoom > 1.18);
+    const w = innerWidth,
+        h = innerHeight;
+    cy = h * 0.5 + (w < 620 ? 12 : -10);
+    radius = Math.min(w * 0.445, h * (h < 550 ? 0.32 : 0.355)) * zoom;
+    Object.assign(camera, {
+        left: -w / 2 / radius,
+        right: w / 2 / radius,
+        top: cy / radius,
+        bottom: (cy - h) / radius,
+    });
+    camera.updateProjectionMatrix();
+    dirty = true;
+}
+function scale(v) {
+    zoom = clamp(zoom * v, 0.73, 12);
+    resize();
+}
+$("#plus").onclick = () => scale(1.5);
+$("#minus").onclick = () => scale(1 / 1.5);
+$("#reset").onclick = () => {
+    pick(null);
+    target = [0, 0];
+    zoom = 1;
+    resize();
+};
+function spin(x, y) {
+    target = null;
+    yaw += x / radius;
+    pitch = clamp(pitch + y / radius, -Math.PI / 2, Math.PI / 2);
+    dirty = true;
+}
+const fingers = new Map();
+const span = () => {
+    const [a, b] = fingers.values();
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+};
+stage.onpointerdown = (e) => {
+    stage.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, e);
+    target = null;
+};
+stage.onlostpointercapture = (e) => fingers.delete(e.pointerId);
+stage.onpointermove = (e) => {
+    const last = fingers.get(e.pointerId);
+    if (!last) return;
+    const gap = fingers.size === 2 ? span() : 0;
+    fingers.set(e.pointerId, e);
+    if (gap) scale(span() / gap);
+    else spin(e.clientX - last.clientX, e.clientY - last.clientY);
+};
+stage.onwheel = (e) => {
+    e.preventDefault();
+    scale(Math.exp(-clamp(e.deltaY, -140, 140) * 0.002));
+};
+window.onkeydown = (e) => {
+    if (dialog.open) return;
+    if (e.key === "Escape") pick(null);
+    if (["+", "="].includes(e.key)) scale(1.25);
+    if (e.key === "-") scale(0.8);
+    const move = {
+        ArrowLeft: [-35, 0],
+        ArrowRight: [35, 0],
+        ArrowUp: [0, -35],
+        ArrowDown: [0, 35],
+    }[e.key];
+    if (move) {
+        e.preventDefault();
+        spin(...move);
+    }
+};
+const atHash = () => pick(points.find((p) => p.id === location.hash.slice(1)));
+window.onhashchange = atHash;
+if (location.hash) atHash();
+try {
+    const renderer = new T.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: false,
+    });
+    window.onresize = () => {
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
+        renderer.setSize(innerWidth, innerHeight);
+        resize();
+    };
+    window.onresize();
+    const tex = await new T.TextureLoader().loadAsync("plates.png");
+    group.add(surface(tex, uniforms));
+    $("#loading").hidden = true;
+    stage.dataset.phase = "orbit";
+    const v = new T.Vector3();
+    function frame(ms) {
+        requestAnimationFrame(frame);
+        const active = !reduced.matches && zoom > 4 && !dialog.open;
+        if (!dirty && !target && (!active || ms - previous < 33)) return;
+        dirty = false;
+        if (target) {
+            const dx = Math.atan2(
+                    Math.sin(target[0] - yaw),
+                    Math.cos(target[0] - yaw)
+                ),
+                dy = target[1] - pitch;
+            const t =
+                reduced.matches ||
+                (ms - previous > 130 && target.moving) ||
+                Math.abs(dx) + Math.abs(dy) < 0.001
+                    ? 1
+                    : 0.18;
+            target.moving = true;
+            yaw += dx * t;
+            pitch += dy * t;
+            if (t === 1) target = null;
+        }
+        group.rotation.set(pitch, yaw, 0, "XYZ");
+        uniforms.mode.value = color;
+        uniforms.time.value = reduced.matches ? 0 : ms * 0.001;
+        uniforms.closeUp.value = reduced.matches
+            ? 0
+            : clamp((zoom - 4) / 3, 0, 1);
+        for (const { p, el, pos } of pins) {
+            v.copy(pos).applyQuaternion(group.quaternion);
+            const x = innerWidth / 2 + radius * v.x,
+                y = cy - radius * v.y;
+            el.hidden =
+                !visible ||
+                v.z < 0.18 ||
+                x < 10 ||
+                x > innerWidth - 10 ||
+                y < 10 ||
+                y > innerHeight - 10;
+            if (el.hidden) continue;
+            el.classList.toggle("on", p === selected);
+            el.style.transform =
+                "translate(" + (x - 13) + "px," + (y - 13) + "px)";
+        }
+        previous = ms;
+        renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+} catch (err) {
+    $("#loading").textContent =
+        "Globe unavailable. Open Locations to browse the atlas.";
+    console.error(err);
+}

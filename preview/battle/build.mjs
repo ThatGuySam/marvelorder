@@ -1,21 +1,21 @@
 import { build } from "esbuild";
 import { copyFile, mkdir } from "node:fs/promises";
 process.chdir(import.meta.dirname);
-await mkdir("dist", { recursive: true });
+const outdir = process.env.BATTLE_OUT || "dist/v2";
+await mkdir(outdir, { recursive: true });
 await build({
-    absWorkingDir: import.meta.dirname,
-    entryPoints: ["main.js"],
+    entryPoints: ["orbit.js"],
     bundle: true,
     minify: true,
     format: "esm",
-    splitting: true,
-    outdir: "dist",
+    outdir,
     legalComments: "external",
 });
 for (const file of [
     "index.html",
-    "style.css",
+    "atlas.css",
     "../site/bebas.ttf",
     "../site/OFL.txt",
 ])
-    await copyFile(file, "dist/" + file.split("/").pop());
+    await copyFile(file, outdir + "/" + file.split("/").pop());
+if (!process.env.BATTLE_OUT) await import("./plates.mjs");

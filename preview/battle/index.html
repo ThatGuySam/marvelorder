@@ -1,106 +1,150 @@
 <!DOCTYPE html>
 <html lang="en">
-    <meta charset="utf-8" />
-    <meta
-        name="viewport"
-        content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="robots" content="noindex" />
-    <title>Battleworld · MarvelOrder</title>
-    <link rel="stylesheet" href="style.css" />
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width,initial-scale=1,viewport-fit=cover"
+        />
+        <link rel="icon" href="data:," />
+        <title>Battleworld · MarvelOrder</title>
+        <meta
+            name="description"
+            content="Orbit a fan reconstruction of Battleworld from Avengers: Doomsday and explore the domains of Secret Wars."
+        />
+        <link rel="stylesheet" href="atlas.css" />
+    </head>
     <body>
         <main
             id="stage"
             tabindex="0"
-            aria-label="Drag or use arrow keys to orbit. Use plus and minus to zoom."
+            aria-label="Battleworld globe. Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."
         ></main>
-        <div id="mist">
-            <canvas width="320" height="240" aria-hidden="true"></canvas>
-        </div>
+        <div id="pins"></div>
         <header>
-            <a href="/timeline/">↖ Marvel<b>Order</b></a
-            ><button id="notes">Field notes ↗</button>
-        </header>
-        <section aria-live="polite">
-            <small id="tag">SECRET WARS　 /　 1984 + 2015</small>
+            <a href="/">MARVEL<span>ORDER</span></a>
             <h1>Battleworld</h1>
-            <p id="copy">
-                Two worlds stitched together from fragments of reality. Pinch to
-                descend, drag to orbit or choose a landing site.
-            </p>
-            <button id="back" hidden>↑　Return to orbit</button>
-        </section>
-        <aside>
-            <select aria-label="Choose a destination">
-                <option value="-1">All sites · Orbit</option>
-            </select>
-            <button id="plus" aria-label="Zoom in">+</button
-            ><button id="minus" aria-label="Zoom out">−</button>
+            <small>Avengers: Doomsday</small>
+        </header>
+        <nav>
+            <button id="index">
+                <i>☷</i> Locations <span id="count"></span></button
+            ><button id="notes" aria-label="Field notes">ⓘ</button>
+        </nav>
+        <div id="loading" role="status" aria-label="Assembling the globe"></div>
+        <aside id="detail" hidden>
+            <button aria-label="Close location" id="clear">×</button
+            ><small id="era"></small>
+            <h2></h2>
+            <p></p>
+            <a target="_blank" rel="noopener">View source ↗</a>
         </aside>
-        <nav aria-label="Landing sites"></nav>
-        <output>Preparing orbit…</output>
+        <div id="tools">
+            <button
+                id="markers"
+                aria-pressed="true"
+                aria-label="Show location pins"
+                title="Toggle pins"
+            >
+                ⌖</button
+            ><button id="plus" aria-label="Zoom in">+</button
+            ><button id="minus" aria-label="Zoom out">−</button
+            ><button id="reset" aria-label="Reset view" title="Reset view">
+                ↺
+            </button>
+        </div>
+        <footer>
+            <div>
+                <button aria-pressed="true" id="gold">White &amp; gold</button
+                ><button aria-pressed="false" id="color">Full color</button>
+            </div>
+            <span>Drag to orbit · Zoom to explore · Fan estimates</span>
+        </footer>
         <dialog>
-            <form method="dialog"><button>Close ×</button></form>
-            <small>FIELD NOTES</small>
-            <h2>Explore the atlas</h2>
-            <a id="source" hidden target="_blank" rel="noopener"
-                >See this location in the video ↗</a
-            >
-            <button id="replay">Replay formation</button>
-            <button id="pause">Pause motion</button>
-            <p><button id="embed">Copy embed code</button></p>
-            <textarea readonly hidden aria-label="Embed code"></textarea>
-            <h2>Secret Wars, 1984</h2>
-            <p>
-                The Beyonder pieced together a planet for a contest. Even a
-                neighborhood from Denver came along for the ride.
-            </p>
-            <p>
-                Each landing site has a visual reference. The coordinates,
-                architecture and distances are artistic interpretations. The
-                sites span different issues.
-            </p>
-            <a
-                href="https://mshgamer.com/wp-content/uploads/2013/03/TSR6860.MHSP1_.Secret.Wars_.pdf#page=6"
-                target="_blank"
-                rel="noopener"
-                >Companion map · TSR, 1984 ↗</a
-            >
-            <p>
-                Drag to look around. Pinch or use + and − to zoom. Escape
-                returns to orbit.
-            </p>
-            <a
-                href="https://youtu.be/4xv8Z0LrlPc?t=310"
-                target="_blank"
-                rel="noopener"
-                >Battleworld tour · New Rockstars ↗</a
-            >
-            <h2>Secret Wars, 2015</h2>
-            <p>
-                Doom saved fragments of dying universes. His Battleworld
-                includes a Manhattan split between two realities and a wall
-                called the Shield. This atlas puts both eras on one globe for
-                exploration.
-            </p>
-            <a
-                href="https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/"
-                target="_blank"
-                rel="noopener"
-                >Issue 2 map and legend ↗</a
-            >
-            <p>
-                Manhattan combines simplified
-                <a href="https://data.cityofnewyork.us/d/gthc-hcne"
-                    >NYC shoreline data</a
-                >
-                and
-                <a href="https://data.cityofnewyork.us/d/5zhs-2jue"
-                    >building footprints</a
-                >
-                with imagined structures and exaggerated heights.
-            </p>
+            <button id="dismiss" aria-label="Close">×</button>
+            <section id="list">
+                <h2>Locations</h2>
+                <p>Every pin is a fan estimate. Film spoilers follow.</p>
+                <input
+                    type="search"
+                    aria-label="Find a location"
+                    placeholder="Find a location"
+                />
+                <div id="rows"></div>
+            </section>
+            <section id="journal">
+                <h2>Field notes</h2>
+                <small>Film spoilers · Fan reconstruction</small>
+                <h3>What Reed names</h3>
+                <p>
+                    The
+                    <a
+                        href="https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land"
+                        >closing dialogue</a
+                    >
+                    connects witches with Avalon, red inhabitants with the
+                    Savage Land and fighting pits with Helios. The globe places
+                    them by climate and terrain. No coordinates are confirmed.
+                </p>
+                <h3>Who rides the dinosaur?</h3>
+                <p>
+                    Joe Russo
+                    <a
+                        href="https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/"
+                        >points to Hickman’s comics</a
+                    >
+                    and a world governed by strength. GamesRadar connects the
+                    Hulks to Greenland.
+                    <a
+                        href="https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained"
+                        >Space</a
+                    >
+                    favors the Savage Land. Both appear here.
+                </p>
+                <h3>Two surfaces</h3>
+                <p>
+                    Fans noticed a resemblance to
+                    <a
+                        href="https://www.reddit.com/r/AvengersDoomsdayFilm/comments/1yqw0ds/battleworld_pfps/"
+                        >kintsugi</a
+                    >, the Japanese practice of highlighting repairs with gold.
+                    The pale shell follows the profile artwork. In color, the
+                    model follows the film still’s split northern cap, turquoise
+                    channel, ribbed inner rim and ember-lit night side. The far
+                    side extrapolates from those shapes.
+                </p>
+                <h3>Reading the map</h3>
+                <p>
+                    The numbers follow the
+                    <a
+                        href="https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/"
+                        >2015 map</a
+                    >. The
+                    <a href="https://en.wikipedia.org/wiki/Secret_Wars"
+                        >comics wiki</a
+                    >
+                    breaks down the kingdoms and their subdivisions. Three 1984
+                    parallels come from an earlier world assembled by the
+                    Beyonder. Comic locations are speculative here.
+                </p>
+                <h3>What the images leave open</h3>
+                <p>
+                    <a
+                        href="https://www.murphysmultiverse.com/doomsday-battleworld-secret-wars/"
+                        >Murphy’s Multiverse</a
+                    >
+                    suggests a futuristic skyline might be Technopolis. A
+                    <a
+                        href="https://www.reddit.com/r/Doomsdaytheories/comments/1yopi4z/my_general_outline_for_secret_wars_based_on/"
+                        >fan theory</a
+                    >
+                    links the Hulks to an escape from Helios. Neither idea
+                    establishes a border.
+                </p>
+                <button id="embed">Embed this view</button
+                ><textarea hidden readonly aria-label="Embed code"></textarea>
+            </section>
         </dialog>
-        <script type="module" src="main.js"></script>
+        <script type="module" src="orbit.js"></script>
     </body>
 </html>

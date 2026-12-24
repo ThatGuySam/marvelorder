@@ -2,5 +2,5 @@
  "name":"marvelorder-battleworld","main":"worker.js","compatibility_date":"2026-06-01",
  "workers_dev":false,"preview_urls":false,
  "routes":[{"pattern":"marvelorder.com/battleworld/*","zone_name":"marvelorder.com"},{"pattern":"marvelorder.com/battleworld","zone_name":"marvelorder.com"}],
- "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":true,"html_handling":"none","not_found_handling":"none"}
+ "assets":{"directory":"./dist/v2","binding":"ASSETS","run_worker_first":true,"html_handling":"none","not_found_handling":"none"}
 }
