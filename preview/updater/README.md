@@ -6,9 +6,20 @@ marvelorder-updater is a Cloudflare Worker that runs at 01:41, 07:41, 13:41 and 
 has no address. It needs no key, no AI and no personal machine.
 
 Each run reads two Wikipedia pages and the hand-checked corrections on GitHub, and decides what
-to accept with the same code as `bun run update` (../../src/helpers/node/updater). A changed date
-has to look the same for 20 hours first, or for a week when many change at once. The result is
+to accept with the same code as `bun run update` (../../src/helpers/node/updater). The result is
 one record in the KV namespace marvelorder-releases, under `releases:v1`.
+
+What it believes, all without a person:
+
+- A new title or date has to look the same for 20 hours, or for a week when many change at once.
+- A date that says an awaited title came out over a month ago is a slip. Ours stays for two weeks,
+  and then the title has no date until the page makes sense again.
+- A title counts as released only if the page still gave its day when that day came. A postponed
+  film stays in Upcoming with the year or month the page still gives, or without a date.
+- A title that leaves the page leaves the list after two weeks. One that was there for a day or two
+  goes sooner. A new name for a title keeps its page, logo and address.
+- A correction beats what the page said until the day in `checked`. Later news beats the correction,
+  and `notes` calls it outdated. corrections.ts has the details.
 
 marvelorder-timeline puts that record on top of its packaged catalog. The homepage, the eras, the
 title pages, search, the planner, the studio and calendars all follow within about six minutes of
@@ -49,7 +60,8 @@ which includes a title's release day, when it moves from upcoming to released.
 ## When something goes wrong
 
 - A source fails or looks wrong: the last good data stays, and `sources` says since when.
-- The new list lost more than a third of the upcoming titles: the last list stays, and `notes` says so.
+- The new list lost more than a third of the upcoming titles, or the website would not match it: the
+  last list stays, and `notes` says why. If that is still so after a week, the new list counts.
 - KV is empty or the record is damaged: the timeline shows its packaged catalog. The next run
   repairs the record from the parts that are still good, or from the checked-in data.
 - KV cannot be reached: each running copy of the timeline keeps what it has for a day.
@@ -57,6 +69,7 @@ which includes a title's release day, when it moves from upcoming to released.
   `bun run update` reads Wikipedia itself, so the README and the title pages go on without it.
 
 To correct a title, edit src/json/release-corrections.json on main. It arrives with the next run.
+Set `checked` to the day you read the source, because that decides what the correction beats.
 
 ## Checks
 
@@ -119,7 +132,7 @@ sign-in and the correction form stay off. mount/check.mjs and home/compare.mjs c
    an hour to start.
 
        node_modules/.bin/wrangler deploy --config .artifacts/release/preview/updater/wrangler.jsonc --triggers "*/10 * * * *"
-       node_modules/.bin/wrangler kv key list --remote --namespace-id ceeb4925e3cd4dc3b8671d6025942c89
+       CLOUDFLARE_ACCOUNT_ID=8d4ef8fe891f53e5658d3fdd5a4c7630 node_modules/.bin/wrangler kv key list --remote --namespace-id ceeb4925e3cd4dc3b8671d6025942c89
 
    Once `releases:v1` is there, go back to the normal schedule. If it is not there after half an
    hour, read the log in the Cloudflare dashboard. The site stays as it was in the meantime.
@@ -156,11 +169,20 @@ The website as it was before, in one command:
 Only the data is wrong: delete the record. The timeline shows its packaged catalog within about six
 minutes, and the next run starts over from the checked-in data.
 
-    node_modules/.bin/wrangler kv key delete --remote --namespace-id ceeb4925e3cd4dc3b8671d6025942c89 releases:v1
+    CLOUDFLARE_ACCOUNT_ID=8d4ef8fe891f53e5658d3fdd5a4c7630 node_modules/.bin/wrangler kv key delete --remote --namespace-id ceeb4925e3cd4dc3b8671d6025942c89 releases:v1
 
 Stop the updater: remove its schedule under Workers & Pages, marvelorder-updater, Settings,
 Triggers in the Cloudflare dashboard.
 
-The title pages and the README: revert the commits on main. Netlify's Deploys page can put an
-older build back in the meantime. Rolling back the timeline alone is fine too. `bun run update`
-then reads Wikipedia itself and the README stays up to date.
+The title pages and the README: publish the previous build on Netlify's Deploys page. That is enough
+while you fix something. To take main itself back, put the files of the last commit before this
+release in a new commit. A revert stops with conflicts once Update lists has committed new data.
+
+    git restore --source=2455423 --staged --worktree .
+    git commit -m "Restore the site from before the release updates" && git push origin HEAD:main
+
+Do this last. It also removes the source of both Workers and the corrections file the updater reads,
+so roll the timeline back and stop the updater first. It undoes everything that came to main later,
+too. The old Update lists then reads Wikipedia itself and the README stays up to date.
+
+Rolling back the timeline alone is fine. `bun run update` then reads Wikipedia itself.

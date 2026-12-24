@@ -77,8 +77,10 @@ if (mode === "save") {
     console.log("Saved", paths.length, "addresses.", failed.length, "failing:", JSON.stringify(failed));
 } else {
     const expected = touchedPages();
-    // For code only the content counts.
-    const reading = (all, path) => JSON.stringify(files.includes(path) ? [all[path]?.status, all[path]?.body] : all[path]);
+    // Cloudflare names the character set of a file uploaded today and not of an older one. Every page
+    // names it itself, so that is no change. For code only the content counts.
+    const plain = (entry) => entry && { ...entry, "content-type": entry["content-type"]?.replace(/;\s*charset=utf-8$/i, "") };
+    const reading = (all, path) => JSON.stringify(files.includes(path) ? [all[path]?.status, all[path]?.body] : plain(all[path]));
     const changed = [...new Set([...Object.keys(before.result), ...paths])]
         .filter((path) => reading(before.result, path) !== reading(result, path))
         // The page of a new title has no earlier reading.

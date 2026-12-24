@@ -143,7 +143,7 @@ The same titles and dates as on [marvelorder.com](https://marvelorder.com). Most
 
 When a step fails, the last good data stays. If GitHub can't get the data from marvelorder.com, it reads Wikipedia itself with the same rules.
 
-**To fix a name or a date**, edit `src/json/release-corrections.json` and add the page that proves it. The website picks it up within about six hours of it landing on `main`, and this page follows a few hours later.
+**To fix a name or a date**, edit `src/json/release-corrections.json`. Give the right name or date, the page that proves it as `source`, and the day you read it as `checked`. That beats whatever Wikipedia said until that day. If Wikipedia changes the name or date after that, the change wins. The website picks a fix up within about six hours of it landing on `main`, and this page follows a few hours later.
 
 You can run the same commands yourself. No keys needed.
 
