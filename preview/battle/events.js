@@ -1,11 +1,15 @@
+import { plasma, flashUniforms } from "./plasma.js";
 import * as T from "three";
 
 // forcedKind: 0 hammer, 1 storm, 2 cosmic, 3 green blast,
 // 4 orange blast, 5 pressure cone, 6 laser.
-export function createEvents(group) {
+export function createEvents(
+    group,
+    lights = flashUniforms(T),
+    rand = Math.random
+) {
     const V = T.Vector3,
-        TAU = Math.PI * 2,
-        rand = Math.random;
+        TAU = Math.PI * 2;
     const range = (a, b) => a + (b - a) * rand();
     const clamp = (x) => Math.max(0, Math.min(1, x));
     const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
@@ -13,7 +17,7 @@ export function createEvents(group) {
     const vec = (x = 0, y = 0, z = 0) => new V(x, y, z);
     const polar = (a, r, z = 0) => vec(Math.cos(a) * r, Math.sin(a) * r, z);
     const colors = [
-        0x087aff, 0x932aff, 0xffa000, 0x00c85c, 0xff570c, 0x15b8ee, 0xff152d,
+        0x61aaff, 0x978ced, 0xffbd62, 0x49c559, 0xff691e, 0x95c5db, 0xff2330,
     ].map((c) => new T.Color(c));
     const durations = [1.24, 2.35, 1.92, 1.55, 1.48, 2.05, 1.12];
     const capacity = 4096,
@@ -49,7 +53,7 @@ export function createEvents(group) {
       attribute vec3 aStart,aEnd,aTint,aStyle;
       varying vec3 vTint,vStyle;
       varying vec2 vP;
-      varying float vLen;
+      varying float vLen,seed;
       void main(){
         vec3 a=(modelViewMatrix*vec4(aStart,1.)).xyz;
         vec3 b=(modelViewMatrix*vec4(aEnd,1.)).xyz;
@@ -61,28 +65,12 @@ export function createEvents(group) {
         vec3 p=mix(a,b,f);
         p.xy+=(u*position.x+vec2(-u.y,u.x)*position.y)*w*4.;
         vP=vec2(f*l/w+position.x*4.,position.y*4.);
-        vLen=l/w;
+        seed=dot(aStart,vec3(27.,19.,41.)); vLen=l/w;
         vTint=aTint;
         vStyle=aStyle;
         gl_Position=projectionMatrix*vec4(p,1.);
       }`,
-        fragmentShader: `
-      varying vec3 vTint,vStyle;
-      varying vec2 vP;
-      varying float vLen;
-      void main(){
-        float d=length(vec2(vP.x-clamp(vP.x,0.,vLen),vP.y));
-        float aa=clamp(fwidth(d)*.55,.045,.8);
-        float core=1.-smoothstep(.42-aa,.63+aa,d);
-        float rim=1.-smoothstep(.65-aa,1.3+aa,d);
-        float glow=exp(-.27*d*d)*(1.-smoothstep(3.,4.,d));
-        float hot=vStyle.z;
-        vec3 c=mix(vTint*.72,vTint,rim);
-        c=mix(c,vec3(1.),core*hot);
-        float alpha=vStyle.y*mix(glow*.48,max(rim,glow*.52),hot);
-        gl_FragColor=vec4(c,alpha);
-        #include <colorspace_fragment>
-      }`,
+        fragmentShader: plasma,
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.frustumCulled = false;
@@ -119,11 +107,25 @@ export function createEvents(group) {
     function ring(p, r, w, a, axis = vec(0, 0, 1), stretch = 1) {
         const q = new T.Quaternion().setFromUnitVectors(vec(0, 0, 1), axis);
         let prev;
-        for (let i = 0; i <= 36; i++) {
-            const v = polar((i * TAU) / 36, r);
+        for (let i = 0; i <= 64; i++) {
+            const angle = (i * TAU) / 64;
+            const v = polar(
+                angle,
+                r *
+                    (1 +
+                        0.041 * Math.sin(angle * 5 + event.phase) +
+                        0.023 * Math.cos(angle * 9 - event.phase))
+            );
             v.y *= stretch;
             v.applyQuaternion(q).add(p);
-            if (i) line(prev, v, w, a, 0.82);
+            if (i)
+                line(
+                    prev,
+                    v,
+                    w,
+                    a * (0.32 + 0.3 * Math.sin(angle * 3 + event.phase)),
+                    0.54
+                );
             prev = v;
         }
     }
@@ -163,11 +165,11 @@ export function createEvents(group) {
             phase: rand() * TAU,
         };
         function branch(a, b, depth, width, delay) {
-            const path = fracture(a, b, depth ? 5 : 3, a.distanceTo(b) * 0.145);
+            const path = fracture(a, b, depth ? 6 : 4, a.distanceTo(b) * 0.145);
             e.paths.push({ path, width, delay });
             if (depth)
                 for (let i = 0; i < (depth === 2 ? 5 : 2); i++) {
-                    const p = path[Math.floor(range(6, 27))];
+                    const p = path[Math.floor(range(7, 60))];
                     const end = p
                         .clone()
                         .add(
@@ -186,24 +188,24 @@ export function createEvents(group) {
                     );
                 }
         }
-        if (kind === 0) branch(vec(-4.6, 3.8, 6), vec(), 2, 0.225, 0);
+        if (kind === 0) branch(vec(-4.6, 3.8, 6), vec(), 2, 0.115, 0);
         if (kind === 1)
             for (let i = 0; i < 4; i++)
                 branch(
                     polar(i * 1.57, range(1, 2), 1.6),
                     polar(i * 1.57 + 0.6, range(3, 5), 0.1),
                     1,
-                    0.095,
+                    0.076,
                     i * 0.115
                 );
         if (kind === 2)
             e.spine = fracture(vec(-5, -1, 0.4), vec(5, 1, 1.8), 5, 1.18);
         for (let i = 0; i < 85; i++) {
             const a = rand() * TAU,
-                r = range(0.9, 4.8);
+                r = range(0.6, 4.8) ** 1.1;
             e.particles.push({
                 v: polar(a, r, range(0.1, 3.1)),
-                size: range(0.035, 0.13),
+                size: range(0.012, 0.061),
                 delay: rand() * 0.17,
                 life: range(0.52, 1),
                 a,
@@ -215,9 +217,15 @@ export function createEvents(group) {
     function blast(p, t, power = 1) {
         if (t <= 0 || t >= 1) return;
         const f = smooth(t * 12) * (1 - t);
-        dot(p, (0.55 + 1.4 * t) * power, f * 0.65, 0);
-        dot(p, (0.18 + 0.58 * Math.sin(Math.PI * t)) * power, f, 0.98);
-        ring(p, ease(t) * 4.1 * power, 0.065 * power, f * 0.68);
+        // Turbulent incandescent gas cools into a suspended ash column.
+        dot(p, (0.48 + 1.05 * ease(t * 1.2)) * power, f * 0.86, 0);
+        dot(
+            p,
+            (0.23 + 0.96 * ease(t)) * power,
+            smooth(t * 16) * smooth((1 - t) * 1.6),
+            -t
+        );
+        dot(p, 0.28 * power, Math.exp(-9 * t), 0.96);
         for (const k of event.particles) {
             const u = clamp((t - k.delay) / k.life);
             if (!u || u === 1) continue;
@@ -227,20 +235,46 @@ export function createEvents(group) {
                     .addScaledVector(k.v, ease(x) * power)
                     .add(vec(0, 0, -x * x * 0.55 * power));
             line(
-                pos(Math.max(0, u - 0.075)),
+                pos(Math.max(0, u - 0.042)),
                 pos(u),
                 k.size * power,
-                smooth(u * 10) * (1 - u * u),
+                smooth(u * 12) * (1 - u) ** 1.4,
                 0.88
             );
         }
     }
-    function draw(e, t) {
+    function draw(e, t, slot) {
         event = e;
         color = colors[e.kind];
         const k = e.kind,
             f = smooth(t * 12) * smooth((1 - t) * 4),
             zero = vec();
+        // A fast return stroke with progressively weaker secondary discharges.
+        const stroke = (u) =>
+            u < 0
+                ? 0
+                : 0.16 +
+                  Math.exp(-16 * u) +
+                  0.76 * Math.exp(-34 * Math.abs(u - 0.23)) +
+                  0.49 * Math.exp(-24 * Math.abs(u - 0.47));
+        const energy =
+            k < 2
+                ? stroke(t)
+                : k < 5
+                ? 1.6 * Math.exp(-5 * t)
+                : k === 5
+                ? 0.12 + Math.exp(-18 * Math.abs(t - 0.69))
+                : 0.32;
+        const center = e.origin.clone();
+        if (k === 5)
+            center.addScaledVector(
+                vec(7.15, 1.07, 0).applyQuaternion(e.q),
+                e.scale * Math.min(1, t / 0.69)
+            );
+        lights.flash.value[slot]
+            .copy(center.normalize())
+            .setW(1 / (e.scale * 4) ** 2);
+        lights.radiance.value[slot].copy(color).multiplyScalar(energy * f);
         if (k < 2) {
             if (k === 1)
                 for (const p of e.particles.slice(0, 18))
@@ -251,7 +285,7 @@ export function createEvents(group) {
                             1.45 + 0.3 * Math.sin(p.a + t * 5)
                         ),
                         0.62,
-                        0.23 * f,
+                        0.14 * f * stroke(t),
                         0
                     );
             for (const { path, width, delay } of e.paths) {
@@ -265,12 +299,12 @@ export function createEvents(group) {
                     line(
                         path[i - 1],
                         path[i],
-                        width,
-                        a * (0.9 + 0.09 * Math.sin(t * 12 + delay * 8))
+                        width * (1.1 - (0.45 * i) / path.length),
+                        a * (0.36 + stroke(u))
                     );
             }
             if (!k) blast(zero, (t - 0.16) / 0.84, 0.68);
-            else dot(vec(0, 0, 1.5), 0.38, f * 0.85);
+            else dot(vec(0, 0, 1.5), 1.2, f * stroke(t), 0);
         } else if (k === 2) {
             for (let j = 0; j < 3; j++) {
                 let prev;
@@ -284,7 +318,7 @@ export function createEvents(group) {
                         line(
                             prev,
                             p,
-                            0.088,
+                            0.062,
                             f * (0.72 + 0.28 * Math.cos(a)),
                             0.94
                         );
@@ -302,7 +336,7 @@ export function createEvents(group) {
                     ring(
                         base.clone().addScaledVector(axis, u * 8),
                         0.25 + i * 0.22 + u * 0.38,
-                        0.065,
+                        0.125,
                         f * smooth((1 - u) * 5),
                         axis
                     );
@@ -315,13 +349,11 @@ export function createEvents(group) {
         } else {
             const dir = vec(e.length, rangeFixed(e.phase), e.length * e.rise);
             const head = dir.clone().multiplyScalar(ease(t * 1.55));
-            line(
-                dir.clone().multiplyScalar(ease((t - 0.48) * 1.93)),
-                head,
-                0.105 * (1 + t * e.rise * 0.39),
-                f
-            );
+            const tail = dir.clone().multiplyScalar(ease((t - 0.48) * 1.93));
+            line(tail, head, 0.32, f * 0.65, 0);
+            line(tail, head, 0.078 * (1 + t * e.rise * 0.39), f);
             if (e.rise < 0.22) blast(dir, (t - 0.52) / 0.48, 0.53);
+            dot(head, 0.66, f * 0.89, 0);
             dot(head, 0.18, f);
             dot(zero, 0.23, f * (1 - t));
         }
@@ -342,6 +374,7 @@ export function createEvents(group) {
         mode = m;
         last = seconds;
         mesh.visible = !!enabled;
+        for (const light of lights.radiance.value) light.setScalar(0);
         if (!enabled) {
             geo.instanceCount = 0;
             return;
@@ -360,12 +393,15 @@ export function createEvents(group) {
             next = seconds + (m < 0 ? range(0.95, 1.85) : durations[k] * 0.78);
         }
         count = 0;
-        for (const e of active) draw(e, (seconds - e.time) / durations[e.kind]);
+        active.forEach((e, i) =>
+            draw(e, (seconds - e.time) / durations[e.kind], i)
+        );
         geo.instanceCount = count;
         for (const a of [starts, ends, tint, style]) a.needsUpdate = true;
     }
     update.dispose = () => {
         dead = true;
+        for (const light of lights.radiance.value) light.setScalar(0);
         active = [];
         mesh.removeFromParent();
         geo.dispose();

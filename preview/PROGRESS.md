@@ -726,3 +726,8 @@ Compare the six supplied references in a private local capture rig. Keep photos 
 
 Astra, Neon and Opus reviewed the paired views. Tasko supplied the procedural event renderer. Eleven raised pieces share one physical displacement field across finishes. Preview passed at widths 390/1280, eight unit tests passed across two runs, and verify.cjs checked the phone layout, orbit, zoom, embeds, animation and matching Helios depth/projection at 1× and 5.96×. Reviewed eight paired boards and an 11.2s recording. Release to marvelorder-battleworld only, then verify dist/v2. No reference photos in the public files.
 Deployed 8925119 as 6aaea49d-d59c-4f0d-ba1e-d884af0c8859. Both routes verified and live HTML, texture, JS, CSS and font matched dist/v2 byte for byte. Private review package delivered. Next check real iPhone Safari performance.
+
+## Dec 24 · Lighting pass
+Local WIP after 8925119. Volumetric blasts, light spill and plate shadows with 15 raised plates. Baseline captures q21617/21618 and trial q21619 queued. Next inspect matched views, rate a revision, check close events and alignment, verify through the queue and deploy only the Battleworld Worker.
+Trial passed unit tests and comparison. Revised ice, cleft, air, plate colors, beam and pressure waves. q21637 builds, captures and verifies, q21638 scores, q21639 records and archives. Inspect results before shipping.
+q21637 passed alignment, unit tests, browser, corners and UI. Independent still review gave 8.2 ivory, 6.8 color, 6.5 tabletop, 7.5 effects. Follow up with reflection and pressure-wave pass before deploy.

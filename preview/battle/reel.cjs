@@ -28,23 +28,17 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  world.add(planet)
  const fx=new T.Group()
  world.add(fx)
- const update=createEvents(fx)
- const back=document.createElement('canvas')
- back.width=back.height=576
+ let seed=87432
+ const update=createEvents(fx,u,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ planet.rotation.set(-.16,.23,0)
+ fx.rotation.copy(planet.rotation)
  window.frame=(i,j)=>{
- if(j===0){
-   planet.rotation.set(-.16,.23,0)
-   fx.rotation.copy(planet.rotation)
-   u.mode.value=i%2
-   fx.visible=false;planet.visible=true
-   render.render(world,camera)
-   back.getContext('2d').drawImage(render.domElement,0,0)
-   fx.visible=true;planet.visible=false
- }
- update(i*4+j*seconds[i]*.755/23,9,true,i)
+ u.mode.value=i%2
+ if(!j)update(i*4,9,true,i)
+ update(i*4+j/24*seconds[i]*.77,9,true,i)
  render.render(world,camera)
  c.fillStyle='#12171b';c.fillRect(0,0,576,640)
- c.drawImage(back,0,0);c.drawImage(render.domElement,0,0)
+ c.drawImage(render.domElement,0,0)
  c.fillStyle='#ffdda8';c.font='bold 19px sans-serif';c.fillText('0'+(i+1)+'   '+labels[i],24,615)
  c.fillStyle='#b1bbc4';c.font='15px sans-serif';c.fillText('BATTLEWORLD     /     9×',374,615)
  return out.toDataURL('image/jpeg',.94).split(',')[1]
@@ -75,7 +69,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
         await p.goto("http://localhost/");
         await p.addScriptTag({ content: js.outputFiles[0].text });
         await p.evaluate(() => window.ready);
-        for (let i = 0; i < 168; i++) {
+        for (let i = 0; i < 168; i += Number(process.env.REEL_STEP || 1)) {
             const data = await p.evaluate(
                 (i) => window.frame(Math.floor(i / 24), i % 24),
                 i

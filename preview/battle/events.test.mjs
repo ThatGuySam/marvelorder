@@ -32,3 +32,21 @@ test("all seven generated effects have distinct paths with finite 3D depth", () 
     update.dispose();
     assert.equal(group.children.length, 0);
 });
+
+test("the blast illuminates local terrain and fades completely when motion stops", async () => {
+    const { flashUniforms } = await import("./plasma.js");
+    const lights = flashUniforms(T);
+    const group = new T.Group();
+    const update = createEvents(group, lights, () => 0.48);
+    update(0, 9, true, 4);
+    const a = lights.radiance.value[0].r;
+    assert.ok(a > 0);
+    const point = lights.flash.value[0];
+    assert.ok(Math.abs(Math.hypot(point.x, point.y, point.z) - 1) < 1e-6);
+    assert.ok(point.w > 0);
+    update(0.7, 9, true, 4);
+    assert.ok(lights.radiance.value[0].r < a);
+    update(0.8, 9, false);
+    assert.ok(lights.radiance.value.every((c) => c.getHex() === 0));
+    update.dispose();
+});

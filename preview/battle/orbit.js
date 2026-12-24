@@ -214,7 +214,7 @@ try {
     window.onresize();
     const tex = await new T.TextureLoader().loadAsync("plates.png");
     group.add(surface(tex, uniforms));
-    const events = createEvents(group);
+    const events = createEvents(group, uniforms);
     reduced.addEventListener("change", () => {
         dirty = true;
     });
