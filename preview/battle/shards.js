@@ -534,7 +534,20 @@ export function shards(plates, uniforms) {
     // only on its exposed wall. The metallic rear plates catch a broad key.
     float h=p.b+.16*m.mottling+.1*m.chips;
     float wear=p.a+.18*m.mottling+.21*m.chips;
+    // The wind curves around the western sea and crosses the northern
+    // plate. On the copper shoulder, streaks run down the face instead.
     vec3 sweep=vec3(point.x,point.y-.27*point.x-.096*sin(8.*point.x),point.z);
+    // The small green cape at the far limb sits outside the polar pack.
+    bool greenCape=id>1.5 && id<2.5 && point.x<-.55;
+    float iceLine=point.x+.754-1.101*(point.y-.303)*(point.y-.303);
+    if(id<1.5){
+        float surf=point.x+.712-1.17*(point.y-.31)*(point.y-.31);
+        sweep.xy=vec2(point.y,surf+.009*m.mottling);
+    }else if(id<2.5 && !greenCape){
+        sweep.y=point.y+.227*point.x+.434*point.x*point.x+.006*m.mottling;
+    }else if(id>3.5 && id<4.5 && point.x>-.25){
+        sweep.xy=vec2(point.y,point.x+.687*point.y+.007*m.mottling);
+    }
     float streaks=field3(sweep*vec3(11.,103.,25.)+.73*m.mottling);
     float grain=field3(sweep*vec3(37.,419.,103.)+1.15*streaks);
     float stroke=streaks+.51*grain*(1.-smoothstep(.0007,.0024,span));
@@ -555,31 +568,42 @@ export function shards(plates, uniforms) {
         ground+=vec3(.317,.181,.043)*exp(-97.*abs(cliff))*(.811+.554*stroke);
         ground=mix(ground,vec3(.763,.433,.238),oxide);
         snow*=1.-.549*oxide;
-        float shadow=1.-smoothstep(.012,.052,abs(localP.x+.742-.197*localP.y+.024*m.mottling));
-        shadow*=smoothstep(.038,.195,localP.y)*(1.-smoothstep(.417,.609,localP.y));
         float cape=smoothstep(.19,.43,point.y)*(1.-smoothstep(-.55,-.433,point.x));
         float seam=abs(point.x+.591-.34*(point.y-.31)+.009*m.mottling);
         ground=mix(ground,vec3(.392,.571,.558),cape);
         ground+=vec3(.327,.248,.124)*cape*exp(-82.*seam);
-        snow=mix(snow,smoothstep(.24,.549,trace+.411*stroke+.571*wear),.72*cape);
-        // Thin ice follows the sweep of the exposed western wall.
-        float curl=point.x-.481*point.y*point.y+.044*sin(9.*point.y+1.3);
-        vec3 fan=vec3(126.*curl,12.*point.y,22.*point.z)+.604*shore;
-        float band=field3(fan);
-        float glint=field3(3.16*fan+band)*(1.-smoothstep(.00084,.00256,span));
-        float floe=smoothstep(-.039,.353,band+.368*glint+.166*m.chips);
-        float openSea=1.-smoothstep(-.66,-.446,point.x);
-        snow=mix(snow,floe,.031+.31*openSea);
-        ground+=vec3(.06,.119,.14)*openSea*(.55+band);
-        trace+=glint*.887;
+        snow=mix(snow,smoothstep(.24,.549,.411*stroke+.571*wear),.72*cape);
+        // The western ice pack turns around a dark channel. At the
+        // southern bend the current combs its broken edge into long wisps.
+        float eddy=field3(localP*vec3(13.,9.,17.)+3.576);
+        float flow=iceLine+.034*eddy+.008*m.mottling+.008*shore;
+        vec3 stream=vec3(137.*flow,17.*point.y,9.*point.z);
+        float band=field3(stream);
+        float glint=field3(3.09*stream+.46*band)*(1.-smoothstep(.00086,.00243,span));
+        float lace=field3(8.71*stream+.77*glint+.53*band)*(1.-smoothstep(.00024,.00087,span));
+        float floe=band+.71*glint+.478*lace+.417*shore+.331*m.chips;
+        float apron=1.-smoothstep(.043,.17,abs(iceLine+.036));
+        float blue=smoothstep(-.135,.112,point.y)*(1.-smoothstep(.284,.467,point.y));
+        float scud=smoothstep(-.069,.159,floe+.507*eddy+.241-.227*blue);
+        float ice=smoothstep(-.052,.014,flow);
+        vec3 sea=mix(vec3(.029,.748,.879),vec3(.084,.474,.541),ice);
+        sea*=1.+.431*eddy+.358*floe;
+        snow=mix(snow,scud,.937*apron);
+        ground=mix(ground,sea,.955*apron);
+        trace=glint*.747+lace*.512;
+        float shadow=(1.-smoothstep(.009,.039,abs(flow-.042)))*smoothstep(.196,.315,point.y);
         ground*=1.-.783*shadow;
         snow*=1.-.94*shadow;
+        // A line of broken ice and sunlit rock on the inner side.
+        float rim=exp(-111.*abs(point.x+.586-.571*(point.y-.319)+.011*m.chips));
+        ground+=vec3(.516,.39,.057)*rim;
     }else if(id<2.5){
         ground=mix(vec3(.726,.509,.293),vec3(.366,.451,.184),smoothstep(.21,.67,h));
         float melt=field3(sweep*vec3(9.,52.,37.)+m.mottling*.64);
         // Fine ice follows the curve of the ridge. Kill wind scours before
         // they get narrower than a pixel to avoid sparkling during a pan.
-        float cut=point.y+.497*point.x*point.x-.016*melt+.012*m.mottling;
+        float cut=greenCape ? point.y+.497*point.x*point.x-.016*melt+.012*m.mottling
+                              : sweep.y-.021*melt+.003*m.mottling;
         vec3 flow=vec3(13.*point.x,89.*cut,19.*point.z);
         float fan=field3(flow)+.33*melt;
         float lines=field3(flow*3.072+.39*fan);
@@ -590,7 +614,7 @@ export function shards(plates, uniforms) {
         ground+=vec3(.198,.187,.132)*shelf;
         ground=mix(ground,vec3(.107,.511,.611),smoothstep(.659,.806,point.y));
         ground*=.941+.36*fan+.374*trace;
-        if(point.x<-.702){
+        if(greenCape){
             float forest=smoothstep(.06,.204,point.z+.056*m.mottling);
             ground=mix(vec3(.015,.535,.218),vec3(.037,.288,.115),forest);
             float knoll=field3(localP*vec3(89.,43.,49.)+m.mottling);
@@ -615,7 +639,7 @@ export function shards(plates, uniforms) {
         snow+=.25*smoothstep(-.29,.035,point.x)*smoothstep(.103,.228,point.y);
         ground=mix(ground,vec3(.643,.328,.402),smoothstep(.19,.34,point.y));
         float arrow=smoothstep(-.008,.087,point.x)*(1.-smoothstep(.257,.319,point.y));
-        ground=mix(ground,vec3(.991,.194,.066),arrow);
+        ground=mix(ground,vec3(.951,.218,.079),arrow);
         snow*=1.-.808*arrow;
         float tide=smoothstep(-.36,-.188,point.x)*smoothstep(.288,.434,point.y);
         snow=mix(snow,smoothstep(.094,.593,wear+.449*grain+.42*stroke),.76*tide);
@@ -644,7 +668,7 @@ export function shards(plates, uniforms) {
         float edge=smoothstep(.67,.934,part.z+.21*stroke);
         top+=tip*vec3(.371,.208,.161)*(.387+.899*edge+.82*stroke);
     }
-    if(id>1.5 && id<2.5 && point.x>-.55){
+    if(id>1.5 && id<2.5 && !greenCape){
         float center=1.-smoothstep(.104,.42,length((localP.xy-vec2(.04,.603))*vec2(.91,1.48)));
         top+=vec3(.354,.174,.178)*center*(.783+.499*stroke);
     }
@@ -685,27 +709,53 @@ export function shards(plates, uniforms) {
         vec3 glints=vec3(.647,.563,.518)*1.079*broken*(.461+.621*lit);
         glints*=.579+.58*smoothstep(.092,.584,max(sun,bounce));
         if(id<1.5){
-            // A long polished edge on the western lip.
-            float arc=point.x+.463-.456*(point.y-.16)*(point.y-.16);
-            float glaze=exp(-34.*abs(arc+.018+.014*stroke+.018*chip));
+            // Sun reflected along the ice, strongest where it breaks up.
+            float line=point.x+.463-.453*(point.y-.164)*(point.y-.164);
+            float glaze=exp(-46.*abs(line+.018+.014*stroke+.018*chip));
             top+=vec3(.591,.637,.711)*glaze*(.26+stroke+.446*m.chips);
             float bay=smoothstep(-.768,-.635,point.x)*(1.-smoothstep(-.666,-.491,point.x));
-            top*=1.-.041*bay*(1.-scuff);
-            top+=glints*(.472+.859*bay);
-            top+=vec3(.313,.117,.043)*.122*smoothstep(-.632,-.534,point.x)*(1.-smoothstep(.083,.26,point.y))*lit;
+            top*=1.-.296*bay*(1.-scuff);
+            top+=glints*(.281+1.005*bay);
+            float openSea=1.-smoothstep(.02,.147,abs(iceLine+.07));
+            float edge=abs(iceLine-.012+.009*chip+.007*trace);
+            float reflection=exp(-74.*edge)*smoothstep(.098,.27,point.y);
+            top+=vec3(.206,.426,.387)*reflection*(.765+.747*chip+.854*trace);
+            top+=vec3(.51,.631,.737)*openSea*(.126+.617*stroke+.511*trace);
+            // Rose light along the inward-facing ice, blue light on the sea.
+            float bank=smoothstep(-.718,-.573,point.x)*(1.-smoothstep(.435,.536,point.y));
+            float lee=smoothstep(.253,.47,point.y);
+            top*=1.-vec3(.047,.162,.095)*bank;
+            top+=vec3(.303,.073,.046)*lee*(.344+stroke);
+            float foam=1.-smoothstep(.016,.143,abs(point.x+.659+.271*point.y));
+            top+=vec3(.48,.57,.534)*foam*(1.-smoothstep(-.142,.051,point.y))*(.04+.474*chip);
+            top+=vec3(.457,.212,.077)*.093*smoothstep(-.632,-.534,point.x)*(1.-smoothstep(.083,.26,point.y))*lit;
         }else if(id<2.5){
-            float crown=1.-smoothstep(.481,.78,point.y);
-            float rake=point.y+.214*point.x+.196*point.x*point.x+.016*m.mottling;
+            float crown=1.-smoothstep(.509,.76,point.y);
+            float rake=greenCape?point.y+.214*point.x+.196*point.x*point.x+.016*m.mottling
+                           :sweep.y+.004*m.mottling+.004*stroke;
             vec3 wind=vec3(14.*point.x,139.*rake,46.*point.z);
             float ridge=field3(wind+.41*trace);
             float lines=field3(wind*3.84+.421*ridge)*(1.-smoothstep(.001,.003,span));
-            float cover=smoothstep(-.182,.368,ridge+.613*lines-.783*stroke);
-            float scoured=smoothstep(-.302,.313,point.x)*crown;
-            top=mix(top,vec3(.299,.408,.169)*(.899+.52*ridge),.191*cover*scoured);
+            float cover=greenCape?smoothstep(-.182,.368,ridge+.613*lines-.783*stroke)
+                            :smoothstep(-.217,.163,ridge+.611*lines-.683*stroke);
+            float scoured=smoothstep(-.21,.41,point.x)*crown;
+            float melt=smoothstep(.038,.223,point.x-.044*ridge+.023*trace);
+            vec3 bed=mix(vec3(.51,.314,.142),vec3(.341,.424,.191),melt);
+            float current=greenCape?0.:.121*trace+.182*ridge+.096*lines;
+            top=mix(top,bed*(1.112+.52*ridge+.648*current),.162*cover*scoured);
+            top+=vec3(.87,.953,.957)*current*crown*(.914+.329*m.chips);
+            // A shallow green slope below the crests where the snow thins.
+            float thaw=smoothstep(.044,.277,point.x+.047*ridge)*(1.-smoothstep(.49,.607,point.y));
+            top*=1.-vec3(.136,.106,.353)*thaw*(.865+.47*stroke+.457*chip);
+            top+=vec3(.172,.166,.169)*thaw*(trace+.491*lines);
             top+=vec3(.334,.276,.295)*.081*(1.-cover)*crown+glints*.257;
+            top*=1.-vec3(.047,.139,.077)*scoured*(.812+.489*chip);
         }else if(id<3.5){
-            top*=.892+.433*stroke+.592*chip;
-            top+=glints*(.763+.448*scuff);
+            top*=.918+.447*stroke+.653*chip;
+            float iceCap=smoothstep(.274,.413,point.y);
+            float steep=smoothstep(-.138,.253,stroke+.52*chip+.436*m.mottling);
+            top+=vec3(.189,.105,.06)*iceCap*(.187+.737*steep);
+            top+=glints*(1.54+.675*scuff);
             float moss=1.-smoothstep(.019,.183,abs(point.x-.111+.027*m.mottling));
             top+=vec3(.338,.287,.168)*moss*(1.-smoothstep(-.39,-.157,point.y))*(.245+stroke+.448*scuff);
         }else{
@@ -717,8 +767,12 @@ export function shards(plates, uniforms) {
             // Ochre rock under the bright crest turns grey in shadow.
             float spur=smoothstep(.026,.204,point.x)*smoothstep(.212,.315,point.y);
             float striae=field3(vec3(146.*(point.x+.743*point.y),18.*point.y,31.*point.z)+.57*stroke);
-            top*=1.+spur*(.839*striae+.723*chip-.173);
-            top+=glints*spur*.911;
+            top*=1.+spur*(.957*striae+.587*chip-.143);
+            top+=glints*spur*1.034;
+            float rose=smoothstep(-.439,.191,point.y);
+            top*=mix(vec3(1.),vec3(1.048,.963,.977),rose);
+            float facet=smoothstep(.303,.412,point.y)*(1.-smoothstep(.061,.227,point.x));
+            top+=vec3(.283,.267,.274)*facet*max(.0,striae+.193+.496*stroke);
             float throat=1.-smoothstep(.023,.162,length((point.xy-vec2(-.046,.204))*vec2(.83,1.46)));
             top+=throat*vec3(.275,.207,.211)*(.343+stroke+.941*scuff);
         }

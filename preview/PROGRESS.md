@@ -953,3 +953,28 @@ has not been tested. The public guide is at 40a75c2.
 For further visual tuning, compare photo 5 with the upper pale plate and
 the curved cloud bands west of the opening. Preserve the night lights,
 the overhang and its shadow in oblique views.
+
+## Dec 25 · Ice and clouds
+
+Photo 5 shows bright ice curving around a dark western channel, with
+broken cloud bands above the northern lip. The previous surfaces had
+similar diagonal grain. The new ice follows the channel, the northern
+wind crosses the crest and fine lines on the darker plate run down its
+face. The high clouds and surface use separate layers. In compare.cjs
+the polar-front and ice-pack views give fixed close-ups of both.
+
+The first ice trials used a shared buffer when rendering the small
+insets. This made the lamps too large. q24139 and q24146 repeated the
+fit at each photo's own dimensions, which the final comparison also
+uses. q24147 caught a shadow reaching the southern embers. q24148
+measured the difference and q24151 confirmed the shorter shadow and
+the separate shading for the far green cape fixed it.
+
+q24152 passed all 23 tests and both UI checks, 26 motion checks, 23
+tile comparisons, depth recovery and pinch through 12×. Both dark-side
+close-ups and the four white or metal images matched the previous
+release pixel for pixel. All four orbital views improved in broad color.
+The camera and cut are unchanged. The release evidence and manifest
+are in .artifacts/battle/globe/review/horizon. Only the viewer script
+changed. Next refresh the guide and verify the live version before
+publishing to the same two Battleworld routes.
