@@ -1006,3 +1006,29 @@ For a device check, open https://marvelorder.com/battleworld/?view=core
 in iPhone Safari and drag sideways to see the rim cross the amber light.
 Pinch over the lamps in ?view=lights and turn the phone. Chromium passed
 these checks with mobile emulation. A physical iPhone remains untested.
+
+## Dec 25 · One shell, three finishes
+
+Starting from ec54fbd. Sam wants the same visible faults and overhangs
+across white and gold, full color and metal, with open space through
+the center, green light between the fragments and slow, large blasts
+across the visible terrain. Keep the night lights. Add the site name
+in a corner and a small affiliation notice along the bottom.
+
+Two independent read-only reviews of the public geometry and renders
+(q24192 and q24193) found that the split is in the materials. White
+and color emphasized different fracture fields. The tabletop view
+assigned a second hook to the opposite face. Test a single front scar
+and register the tabletop by camera angle. A shared mesh alone does
+not guarantee the seams look aligned.
+
+yt-dlp retrieved video-only streams from YouTube and X. At 15.19 s
+in the X clip green light runs through the main opening. At 49.42 s
+in the YouTube clip it also travels across the dark hemisphere.
+Reddit required authentication. Keep all private inputs out of Git
+and the viewer. The local check directory is .artifacts/battle/globe/review/shell.
+
+Next test viewport coverage and the scale of a single detonation. Then
+compare the registered landmarks, verify open space with a depth probe,
+check all three finishes at the same camera poses and verify mobile
+controls. Publish only Battleworld after the checks pass.
