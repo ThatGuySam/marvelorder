@@ -459,3 +459,12 @@ textarea {
         gap: 1px;
     }
 }
+@media (max-height: 360px) and (max-width: 471px) {
+    #tools {
+        grid-template-columns: repeat(2, 44px);
+        gap: 4px;
+    }
+    aside {
+        width: calc(100% - 128px);
+    }
+}

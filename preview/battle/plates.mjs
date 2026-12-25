@@ -35,14 +35,90 @@ const sites = Array.from({ length: 175 }, (_, i) => {
         a = i * 2.39996 + rand() * 0.14;
     return [r * cos(a), y, r * sin(a)];
 });
-// A second, coarser set covers the unseen longitudes without reflecting
-// the photographed continent or accumulating all sites near one pole.
-const coarse = Array.from({ length: 46 }, (_, i) => {
-    const y = 1 - (2 * (i + 0.5)) / 46,
-        r = sqrt(1 - y * y),
-        a = i * 2.39996 + 1.361 + rand() * 0.223;
-    return [r * cos(a), y, r * sin(a)];
-});
+// Follow the branches across the limb and the wrap in longitude.
+// Beyond the photos these are inferred. Angles and widths are in degrees
+// east of the camera-facing meridian, with the back at 180 degrees.
+const reverse = [
+    [
+        [72, 11, 0.8],
+        [79, 12, 1.6],
+        [88, 16, 1.1],
+        [99, 17, 1.9],
+        [108, 26, 3.3],
+        [107, 35, 2.4],
+        [119, 49, 0.38],
+    ],
+    [
+        [102, 20, 0.49],
+        [116, 15, 1.16],
+        [124, 6, 0.63],
+        [133, -1, 2.25],
+        [148, -4, 1.94],
+        [160, -14, 3.26],
+        [173, -13, 4.54],
+        [189, -19, 3.44],
+        [198, -17, 2.37],
+        [214, -12, 0.61],
+        [232, -14, 0.18],
+    ],
+    [
+        [139, 56, 0.04],
+        [147, 47, 1.72],
+        [146, 32, 1.03],
+        [154, 24, 1.49],
+        [167, 21, 1.13],
+        [182, 30, 2.6],
+        [195, 27, 1.17],
+        [201, 23, 0.17],
+    ],
+    [
+        [167, 21, 0.41],
+        [164, 11, 1.84],
+        [170, 5, 0.88],
+        [174, -11, 1.56],
+    ],
+    [
+        [230, 63, 0.29],
+        [219, 57, 2.34],
+        [212, 42, 3.57],
+        [219, 35, 0.83],
+        [222, 21, 1.49],
+        [237, 12, 3.64],
+        [241, 1, 1.94],
+        [254, -6, 1.04],
+        [269, -5, 0.39],
+    ],
+    [
+        [241, 1, 0.91],
+        [239, -11, 1.08],
+        [232, -14, 0.18],
+    ],
+    [
+        [214, -12, 1.04],
+        [210, -29, 2.89],
+        [215, -37, 1.67],
+        [231, -44, 1.24],
+        [244, -53, 0.48],
+    ],
+    [
+        [142, -4, 0.81],
+        [138, -15, 1.05],
+        [124, -25, 2.22],
+        [117, -46, 0.52],
+    ],
+    [
+        [153, -56, 0.26],
+        [161, -44, 1.5],
+        [176, -41, 2.46],
+        [187, -35, 0.21],
+    ],
+    [
+        [250, -35, 0.67],
+        [258, -23, 2.28],
+        [275, -24, 1.76],
+        [287, -30, 0.68],
+    ],
+];
 function cracks(x, y, z, points) {
     let a = -9,
         b = -9;
@@ -90,9 +166,10 @@ const faults = [
     [
         [-0.699, 0.38, 0.026],
         [-0.768, 0.1, 0.018],
-        [-0.665, -0.106, 0.027],
-        [-0.52, -0.358, 0.017],
-        [-0.54, -0.475, 0.062],
+        [-0.762, -0.044, 0.035],
+        [-0.719, -0.246, 0.046],
+        [-0.64, -0.365, 0.079],
+        [-0.54, -0.475, 0.045],
         [-0.687, -0.463, 0.032],
     ],
     [
@@ -244,18 +321,26 @@ for (let j = 0; j < H; j++) {
             v = y + 0.055 * (grain + n(17)) + 0.08 * n(7),
             w = z + 0.06 * rock;
         const cell = cracks(u, v, w, sites);
-        const back = cracks(u, v, w, coarse) * 0.714 - 0.014;
-        // Front distances stop at z = 0. Reach 100% of the far-side
-        // field there, including at the poles, so the hard cutoff is invisible.
-        const side = smooth(clamp(1 - z / 0.26));
+        const side = smooth(clamp((0.314 - z) / 0.443));
+        let back = 0;
+        if (side > 0) {
+            const lon = (l * 180) / PI + (l < 0 ? 360 : 0);
+            const bend = rock * 0.64 + n(8) * 0.89;
+            const latAngle = (lat * 180) / PI;
+            const dx = (3.6 * bend + 3.32 * n(4)) / max(0.52, r);
+            const dy = 2.54 * (grain + n(13)) + 4.39 * n(5);
+            back = (fault(lon + dx, latAngle + dy, reverse) * PI) / 180;
+        }
         const base = cell * 0.66 + 0.017 + 0.032 * mass;
-        const main = z > 0 ? fault(mix(x, u, 0.6), mix(y, v, 0.6), faults) : 0;
-        const opening = min(base, mix(main, back, side));
+        const main =
+            side < 1 ? fault(mix(x, u, 0.6), mix(y, v, 0.6), faults) : 0;
+        const opening = min(base, mix(min(0.12, main), min(0.12, back), side));
         const energy =
-            z > 0 ? fault(x + 0.021 * rock, y + 0.023 * rock, currents) : 1;
+            side < 1 ? fault(x + 0.021 * rock, y + 0.023 * rock, currents) : 1;
         const glow = mix(
             clamp(0.809 - 8.95 * energy),
-            0.7 * clamp(0.742 - 8.3 * abs(back)),
+            clamp(0.767 - 8.1 * abs(back + 0.027)) *
+                clamp(0.587 + 0.64 * mass + 0.34 * rock),
             side
         );
         const k = j * (W * 4 + 1) + 1 + i * 4;

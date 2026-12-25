@@ -1,6 +1,7 @@
 import * as T from "three";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { outlines } from "./shards.js";
 import { terrain } from "./tiles.js";
 import { cutWindow, innerRadius, overhang } from "./cavity.js";
 
@@ -191,4 +192,45 @@ test("the inner lining and undercut stay in the visible set during an oblique cl
                     }
         assert.ok(tested > 0);
     }
+});
+
+// Ledges can overhang a neighbor, but a second trace of the same piece
+// would cover most of one footprint. Sample the authored outlines before
+// the smaller irregular bevels and side walls are extruded.
+test("no raised piece is mostly a duplicate of another outline", () => {
+    const samples = outlines.map(([, , ring]) => {
+        const contour = ring.map(([x, y]) => new T.Vector2(x, y));
+        const triangles = T.ShapeUtils.triangulateShape(contour, []);
+        const covered = new Set();
+        const p = new T.Vector3();
+        for (const indices of triangles) {
+            const triangle = new T.Triangle(
+                ...indices.map(
+                    (i) => new T.Vector3(contour[i].x, contour[i].y, 0)
+                )
+            );
+            const { min, max } = new T.Box3().setFromPoints([
+                triangle.a,
+                triangle.b,
+                triangle.c,
+            ]);
+            for (let x = Math.ceil(min.x * 400); x <= max.x * 400; x++)
+                for (let y = Math.ceil(min.y * 400); y <= max.y * 400; y++)
+                    if (triangle.containsPoint(p.set(x / 400, y / 400, 0)))
+                        covered.add(1024 * x + y);
+        }
+        assert.ok(covered.size > 0);
+        return covered;
+    });
+    for (let i = 0; i < samples.length; i++)
+        for (let j = 0; j < i; j++) {
+            let count = 0;
+            const a = samples[i],
+                b = samples[j];
+            for (const k of a) if (b.has(k)) count++;
+            assert.ok(
+                count < 0.5 * Math.min(a.size, b.size),
+                "Check overlapping plates " + i + " and " + j
+            );
+        }
 });

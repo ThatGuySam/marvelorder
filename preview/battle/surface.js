@@ -65,7 +65,7 @@ void main(){
     // Resolve dependent samples and derivatives before a divergent
     // discard. Otherwise adjacent pixels can select a different mip
     // when returning to the very same camera.
-    float contact=mix(1.,texture2D(shadowAtlas,.5+.5*q).r,step(0.,P.z));
+    float contact=mix(1.,texture2D(shadowAtlas,.5+.5*q).r,smoothstep(.008,.131,P.z));
     float span=footprint(stone);
     if(innerDepth>=${openingDepth})discard;
     Mineral m=mineral(stone,span);
@@ -203,17 +203,18 @@ void main(){
     // and the rib band, so its walls cannot drift through the covering pieces.
     float throat=smoothstep(.547,.784,q.y);
     float shade=1.-smoothstep(.442,.519,p.g+.016*m.mottling);
-    float cavity=max(shade,(1.-land)*.269*(.345+.655*sun))*front;
+    float cavity=max(shade,(1.-land)*mix(.43,.269,front)*(.345+.655*sun));
     vec3 pit=vec3(.021,.031,.04)*(.753+.71*h+.215*m.mottling);
     color=mix(color,pit,cavity);
     // The northern hook is part of the same distance field as the cut
     // beneath it. Keep the snow and wind clear of the exposed fracture.
-    float notch=front*(1.-smoothstep(.466,.536,d))*smoothstep(.51,.681,q.y);
+    float notch=front*(1.-smoothstep(.472,.548,d))*smoothstep(.51,.681,q.y);
     color=mix(color,vec3(.022,.047,.057)*(.74+.497*h),max(notch,throat*shade*front));
+    color*=1.-notch*.319;
     float gulf=abs(q.x+.681+.06*sin(8.*q.y)+.016*m.mottling);
     float nightBay=1.-smoothstep(.091,.198,length((q-vec2(-.678,-.351))*vec2(1.03,.794))+.014*m.mottling);
     float crevice=1.-smoothstep(.054,.105,gulf);
-    color=mix(color,vec3(.027,.057,.065)*(.86+.48*h),front*max(nightBay,crevice*(1.-smoothstep(.22,.558,q.y))));
+    color=mix(color,vec3(.027,.057,.065)*(.86+.48*h),front*(1.-land)*max(nightBay,crevice*(1.-smoothstep(.22,.558,q.y))));
     if(front>0. && q.x<-.25){
         // The sun catches the outer edge of the green band before it
         // plunges into shadow at the southern tip of the western gap.
@@ -234,7 +235,7 @@ void main(){
     }
     float fissure=abs(q.x+.724-.111*q.y+.093*pow(abs(q.y-.173),2.)+.015*m.chips);
     float shelf=smoothstep(-.454,-.299,q.y)*(1.-smoothstep(-.08,.07,q.y));
-    color*=1.-.695*front*shelf*(1.-smoothstep(.016,.109,fissure));
+    color*=1.-.578*front*shelf*(1.-land)*(1.-smoothstep(.016,.109,fissure));
     float coastLight=field3(P*vec3(216.,392.,318.));
     float sparkle=smoothstep(.148,.398,coastLight+.185*m.chips);
     float islands=smoothstep(-.184,.148,q.y)*(1.-smoothstep(.36,.524,q.y));
@@ -242,6 +243,9 @@ void main(){
 
     color*=1.-.273*exp(-42.*abs(d-.491));
     color*=.417+.583*contact;
+    // Faint light scattered by the warm breaks under the night hemisphere.
+    float bounce=front*(1.-sun)*(1.-smoothstep(.16,.83,length(q-vec2(.24,.156))));
+    color+=vec3(.076,.042,.026)*bounce*(.864+.27*m.mottling+.719*m.chips);
     // Sunlight reaches the water through breaks between the lifted plates.
     float basin=1.-smoothstep(.013,.092,abs(q.x+.613+.09*sin(7.*q.y)+.021*m.mottling));
     color+=vec3(.654,.531,.579)*sparkle*basin*islands*front;
@@ -263,7 +267,7 @@ void main(){
     // The northern gap has a sheer, broken lip above the green shoulder.
     float spur=abs(q.y-.661-.58*q.x-.028*m.mottling);
     float spandrel=smoothstep(-.388,-.241,q.x)*(1.-smoothstep(-.137,-.018,q.x));
-    float jetCut=exp(-44.*spur)*spandrel*front;
+    float jetCut=exp(-44.*spur)*spandrel*front*(1.-land);
     color*=1.-.764*jetCut;
     float lee=smoothstep(.713,.915,-P.x)*(1.-smoothstep(-.36,.09,P.y))*front;
     // The blue shelf ends in a deep shadow before reaching the south.
@@ -363,6 +367,7 @@ function atmosphere(uniforms) {
                 cloud=mix(cloud,smoothstep(.039,.612,cloud),storm*.914);
                 float shelf=air*smoothstep(.471,.698,-p.x)*(1.-smoothstep(.182,.43,p.y));
                 cloud*=1.-.761*shelf;
+                cloud*=.65+.35*air;
                 float limb=abs(n.z-.291);
                 float glow=(.689*exp(-limb*63.)+.161*exp(-limb*8.))*sun;
                 glow+=.062*sun*exp(-limb*4.)*smoothstep(-.19,.52,layer+jet);

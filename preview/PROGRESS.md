@@ -1080,3 +1080,26 @@ and 6×. See shell/trial4/angles and shell/trial5 in local review evidence.
 Next compare lighting and the lower gallery again, especially in the
 casting, check the effect landing zones against this shell and run the
 release build. The previous Battleworld Worker is still live.
+
+### 25 Dec · Register both rims on one shell
+
+The third independent review (q24234) marked a dark bay near (−.72,
+−.25) and two overlapping plate ends. Sampling the atlas confirmed the
+bay had no trough. The distance channel there is now .396 instead of
+.573. All three finishes cut the same bay. Merge the overlapping ends
+in the north and south and check every pair for accidental repetition
+in tiles.test.mjs. The inferred rear continues the lateral faults
+around the sphere. Its long rifts replace the regular polygon pattern.
+
+q24239 verified all four 1K channels against 4K averages. q24242 lowered
+mean RGB error on all eight fixed photo crops against trial4. Improving
+the fill, metal reflections and amber light changed the three main
+errors from 24.43, 19.57, 36.95 to 23.47, 18.49, 33.97 in photo order.
+These compare colors and include the background. q24243 caught an
+overlap in a short 440 × 320 window. q24246 passed the shader, unit,
+corner, browser and layout checks including 19 sizes after the fix.
+
+q24245 sampled 520 impacts on each of eight views. All 4,160 centers
+hit visible geometry, including the back of the hollow. See the local
+shell/checks/ember2 sequence. Next remove the hard edge where a smoke
+volume intersects that wall and recheck the lighting before release.
