@@ -1095,7 +1095,7 @@ q24239 verified all four 1K channels against 4K averages. q24242 lowered
 mean RGB error on all eight fixed photo crops against trial4. Improving
 the fill, metal reflections and amber light changed the three main
 errors from 24.43, 19.57, 36.95 to 23.47, 18.49, 33.97 in photo order.
-These compare colors and include the background. q24243 caught an
+These compare colors inside 94% of the disc radius. q24243 caught an
 overlap in a short 440 × 320 window. q24246 passed the shader, unit,
 corner, browser and layout checks including 19 sizes after the fix.
 
@@ -1117,3 +1117,23 @@ q24249 matched every pixel between the normal and uncropped 392-patch
 draws in 31 views. q24250 passed the unit, shader, browser, corner and
 phone checks with the new depth test. Next compare the metal shoulder
 and the upper white opening with their reference angles.
+
+### 25 Dec · Broken courses under the main opening
+
+Compared the revised copper shelf, reflected bands, white rim, green
+mist and amber source against the fitted photographs. q24276 measured
+20.53, 17.27 and 31.56 for photos 1, 5 and 6, down from 24.43, 19.57
+and 36.95 on the first shared shell. A separate surface for each photo
+used to score better. Keep the geography continuous between finishes.
+
+The first close passes showed spikes and some low ledges inside the
+empty volume. The supports now angle under broken stone courses.
+q24270 found every triangle clear of the inner radius. q24274 passed
+29 tests, shader linking, corners, ui-check, 19 screen sizes and the
+browser suite. The impact shortcut held its position through a change
+of finish. Its wave reached 15.4% of a globe radius after 10.5 seconds
+in this sample. The scale and durations in events.js are designed.
+
+See shell/checks/turnsA for the quarter turns. Next check the lighting
+of the inferred rear, then build and verify the isolated release. The
+previous Battleworld Worker remains live.

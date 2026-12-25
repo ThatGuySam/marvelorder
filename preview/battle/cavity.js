@@ -98,7 +98,7 @@ vec3 innerWall(vec3 base,vec3 q,Mineral m,float span,float depth) {
         vec3 bronze=mix(vec3(.202,.173,.153),vec3(.537,.389,.203),.34+grain*.41);
         float vein=smoothstep(.147,.391,grain+.469*fold);
         bronze+=vec3(.619,.453,.196)*(vein*.301+.249*top+.336*lower+.542*glint);
-        return mix(base,bronze*(.69+.31*shade)*(.41+.726*fade),reveal);
+        return mix(base,bronze*(.69+.31*shade)*(.668+.726*fade),reveal);
     }
     float metal=step(1.5,mode);
     vec3 basalt=mix(vec3(.083,.137,.147),vec3(.268,.151,.109),1.-smoothstep(-.12,.32,q.y));
@@ -110,7 +110,7 @@ vec3 innerWall(vec3 base,vec3 q,Mineral m,float span,float depth) {
     float dim=smoothstep(.054,.435,depth)*(.43+.47*face+.54*fold);
     stone+=light*dim*(.038+.223*lower+.283*top+.267*glint+.132*ledge);
     stone+=vec3(.56,.717,.76)*(top*.129+lower*.122)*shade;
-    stone+=mix(vec3(.947,.408,.179),vec3(.129,.551,.527),metal)*hot*(.34+.413*face+.22*grain);
+    stone+=mix(vec3(.947,.408,.179),vec3(.129,.551,.527),metal)*hot*(.494+.413*face+.22*grain);
     stone*=.419+.581*distant;
     return mix(base,stone,reveal);
 }

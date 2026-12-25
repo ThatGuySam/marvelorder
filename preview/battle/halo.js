@@ -23,10 +23,11 @@ export function halo(uniforms) {
         }
         indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
     }
-    source(-0.216, 0.401, 0.76, 0.181, 0.757);
+    source(-0.216, 0.365, 0.76, 0.181, 0.546);
     source(-0.257, 0.291, 0.637, 0.149, 0.492);
     source(-0.214, 0.145, 0.662, 0.121, 0.284);
-    source(-0.109, 0.013, 0.581, 0.133, 0.238);
+    source(-0.109, 0.013, 0.581, 0.156, 0.268);
+    source(-0.182, -0.089, 0.703, 0.192, 0.256);
     source(0.038, -0.149, 0.794, 0.149, 0.451);
     source(0.035, -0.285, 0.997, 0.096, 0.451);
     source(-0.645, -0.323, 0.753, 0.127, 0.361);
@@ -113,6 +114,8 @@ export function halo(uniforms) {
                     dust+=glow*exp(-4.*t*t);
                 }
                 float air=.229*exp(-3.43*r)+.376*dust*exp(-7.52*r);
+                float spill=1.-smoothstep(.231,.427,length(localP.xy-vec2(-.16,-.032)));
+                air+=metal*spill*(.524+.102*dust)*exp(-2.62*r);
                 vec3 c=tint*light.y*air*mask;
                 gl_FragColor=vec4(c,c.g);
             }`,

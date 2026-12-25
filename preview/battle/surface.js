@@ -152,7 +152,7 @@ void main(){
     rock+=vec3(.151,.091,.049)*north;
     float eastIce=smoothstep(.167,.343,P.x)*smoothstep(.541,.784,P.y)*front;
     rock+=vec3(.156,.173,.178)*eastIce;
-    vec3 dark=mix(vec3(.088,.056,.066),vec3(.093,.119,.086),smoothstep(.165,.73,h));
+    vec3 dark=mix(vec3(.085,.056,.066),vec3(.093,.083,.086),smoothstep(.165,.73,h));
     dark+=vec3(.086,.034,.014)*front*exp(-4.*length(q-vec2(.178,.116)));
     float haze=abs(q.y-.139+.027*sin(q.x*6.1)+.008*m.mottling);
     dark+=vec3(.032,.083,.012)*front*exp(-68.*haze)*smoothstep(.36,.54,h);
@@ -164,7 +164,7 @@ void main(){
     dark+=front*vec3(.023,.024,.011)*(1.-smoothstep(.095,.334,range));
     dark*=1.-.176*front*dent;
     dark+=front*vec3(.013,.031,.013)*catchLight;
-    dark*=.593+.562*smoothstep(-.455,.264,P.y);
+    dark*=.662+.562*smoothstep(-.455,.264,P.y);
     // Low-angle light separates the ridges even on the unlit hemisphere.
     // Restrict the finest facets to patches that are large enough to resolve.
     vec2 glow=textureLod(emission,st,0.).rg;
@@ -228,10 +228,10 @@ void main(){
         float coastSun=smoothstep(.033,.136,q.y)*(1.-smoothstep(.389,.592,q.y));
         color+=vec3(.027,.039,.062)*cape*sun;
         color+=front*sun*squall*coastSun*vec3(.51,.447,.394)*(.436+.711*glint);
-        color+=vec3(.213,.513,.414)*front*frostEdge*sun*(.136+.784*glint);
+        color+=vec3(.213,.449,.414)*front*frostEdge*sun*(.136+.784*glint);
         color*=1.-.238*front*squall*(1.-smoothstep(-.16,.034,q.y));
         color*=1.-.529*cape*nightBay;
-        color+=vec3(.642,.437,.247)*front*sun*smoothstep(.106,.373,q.y)*exp(-61.*abs(q.x+.87-.27*q.y*q.y));
+        color+=vec3(.71,.437,.247)*front*sun*smoothstep(.106,.373,q.y)*exp(-61.*abs(q.x+.87-.27*q.y*q.y));
     }
     float fissure=abs(q.x+.724-.111*q.y+.093*pow(abs(q.y-.173),2.)+.015*m.chips);
     float shelf=smoothstep(-.454,-.299,q.y)*(1.-smoothstep(-.08,.07,q.y));
@@ -242,27 +242,27 @@ void main(){
     color+=vec3(1.072,.927,.842)*sparkle*front*crevice*islands;
 
     color*=1.-.273*exp(-42.*abs(d-.491));
-    color*=.417+.583*contact;
+    color*=.34+.583*contact;
     // Faint light scattered by the warm breaks under the night hemisphere.
     float bounce=front*(1.-sun)*(1.-smoothstep(.16,.83,length(q-vec2(.24,.156))));
-    color+=vec3(.076,.042,.026)*bounce*(.864+.27*m.mottling+.719*m.chips);
+    color+=vec3(.054,.036,.026)*bounce*(.94+.27*m.mottling+.719*m.chips);
     // Sunlight reaches the water through breaks between the lifted plates.
     float basin=1.-smoothstep(.013,.092,abs(q.x+.613+.09*sin(7.*q.y)+.021*m.mottling));
     color+=vec3(.654,.531,.579)*sparkle*basin*islands*front;
     color+=vec3(.169,.049,.124)*front*basin*islands*(.817+.73*m.mottling);
     float ember=1.-smoothstep(.013,.059,abs(q.x-.096-.189*q.y+.009*m.mottling));
     ember*=1.-smoothstep(.087,.143,abs(q.y+.085));
-    color+=front*ember*vec3(.176,.101,.062)*(.876+.49*m.chips);
+    color+=front*ember*vec3(.1,.101,.062)*(.876+.49*m.chips);
     float deep=smoothstep(.034,.12,-P.y)*smoothstep(.084,.36,P.x);
-    color*=1.-.16*deep;
+    color*=1.-.1*deep;
     float rim=pow(1.-clamp(N.z,0.,1.),4.);
     color+=vec3(.038,.68,.94)*rim*(.027+sun*.61);
     color+=west*vec3(.024,.092,.086)*sun;
     float iceLight=smoothstep(.215,.591,P.y)*smoothstep(.417,.809,-P.x);
-    color+=front*sun*iceLight*vec3(.296,.106,.078);
+    color+=front*sun*iceLight*vec3(.321,.106,.078);
     float storm=smoothstep(.721,.86,q.y)*(1.-smoothstep(.041,.292,q.x))*front;
     color+=vec3(.261,.083,.073)*storm*sun*smoothstep(.017,.474,h)*(1.-.947*notch);
-    color*=1.-.135*front*notch;
+    color*=1.-.083*front*notch;
     color+=vec3(.076,.079,.067)*storm*sun*smoothstep(.38,.76,h)*(1.-notch);
     // The northern gap has a sheer, broken lip above the green shoulder.
     float spur=abs(q.y-.661-.58*q.x-.028*m.mottling);
@@ -271,12 +271,12 @@ void main(){
     color*=1.-.764*jetCut;
     float lee=smoothstep(.713,.915,-P.x)*(1.-smoothstep(-.36,.09,P.y))*front;
     // The blue shelf ends in a deep shadow before reaching the south.
-    color*=1.-.174*lee;
+    color*=1.-.106*lee;
     color+=lee*vec3(.019,.149,.181)*exp(-77.*abs(P.x+.876-.148*P.y));
     // Sunset through the upper ice, with a hot rim facing the opening.
     vec2 aurora=q-vec2(.406,.603);
     float sunset=1.-smoothstep(.033,.238,length(aurora*vec2(.752,1.45))+.058*m.mottling);
-    color+=front*sunset*vec3(.239,.087,.096)*(.64+.645*m.chips);
+    color+=front*sunset*vec3(.205,.087,.096)*(.64+.645*m.chips);
     float needle=abs(q.x-.557-.083*sin(9.*q.y)-.034*m.mottling);
     color+=vec3(.331,.172,.107)*exp(-73.*needle)*sunset*front*(.716+1.62*m.chips);
     if(innerDepth>.001) color=innerWall(color,localP,m,span,innerDepth);

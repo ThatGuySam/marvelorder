@@ -41,8 +41,8 @@ export function vault(uniforms) {
                     float shaft=p.x+.157+.42*p.y-.132*p.z+.083*cloud+.033*plume;
                     float curtain=exp(-38.*abs(shaft))*(1.-smoothstep(.18,.42,abs(p.y-.128)));
                     vec3 green=mix(vec3(.165,.856,.382),vec3(.062,.709,.639),metal);
-                    vec3 warm=mix(vec3(1.,.502,.205),vec3(.039,.317,.386),metal);
-                    fog+=dust*(green*(jade*1.87+curtain*(.271+1.832*jade))+warm*amber*3.93);
+                    vec3 warm=mix(vec3(1.,.502,.389),vec3(.039,.317,.386),metal);
+                    fog+=dust*(green*(jade*1.867+curtain*(.271+1.422*jade))+warm*amber*5.27);
                 }
                 // A break in the far rock catches amber light in the photo.
                 // Keep the source off-axis and behind the inner ledge.
@@ -55,7 +55,7 @@ export function vault(uniforms) {
                 float fire=exp(-27.*dist)+.416*exp(-11.*dist);
                 float spark=exp(-125.*dist);
                 vec3 color=mix(vec3(1.,.796,.388),vec3(.074,.273,.268),metal);
-                fog=path*fog/16.+color*visibility*(fire*(.807+.417*veil)+spark*.91);
+                fog=path*fog/16.+color*visibility*(fire*(1.181+.417*veil)+spark*.91);
                 return fog;
             }
             void main(){
@@ -69,7 +69,7 @@ export function vault(uniforms) {
                 float sparks=smoothstep(.45,.641,m.mottling*.278+m.chips*.44+basin+rift*.31);
                 vec3 farWall;
                 if(mode<.5){
-                    farWall=vec3(.214,.183,.156)*(.79+.307*rock);
+                    farWall=vec3(.214,.183,.156)*(1.245+.307*rock);
                     farWall+=vec3(.409,.256,.124)*(.079*rock+.27*sparks);
                 }else{
                     float metal=step(1.5,mode);

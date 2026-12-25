@@ -2,6 +2,7 @@ import * as T from "three";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { outlines } from "./shards.js";
+import { gallery } from "./gallery.js";
 import { terrain } from "./tiles.js";
 import { cutWindow, innerRadius, overhang } from "./cavity.js";
 
@@ -233,4 +234,46 @@ test("no raised piece is mostly a duplicate of another outline", () => {
                 "Check overlapping plates " + i + " and " + j
             );
         }
+});
+
+test("the rings of every projecting plate expand without folding back across their center", () => {
+    for (const [, , plate] of outlines) {
+        const ring = plate.map(([x, y]) => new T.Vector2(x, y));
+        const center = new T.Vector2();
+        for (const v of ring) center.add(v);
+        center.divideScalar(ring.length);
+        for (let i = 0; i < ring.length; i++) {
+            const a = ring[i].clone().sub(center);
+            const b = ring[(i + 1) % ring.length].clone().sub(center);
+            // Rings in shards.js sample the perimeter clockwise from
+            // the mean of the authored vertices. A reversed wedge
+            // would show the underside through the top of the plate.
+            assert.ok(a.cross(b) < 0);
+        }
+    }
+});
+
+test("broken pillars and ledges stay outside the hollow", () => {
+    const { index, attributes } = gallery({}).geometry;
+    const corners = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+    const axis = new T.Vector3();
+    assert.ok(index.count > 0);
+    // A plane tangent to the cavity must separate each whole triangle
+    // from the center, including the spaces between its vertices.
+    for (let i = 0; i < index.count; i += 3) {
+        axis.set(0, 0, 0);
+        for (let j = 0; j < 3; j++)
+            axis.add(
+                corners[j].fromBufferAttribute(
+                    attributes.position,
+                    index.getX(i + j)
+                )
+            );
+        axis.normalize();
+        for (const p of corners)
+            assert.ok(
+                p.dot(axis) >= innerRadius,
+                "ledge enters the hollow at triangle " + i / 3
+            );
+    }
 });

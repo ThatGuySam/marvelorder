@@ -594,6 +594,79 @@ async function verifyClose(browser, url, assert) {
     }
 }
 
+// Advance the page's animation clock in steps. Probe the actual uniforms
+// submitted to the depth composite so a change in the startup view, event
+// scheduler or material controls cannot silently cancel the first shock.
+async function verifyImpact(browser, url, assert) {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    try {
+        await page.addInitScript(() => {
+            window.elapsed = 0;
+            const schedule = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = (fn) =>
+                schedule(() => fn(10000 + window.elapsed));
+            const gl = WebGL2RenderingContext.prototype;
+            const draw = gl.drawElements;
+            gl.drawElements = function (...args) {
+                draw.apply(this, args);
+                const program = this.getParameter(this.CURRENT_PROGRAM);
+                if (!this.getUniformLocation(program, "backdropDepth")) return;
+                const read = (name) =>
+                    Array.from(
+                        this.getUniform(
+                            program,
+                            this.getUniformLocation(program, name + "[0]")
+                        )
+                    );
+                window.pulse = {
+                    time: window.elapsed,
+                    center: read("flash").slice(0, 3),
+                    light: read("radiance"),
+                    wave: read("wave"),
+                };
+            };
+        });
+        await page.goto(url + "?view=impact");
+        const sample = async (time) => {
+            await page.evaluate((t) => (window.elapsed = t), time);
+            await page.waitForFunction((t) => window.pulse?.time === t, time);
+            return page.evaluate(() => window.pulse);
+        };
+        const start = await sample(0);
+        assert.ok(
+            Math.min(...start.light) > 1.3 && start.wave[0] < 0.003,
+            "Missing ignition"
+        );
+        const early = await sample(2500);
+        await page.click("#metal");
+        const middle = await sample(6000);
+        const late = await sample(10500);
+        for (const frame of [early, middle, late]) {
+            assert.deepEqual(frame.center, start.center);
+            assert.ok(frame.wave[2] > 0.15 && frame.wave[3] === 0);
+        }
+        const radii = [start, early, middle, late].map((f) => f.wave[0]);
+        assert.ok(radii[1] > 0.047 && radii[2] > 0.1 && radii[3] > 0.14);
+        const speeds = radii
+            .slice(1)
+            .map((r, i) => (r - radii[i]) / [2.5, 3.5, 4.5][i]);
+        assert.ok(
+            speeds[0] > speeds[1] && speeds[1] > speeds[2] && speeds[2] > 0
+        );
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS opening flash and decelerating world radii through 10.5 seconds",
+            radii
+        );
+    } finally {
+        await page.close();
+    }
+}
+
 async function verifyTerrain(browser, url, assert) {
     const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
@@ -818,6 +891,7 @@ server.listen(0, "127.0.0.1", async () => {
         await verifyLights(browser, origin, assert);
         await verifyPhone(browser, origin, assert);
         await verifyClose(browser, origin, assert);
+        await verifyImpact(browser, origin, assert);
         const page = await browser.newPage({
             viewport: { width: 1150, height: 850 },
             reducedMotion: "reduce",
