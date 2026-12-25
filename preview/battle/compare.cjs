@@ -10,8 +10,8 @@ const [src, out] = process.argv.slice(2);
 // at one instant with no flashes or pins. They contain no reference pixels.
 const crops = [
     // name, center, radius in pixels, finish, yaw, pitch
-    ["ivory", -0.16, -0.25, 2600, 0],
-    ["gilding", 0.37, -0.69, 4850, 0],
+    ["ivory", -0.16, -0.21, 2600, 0],
+    ["gilding", 0.253, -0.604, 3850, 0],
     ["clouds", 0.03, 0.55, 2720, 1],
     ["polar-front", -0.319, 0.749, 2010, 1],
     ["ice-pack", -0.641, 0.232, 1840, 1],
@@ -19,7 +19,7 @@ const crops = [
     ["strata", -0.115, -0.172, 4850, 1],
     ["west-wall", -0.447, 0.187, 1610, 1, -21, -4],
     ["east-wall", 0.144, 0.211, 1740, 1, 24, -5],
-    ["lights", 0.74, -0.02, 2720, 1],
+    ["lights", 0.666, 0.006, 3300, 1],
     ["embers", -0.477, -0.672, 4850, 1],
     ["armor", -0.16, 0.29, 2920, 2, yaw, pitch],
     ["pylons", -0.48, 0.118, 2750, 2, yaw, pitch],

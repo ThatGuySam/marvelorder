@@ -8,21 +8,21 @@ vec3 porcelain(vec3 p,vec3 n,vec3 radial,vec4 map,Mineral m,float wall,float ope
     float chip=field3(p*vec3(139.,46.,115.)+.63*m.mottling);
     float edge=exp(-32.*abs(d-.53));
     float hair=1.-smoothstep(.108,.296,map.a+grain);
-    vec2 west=p.xy-vec2(-.668,.098);
+    vec2 west=p.xy-vec2(-.533,.088);
     vec2 edgeDir=abs(vec2(west.x+.182*west.y,west.y-.19*west.x));
     float basin=max(max(edgeDir.x,edgeDir.y*.806),.678*edgeDir.x+.558*edgeDir.y)+.057*m.mottling+.018*chip;
-    float old=1.-smoothstep(.138,.345,basin);
-    float border=exp(-76.*abs(basin-.222));
+    float old=1.-smoothstep(.121,.332,basin);
+    float border=exp(-76.*abs(basin-.239));
     vec3 key=normalize(vec3(-.57,.79,.45));
     float fill=clamp(.5+.5*dot(radial,key),0.,1.);
     float facing=clamp(radial.z,0.,1.);
     float luster=pow(max(0.,dot(n,normalize(key+vec3(0,0,1)))),33.385);
     float face=1.-smoothstep(.23,.93,length(radial.xy-vec2(-.032,-.131)));
-    float low=.586+.282*fill+.275*pow(1.-facing,2.)+.041*luster;
-    low+=.011*(map.b-.56)+grain-.065*edge-.13*hair-.025*m.vein;
-    low-=.143*face+(.093*old+.154*border)*smoothstep(.21,.67,p.z);
+    float low=.609+.282*fill+.223*pow(1.-facing,2.)+.041*luster;
+    low+=.011*(map.b-.56)+grain-.051*edge-.121*hair-.049*m.vein;
+    low-=.156*face+(.102*old+.255*border)*smoothstep(.21,.67,p.z);
     vec3 bone=mix(vec3(.942,.966,1.),vec3(1.,.984,.965),fill)*low;
-    float polish=smoothstep(.084,.943,.439+.173*dot(n,key)+.221*m.mottling+
+    float polish=smoothstep(.084,.943,.485+.173*dot(n,key)+.221*m.mottling+
                         .288*m.chips+.152*(map.a-.45)+.27*luster+.153*chip);
     vec3 gold=mix(vec3(.287,.179,.081),vec3(.942,.784,.514),polish);
     float foil=field3(p*vec3(55.,87.,103.)+m.chips*.527);
@@ -30,6 +30,26 @@ vec3 porcelain(vec3 p,vec3 n,vec3 radial,vec4 map,Mineral m,float wall,float ope
     float band=R.y-.317*R.x+.29*foil;
     float shine=exp(-8.*abs(band-.792))+.6*exp(-11.*abs(band+.518));
     gold+=vec3(.531,.357,.351)*(shine*.451+smoothstep(.63,.872,polish+.131*foil));
+    // Tall reflected windows travel over the broken foil as it turns.
+    // A polished ridge on either side stays attached to the rock.
+    vec3 bevelN=normalize(mix(radial,n,.281)+.033*m.gradient);
+    vec3 reflected=reflect(vec3(0.,0.,-1.),bevelN);
+    float crease=reflected.x+.469*reflected.y+.078*foil-.041*chip;
+    float sheet=smoothstep(.408,.469,crease)-smoothstep(.546,.626,crease);
+    float rim=exp(-54.*abs(crease-.711))+exp(-31.*abs(crease-.219));
+    float reflection=smoothstep(.663,.958,abs(reflected.y+.29*reflected.x));
+    float edgeFlash=exp(-87.*abs(d-.464+.029*foil));
+    float shadow=exp(-42.*abs(d-.419+.027*foil));
+    float metalLight=.427*sheet+.49*rim+.083*reflection;
+    gold*=.621+.16*polish-.106*shadow;
+    gold+=vec3(1.,.919,.706)*(metalLight*(.885+.231*foil+.114*chip)+edgeFlash*(.194+.354*foil+.373*m.chips));
+    // The lower face catches a second, narrower light source.
+    float glint=reflected.x+.097*reflected.z+.074*foil+.055*chip;
+    float flag=exp(-26.*abs(glint-.134))+exp(-64.*abs(glint-.269));
+    float silver=smoothstep(.605,.864,-reflected.y);
+    gold+=vec3(1.,.867,.589)*silver*(.238*rim+.764*flag)*(.714+foil+.712*chip);
+    vec3 bright=max(gold-.868,0.);
+    gold+=bright/(1.+5.6*bright)-bright;
     // Color the cut lips most strongly. The untouched top stays chalky.
     float grit=exp(-44.*abs(d-.506+.033*chip));
     float cut=1.-smoothstep(.47,.525,d);
@@ -50,7 +70,7 @@ vec3 porcelain(vec3 p,vec3 n,vec3 radial,vec4 map,Mineral m,float wall,float ope
     gold=mix(gold,chalk,wear*(.959-.32*polish*polish));
     vec3 metal=mix(gold,bronze,deep);
     metal+=vec3(.094,.073,.056)*grit;
-    bone*=1.-.149*wall;
+    bone*=1.-.133*wall;
     return mix(bone,metal,max(gilt,wall*(.212+.24*chip)));
 }
 

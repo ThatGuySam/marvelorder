@@ -1208,3 +1208,23 @@ shell/checks/release{Fire,Turns,Green,Cull}.
 
 Next update the matched-view notes and verify the scoped release.
 The previous Battleworld version remains live.
+
+### 25 Dec · Foil and close-view checks
+
+The old close-up for gilding was looking at the white plate beside
+the seam. Recentered it and the lamp crop. The lower gold band looked
+like rough sand. q24325 through q24331 compared directional highlights
+at six angles and scales, including 189 parameter trials with the
+fitted white photograph. Kept the softer ridge and a second narrow
+reflection on the lower seam. The four illuminated color and metal
+views and the phone close-up still match their earlier captures.
+
+q24332 rebuilt the release, linked all nine shader pairs and passed
+31 tests, texture averages, both corner passes, ui-check, 19 screen
+sizes and browser verification. q24333 measured a white-view error
+of 19.35, down from 19.72, with all other photo scores unchanged.
+Compensated pan error over the gold detail is 0.002 and on the amber
+chain is zero. q24334 captured the four headings for each finish.
+q24335 passed 31 culling comparisons. Use shell/release5/release.sha256
+to check the eight files before publishing. Next record the references
+and scope immediately before deployment.
