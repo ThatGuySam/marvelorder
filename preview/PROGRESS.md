@@ -895,3 +895,15 @@ to the two Battleworld routes. Then repeat the live phone checks.
 Next, give the center a partially hollow appearance. Preserve the visible
 mouth of the opening, the outside silhouette and the night lights. Compare
 the interior at several angles against the six photos and the current mesh.
+
+q24081 published only atlas.css to the Battleworld Worker. Version
+6fd970a6-451c-4a38-8dca-0b261c2a76e9 serves both routes. q24082 confirmed
+the version, all eight assets, redirects, four opening URLs, zoom, rotation,
+recovery and the eight matching screenshots. Phone results are from Chromium
+with mobile layout and simulated safe areas. Physical Safari remains unchecked.
+
+## Dec 25 · Interior
+
+Start from a66b301. Compare a recessed central basin with the current
+view head-on and at both sides of the opening. Keep the interior closed
+and the raised plates in place. No source photo establishes the full depth.
