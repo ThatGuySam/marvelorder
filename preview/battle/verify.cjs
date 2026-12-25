@@ -269,12 +269,147 @@ async function verifyLights(browser, url, assert) {
     }
 }
 
+function observeTerrain(page) {
+    return page.addInitScript(() => {
+        const gl = WebGL2RenderingContext.prototype;
+        const draw = gl.drawElementsInstanced;
+        const plain = gl.drawElements;
+        window.activity = { terrain: 0, cached: 0, sizes: [], fine: 0 };
+        gl.drawElementsInstanced = function (...args) {
+            draw.apply(this, args);
+            // Context loss may interrupt a draw after it has started.
+            if (this.isContextLost()) return;
+            const program = this.getParameter(this.CURRENT_PROGRAM);
+            const fine = this.getUniformLocation(program, "refinement");
+            if (!fine) return;
+            window.activity.fine = this.getUniform(program, fine);
+            window.activity.terrain++;
+            window.activity.sizes.push(this.drawingBufferWidth);
+        };
+        gl.drawElements = function (...args) {
+            plain.apply(this, args);
+            // Context loss may interrupt a draw after it has started.
+            if (this.isContextLost()) return;
+            const program = this.getParameter(this.CURRENT_PROGRAM);
+            if (this.getUniformLocation(program, "backdropDepth"))
+                window.activity.cached++;
+        };
+    });
+}
+
+// Mobile layout can expand to fit an oversized canvas, even when the screen
+// is only 430 CSS pixels wide. A desktop viewport with touch hides that bug.
+async function verifyPhone(browser, url, assert) {
+    const portrait = { width: 430, height: 932 };
+    const landscape = { width: 932, height: 430 };
+    const page = await browser.newPage({
+        viewport: portrait,
+        deviceScaleFactor: 3,
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    try {
+        await observeTerrain(page);
+        await page.goto(url + "?view=lights");
+        await page.waitForFunction(() => window.activity?.fine === 1);
+        const cdp = await page.context().newCDPSession(page);
+        const check = async ({ width, height }, name) => {
+            // Stress the space around a camera cutout and the home indicator.
+            const insets =
+                width < height
+                    ? { top: 59, left: 0, right: 0, bottom: 34 }
+                    : { top: 0, left: 59, right: 59, bottom: 21 };
+            await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+            const layout = await page.evaluate((safe) => {
+                const canvas = document.querySelector("canvas");
+                const controls = [
+                    ...document.querySelectorAll(
+                        "nav button, #tools button, footer button, header a"
+                    ),
+                ];
+                const clipped = controls
+                    .filter((el) => {
+                        const r = el.getBoundingClientRect();
+                        return (
+                            r.top < safe.top ||
+                            r.left < safe.left ||
+                            r.right > innerWidth - safe.right ||
+                            r.bottom > innerHeight - safe.bottom
+                        );
+                    })
+                    .map((el) => el.id || el.tagName);
+                return {
+                    viewport: [innerWidth, innerHeight],
+                    display: [canvas.clientWidth, canvas.clientHeight],
+                    buffer: [canvas.width, canvas.height],
+                    scroll: document.documentElement.scrollWidth,
+                    clipped,
+                };
+            }, insets);
+            assert.deepEqual(
+                layout,
+                {
+                    viewport: [width, height],
+                    display: [width, height],
+                    buffer: [width * 2.5, height * 2.5],
+                    scroll: width,
+                    clipped: [],
+                },
+                name + " should fit the handset"
+            );
+            if (process.env.BATTLE_EVIDENCE) {
+                await page.screenshot({
+                    scale: "css",
+                    path:
+                        process.env.BATTLE_EVIDENCE + "/phone-" + name + ".png",
+                });
+            }
+            // Compare the entire width of the terrain between the controls.
+            // Chromium briefly paints a blue highlight on the tapped button.
+            if (width < height)
+                return page.screenshot({
+                    clip: { x: 0, y: 136, width, height: 460 },
+                });
+        };
+        const redraw = async (action) => {
+            const draws = await page.evaluate(() => window.activity.terrain);
+            await action();
+            await page.waitForFunction(
+                (n) => window.activity.terrain > n,
+                draws
+            );
+        };
+        const first = await check(portrait, "night");
+        for (let i = 0; i < 3; i++) await redraw(() => page.tap("#plus"));
+        const near = await check(portrait, "max");
+        assert.ok(!near.equals(first), "Tap zoom did not change the view");
+        await redraw(() => page.setViewportSize(landscape));
+        await check(landscape, "landscape");
+        await redraw(() => page.setViewportSize(portrait));
+        const back = await check(portrait, "return");
+        assert.ok(back.equals(near), "Rotation lost the 12× focus");
+        await redraw(() => page.tap("#reset"));
+        await page.waitForSelector("body:not(.close)");
+        await check(portrait, "reset");
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS 3× mobile viewport, safe areas, tap to 12×, landscape and exact portrait return"
+        );
+    } finally {
+        await page.close();
+    }
+}
+
 // Check the physical draw size on a dense screen, then stop the camera and
 // verify that animated frames reuse depth without leaving stale terrain.
 async function verifyClose(browser, url, assert) {
     const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 2,
+        isMobile: true,
         hasTouch: true,
     });
     const errors = [];
@@ -283,31 +418,7 @@ async function verifyClose(browser, url, assert) {
         if (msg.type() === "error") errors.push(msg.text());
     });
     try {
-        await page.addInitScript(() => {
-            const gl = WebGL2RenderingContext.prototype;
-            const draw = gl.drawElementsInstanced;
-            const plain = gl.drawElements;
-            window.activity = { terrain: 0, cached: 0, sizes: [], fine: 0 };
-            gl.drawElementsInstanced = function (...args) {
-                draw.apply(this, args);
-                // Context loss may interrupt a draw after it has started.
-                if (this.isContextLost()) return;
-                const program = this.getParameter(this.CURRENT_PROGRAM);
-                const fine = this.getUniformLocation(program, "refinement");
-                if (!fine) return;
-                window.activity.fine = this.getUniform(program, fine);
-                window.activity.terrain++;
-                window.activity.sizes.push(this.drawingBufferWidth);
-            };
-            gl.drawElements = function (...args) {
-                plain.apply(this, args);
-                // Context loss may interrupt a draw after it has started.
-                if (this.isContextLost()) return;
-                const program = this.getParameter(this.CURRENT_PROGRAM);
-                if (this.getUniformLocation(program, "backdropDepth"))
-                    window.activity.cached++;
-            };
-        });
+        await observeTerrain(page);
         await page.goto(url + "?view=lights");
         await page.waitForFunction(() => window.activity?.fine === 1);
         const capture = async (name) =>
@@ -556,6 +667,7 @@ server.listen(0, "127.0.0.1", async () => {
         const origin = "http://127.0.0.1:" + server.address().port + "/";
         await verifyZoom(browser, origin, assert);
         await verifyLights(browser, origin, assert);
+        await verifyPhone(browser, origin, assert);
         await verifyClose(browser, origin, assert);
         const page = await browser.newPage({
             viewport: { width: 1150, height: 850 },

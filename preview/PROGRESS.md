@@ -859,3 +859,39 @@ on marvelorder.com/battleworld and marvelorder.com/battleworld/*. Confirm
 the outgoing version is 637c5c3a-4dbe-40e3-9092-e77807a5dc02 before upload.
 Then compare live bytes and repeat the interaction and recovery checks.
 Leave the main site and other Cloudflare routes alone.
+
+q23023 verified the old release and the eight-file manifest, then published
+version 2269f4f1-131f-4c60-96a9-76170e676bf7 on both Battleworld routes.
+Only orbit.js, base.png and plates.png changed. q23058 verified live bytes,
+the slash redirect and all four opening URLs. q23029 passed the live browser
+suite. The night, tabletop, color, white and Helios phone screenshots matched
+the local captures byte for byte.
+
+q23042 exposed a separate issue with mobile viewport sizing at 3×. The
+canvas initially expanded to 750 pixels, widening the 430-pixel viewport
+and moving the night lights under the controls. After rotating back from
+landscape the document could still be 932 pixels wide. q23191 reproduced
+this without WebGL and checked a narrow fix. Clip overflow at the bounds
+of the stage and pin layer. Retest with actual mobile layout enabled, at
+12× zoom and through both orientations before publishing the stylesheet.
+The original photos and the review package remain private.
+
+q23216 reproduced a 430-pixel mobile viewport after the fix and the same
+framing after the two turns. Its full-screen equality assertion caught the
+temporary blue tap highlight. q23268 confirmed all 1,936 changed pixels
+fell inside the 44 × 44 button. Check the full width of the terrain between
+the controls independently of the browser highlight. q23222 found that
+some controls entered simulated display cutout or home indicator areas.
+q23232 passed all nine layouts with the updated safe margins. q23261 checks
+the combined result against the original viewer and the release manifest.
+
+q23261 passed all 21 tests, both corner scans and UI checks, the nine
+mobile layouts, 3× portrait and landscape, 12× return, depth recovery
+and all 17 motion checks. The desktop and phone captures still match.
+The verified stylesheet is the only changed asset. Recheck the manifest
+and version 2269f4f1-131f-4c60-96a9-76170e676bf7 before publishing this fix
+to the two Battleworld routes. Then repeat the live phone checks.
+
+Next, give the center a partially hollow appearance. Preserve the visible
+mouth of the opening, the outside silhouette and the night lights. Compare
+the interior at several angles against the six photos and the current mesh.

@@ -10,6 +10,9 @@ body {
     --paper: #f9f8f4;
     --gold: #886223;
     --line: #26211628;
+    --safe-top: calc(env(safe-area-inset-top) + 10px);
+    --safe-left: calc(env(safe-area-inset-left) + 6px);
+    --safe-right: calc(env(safe-area-inset-right) + 6px);
     margin: 0;
     background: radial-gradient(
         ellipse at 45% 38%,
@@ -38,6 +41,8 @@ body.dark {
 #pins {
     position: absolute;
     inset: 0;
+    /* A high-DPI canvas or a pin label must never widen the mobile viewport. */
+    overflow: clip;
     touch-action: none;
     cursor: grab;
 }
@@ -83,8 +88,8 @@ aside {
     position: absolute;
 }
 header {
-    left: 3vw;
-    top: 4vh;
+    left: max(3vw, var(--safe-left));
+    top: max(4vh, var(--safe-top));
 }
 header a {
     font: 23px Bebas;
@@ -111,8 +116,8 @@ footer span {
     letter-spacing: 0.16em;
 }
 nav {
-    right: 3vw;
-    top: 4vh;
+    right: max(3vw, var(--safe-right));
+    top: max(4vh, var(--safe-top));
     display: flex;
     gap: 8px;
 }
@@ -135,7 +140,7 @@ i {
     font: 23px system-ui;
 }
 #tools {
-    right: 3vw;
+    right: max(3vw, var(--safe-right));
     bottom: 4vh;
     display: grid;
     gap: 5px;
@@ -240,7 +245,7 @@ dialog {
 }
 aside {
     bottom: 4vh;
-    left: 3vw;
+    left: max(3vw, var(--safe-left));
     width: min(29vw, 355px);
 }
 h2 {
@@ -289,12 +294,12 @@ input {
 }
 @media (max-width: 900px) {
     header {
-        top: 20px;
-        left: 16px;
+        top: max(20px, var(--safe-top));
+        left: max(16px, var(--safe-left));
     }
     nav {
-        right: 14px;
-        top: 16px;
+        right: max(14px, var(--safe-right));
+        top: max(16px, var(--safe-top));
     }
     #count,
     i {
@@ -305,12 +310,12 @@ input {
         font-size: 42px;
     }
     #tools {
-        right: 12px;
+        right: max(12px, var(--safe-right));
         bottom: 116px;
     }
     aside {
         bottom: 110px;
-        left: 10px;
+        left: max(10px, var(--safe-left));
         width: min(370px, calc(100% - 78px));
         padding: 14px;
     }
@@ -335,7 +340,7 @@ input {
         margin: 4px 0;
     }
     #tools {
-        bottom: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom));
     }
     aside {
         max-height: 54vh;
@@ -343,7 +348,7 @@ input {
         bottom: 76px;
     }
     footer {
-        bottom: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom));
     }
 }
 #loading:empty:before {
