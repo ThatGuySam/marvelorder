@@ -850,3 +850,12 @@ manifest and a checked 24-second flyover are in the ignored review folder.
 q23012 rendered the eight-page private review. All eight pages were checked.
 Next update the public guide with viewer-only images and recheck the release
 manifest and scope before publishing the Battleworld Worker.
+
+The tested source is 82390a5 on main. The public guide now includes the
+matched measurements and four viewer screenshots. Sam authorized publishing
+Battleworld only after the checks passed. Publish the checked eight-file
+bundle with preview/battle/wrangler.jsonc to marvelorder-battleworld, only
+on marvelorder.com/battleworld and marvelorder.com/battleworld/*. Confirm
+the outgoing version is 637c5c3a-4dbe-40e3-9092-e77807a5dc02 before upload.
+Then compare live bytes and repeat the interaction and recovery checks.
+Leave the main site and other Cloudflare routes alone.
