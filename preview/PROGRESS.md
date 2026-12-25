@@ -907,3 +907,28 @@ with mobile layout and simulated safe areas. Physical Safari remains unchecked.
 Start from a66b301. Compare a recessed central basin with the current
 view head-on and at both sides of the opening. Keep the interior closed
 and the raised plates in place. No source photo establishes the full depth.
+
+The oblique photos suggest an opening under the shelf. I chose a partial
+chamber with a closed floor. In cavity.js the rock turns back underneath
+the lip, with exposed ribs, mineral seams and a layer of mist above the
+amber light. Both finishes and the lamps follow the same cut. The new
+?view=core opens at 2.72×, tilted toward the underside. Drag across the
+opening to see the far wall and the light pass behind the near rim.
+
+The first basin looked flat from one side. Compare the west and east
+close-ups in compare.cjs when changing it. The third terrain resolution
+in tiles.js reaches 1792 × 896 cells across the globe, drawing the visible
+patches when close. A fourth level cost nearly twice as much time and
+made little visible difference. The floor by the glow measures 0.634
+globe radii from the center and its neighboring ledge 0.911 in the depth
+buffer. These are model measurements. The photos leave the depth open.
+
+q24119 passed 23 tests, the shader checks, both corner scans, the UI
+and mobile checks, texture fallback and context recovery. All 21 pans
+returned to the same pixels. Rendering all the tiles matched the culled
+result in 23 views, including both sides of the shelf. The eight matched
+views are closer in broad color than 6ac7b56. Only dist/v2/orbit.js
+differs from the phone release. The local evidence and manifest are in
+.artifacts/battle/globe/review/core. Keep the originals and paired views
+out of Git and production. Next update the rendered stills and guide,
+then recheck the active version before the Battleworld-only release.

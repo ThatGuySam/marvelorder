@@ -239,8 +239,8 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 }
                 vec2 uvLamp=vec2(.5+atan(position.x,position.z)/6.2831853,.5+asin(position.y)/3.1415927);
                 // Follow the exact geometric mip used by the crust.
-                float radius=elevation(uvLamp,position)+.0035;
-                gl_Position=projectionMatrix*modelViewMatrix*vec4(position*radius,1.);
+                vec3 anchor=crust(uvLamp,position).xyz+position*.0035;
+                gl_Position=projectionMatrix*modelViewMatrix*vec4(anchor,1.);
                 beacon=teal && lamp.y<.5?1.:0.;
                 float width=beacon>.5?.044:lamp.y<.5?.009:lamp.y<1.5?.00345:.00149;
                 widthPx=clamp(3.6+width*pixels*(.75+.25*lamp.z),4.,teal?49.:21.);

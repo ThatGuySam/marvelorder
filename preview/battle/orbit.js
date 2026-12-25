@@ -13,12 +13,14 @@ const initial = new URLSearchParams(location.search);
 const opening = location.hash ? null : initial.get("view");
 const lights = opening === "lights";
 const tabletop = opening === "tabletop";
+const core = opening === "core";
+const preview = lights || tabletop || core;
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
-    zoom = lights ? 4 : 1,
-    yaw = tabletop ? Math.PI : 0,
-    pitch = 0,
+    zoom = lights ? 4 : core ? 2.72 : 1,
+    yaw = tabletop ? Math.PI : core ? -12 * rad : 0,
+    pitch = core ? -5 * rad : 0,
     target = null,
     color = 0,
     selected,
@@ -27,6 +29,14 @@ let previous = 0,
     cy,
     focus = lights ? { x: 0.733, y: -0.022 } : { x: 0, y: 0 },
     dirty = true;
+if (core) {
+    // Look between the upper ledge and the floor. Rotating the target too
+    // keeps the inside of the opening in frame on a narrow display.
+    const center = new T.Vector3(-0.18, 0.17, 0.78).applyEuler(
+        new T.Euler(pitch, yaw, 0)
+    );
+    focus = { x: center.x, y: center.y };
+}
 const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
 camera.position.z = 4;
@@ -135,8 +145,8 @@ $("#gold").onclick = () => mode(0);
 $("#color").onclick = () => mode(1);
 // A clean, full-color opening view can be shared without changing the
 // default white globe or overriding later choices made inside the viewer.
-if (initial.get("color") === "1" || lights || tabletop) mode(1);
-if (initial.get("pins") === "0" || lights || tabletop) $("#markers").click();
+if (initial.get("color") === "1" || preview) mode(1);
+if (initial.get("pins") === "0" || preview) $("#markers").click();
 function project() {
     Object.assign(camera, {
         left: focus.x - innerWidth / 2 / radius,

@@ -1,3 +1,4 @@
+import { excavation, inside } from "./cavity.js";
 import { terrain, tileVertex } from "./tiles.js";
 import * as T from "three";
 import { illumination, flashUniforms } from "./plasma.js";
@@ -24,13 +25,16 @@ float relief(vec4 p, vec3 q){
         length((q.xy-vec2(-.54,-.06))/vec2(.222,.302))));
     return .866+.119*land+slab+flex+.006*(p.a-.5)+.011*lip-.052*hollow;
 }
-float elevation(vec2 uv,vec3 q){
+${excavation}
+vec4 crust(vec2 uv,vec3 q){
     float mip=log2(float(textureSize(plates,0).x)/1024.);
     // Converge to a single elevation at each pole. Narrow triangles near
     // the axis amplify even a small difference between adjacent longitudes.
     float height=relief(textureLod(plates,uv,mip),q);
     float cap=1.+.009*sin(16.*q.x+7.*q.z)*cos(18.*q.z);
-    return mix(height,cap,smoothstep(.967,.991,abs(q.y)));
+    vec4 cavity=recess(q,uv,mip);
+    vec3 point=q*mix(height,cap,smoothstep(.967,.991,abs(q.y)));
+    return vec4(point.xy+cavity.xy,point.z-cavity.z,cavity.w);
 }
 `;
 
@@ -43,6 +47,8 @@ const fragmentShader =
     sampling +
     `
 varying vec2 st;
+varying float innerDepth;
+${inside}
 varying vec3 normalV,worldP,localP,hillside;
 uniform sampler2D shadowAtlas;
 uniform sampler2D emission;
@@ -76,9 +82,18 @@ vec3 ribbedWall(vec2 q, Mineral m, float span, vec3 base, float face){
     patina+=breakLine*faceLight*(.101*etch-.052);
     patina*=.827+.189*m.mottling+.36*field3(vec3(phase*.86,r*17.,7.89));
     patina+=.036;
-    vec3 ribs=vec3(.823,.886,.808)*patina*(1.-.47*divisions);
+    vec3 ribs=vec3(.909,.886,.808)*patina*(1.-.47*divisions);
     ribs+=vec3(.281,.187,.113)*mirror*rail;
-    return mix(base,ribs,face*cover*(.98-.42*gaps));
+    float rock=field3(vec3(q*36.,7.1)+.693*m.chips);
+    float shift=.064*m.mottling+.08*rock;
+    float split=smoothstep(.232,.412,arc+shift)*(1.-smoothstep(.681,.916,arc+shift));
+    vec3 broken=vec3(.056,.071,.058)*(.924+.381*rock+.671*m.mottling);
+    broken+=vec3(.383,.328,.246)*smoothstep(.198,.539,rock+.324*m.chips)*(.482+gaps);
+    float joint=abs(r-.521-.012*rock-.021*m.mottling);
+    broken*=1.-.749*exp(-103.*joint);
+    broken+=vec3(.264,.231,.184)*exp(-191.*abs(joint-.018))*(.436+rock);
+    ribs=mix(ribs,broken,.357*split);
+    return mix(base,ribs,face*cover*(.98-.093*gaps));
 }
 
 vec3 interior(vec2 q, Mineral m, float h) {
@@ -189,7 +204,7 @@ vec3 reverseFinish(vec2 q, vec3 N, vec3 n, float h, float land, Mineral m) {
     bed+=vec3(.016,.086,.025)*water*(.269+1.25*patina);
     bed*=1.+.245*water*patina;
     bed*=1.-.27*exp(-39.*abs(xy.x+.391+.266*xy.y+.052*fold))*water;
-    // Saw-cut bevels drop into the dark recesses beside the turquoise lamps.
+    // Saw-cut bevels innerDepth into the dark recesses beside the turquoise lamps.
     float teeth=sin(154.*xy.y+.83*chisel+.74*m.mottling);
     float inset=exp(-17.*abs(edgeX-.111-.03*fold))*thin;
     bed*=1.-.274*inset;
@@ -244,7 +259,8 @@ void main(){
     float contact=texture2D(shadowAtlas,shadowUV).r;
     if(mode<.5){
         vec3 white=porcelain(P,n,N,p,m,1.-land)*(.951+.049*contact);
-        gl_FragColor=vec4(spill(P,white),1.);
+        if(innerDepth>.001) white=innerWall(white,localP,p,m,span,innerDepth);
+        gl_FragColor=vec4(spill(normalize(localP),white),1.);
         return;
     }
 
@@ -297,7 +313,7 @@ void main(){
     float cap=1.-smoothstep(.063,.203,vortex+.028*m.mottling);
     float frontLine=sin(106.*vortex+3.96*m.mottling+.956*m.chips);
     rock=mix(rock,vec3(.075,.463,.584),north*cap*(.203+.17*frontLine));
-    vec3 dark=mix(vec3(.052,.056,.066),vec3(.119,.119,.086),smoothstep(.165,.73,h));
+    vec3 dark=mix(vec3(.088,.056,.066),vec3(.093,.119,.086),smoothstep(.165,.73,h));
     dark+=vec3(.086,.034,.014)*front*exp(-4.*length(q-vec2(.178,.116)));
     float haze=abs(q.y-.139+.027*sin(q.x*6.1)+.008*m.mottling);
     dark+=vec3(.032,.083,.012)*front*exp(-68.*haze)*smoothstep(.36,.54,h);
@@ -309,7 +325,7 @@ void main(){
     dark+=front*vec3(.023,.024,.011)*(1.-smoothstep(.095,.334,range));
     dark*=1.-.176*front*dent;
     dark+=front*vec3(.013,.031,.013)*catchLight;
-    dark*=.64+.562*smoothstep(-.455,.264,P.y);
+    dark*=.593+.562*smoothstep(-.455,.264,P.y);
     // Low-angle light separates the ridges even on the unlit hemisphere.
     // Restrict the finest facets to patches that are large enough to resolve.
     vec2 glow=textureLod(emission,st,0.).rg;
@@ -417,7 +433,7 @@ void main(){
     color*=1.-.764*jetCut;
     float lee=smoothstep(.713,.915,-P.x)*(1.-smoothstep(-.36,.09,P.y))*front;
     // The blue shelf ends in a deep shadow before reaching the south.
-    color*=1.-.323*lee;
+    color*=1.-.197*lee;
     color+=lee*vec3(.019,.149,.181)*exp(-77.*abs(P.x+.876-.148*P.y));
     // Sunset through the upper ice, with a hot rim facing the opening.
     vec2 aurora=q-vec2(.406,.603);
@@ -425,7 +441,8 @@ void main(){
     color+=front*sunset*vec3(.239,.087,.096)*(.64+.645*m.chips);
     float needle=abs(q.x-.557-.083*sin(9.*q.y)-.034*m.mottling);
     color+=vec3(.331,.172,.107)*exp(-73.*needle)*sunset*front*(.716+1.62*m.chips);
-    gl_FragColor=vec4(spill(P,color),1.);
+    if(innerDepth>.001) color=innerWall(color,localP,p,m,span,innerDepth);
+    gl_FragColor=vec4(spill(normalize(localP),color),1.);
 }`;
 
 // The cloud deck has a slightly higher radius than the crust. Wind is fixed
@@ -485,6 +502,9 @@ function atmosphere(uniforms) {
                 float bay=1.-smoothstep(.058,.146,abs(p.x+.665+.06*sin(8.*p.y)));
                 bay*=1.-smoothstep(.087,.539,p.y);
                 gap=max(gap,bay);
+                // Let the sky part above the opening when seen at a tilt.
+                float window=length((p.xy-vec2(-.137,.157))*vec2(1.36,.77));
+                gap=max(gap,.795*(1.-smoothstep(.309,.506,window)));
                 float cloud=smoothstep(.037,.451,weather+.074*abs(p.y));
                 cloud*=sun*smoothstep(.095,.389,n.z)*.604*(1.-.993*gap*smoothstep(.2,.5,p.z));
                 float limb=abs(n.z-.291);

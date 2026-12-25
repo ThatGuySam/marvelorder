@@ -538,7 +538,7 @@ export function shards(plates, uniforms) {
     float streaks=field3(sweep*vec3(11.,103.,25.)+.73*m.mottling);
     float grain=field3(sweep*vec3(37.,419.,103.)+1.15*streaks);
     float stroke=streaks+.51*grain*(1.-smoothstep(.0007,.0024,span));
-    float snow=smoothstep(.321,.666,.47*wear+.25*h+.31*stroke+.176*point.y+.059*m.vein);
+    float snow=smoothstep(.321,.666,.47*wear+.25*h+.31*stroke+.191*point.y+.059*m.vein);
     float trace=.0;
     vec3 ground=vec3(.73,.27,.218);
     if(id<1.5) {
@@ -569,7 +569,7 @@ export function shards(plates, uniforms) {
         float glint=field3(3.16*fan+band)*(1.-smoothstep(.00084,.00256,span));
         float floe=smoothstep(-.039,.353,band+.368*glint+.166*m.chips);
         float openSea=1.-smoothstep(-.66,-.446,point.x);
-        snow=mix(snow,floe,.162+.31*openSea);
+        snow=mix(snow,floe,.031+.31*openSea);
         ground+=vec3(.06,.119,.14)*openSea*(.55+band);
         trace+=glint*.887;
         ground*=1.-.783*shadow;
@@ -586,7 +586,7 @@ export function shards(plates, uniforms) {
         trace=lines*(1.-smoothstep(.00075,.00286,span));
         trace+=.511*field3(flow*7.83+.61*lines)*(1.-smoothstep(.00029,.00121,span));
         float shelf=smoothstep(.056,.29,point.y)*(1.-smoothstep(.645,.843,point.y+.062*melt));
-        snow=smoothstep(.148,.781,.439*snow+.143*wear+.087*h+.117*stroke+.163*melt+.407*fan+.289*trace+.193*shelf);
+        snow=smoothstep(.148,.781,.439*snow+.143*wear+.087*h+.117*stroke+.163*melt+.407*fan+.289*trace+.307*shelf);
         ground+=vec3(.198,.187,.132)*shelf;
         ground=mix(ground,vec3(.107,.511,.611),smoothstep(.659,.806,point.y));
         ground*=.941+.36*fan+.374*trace;
@@ -622,8 +622,8 @@ export function shards(plates, uniforms) {
         ground+=vec3(.073,.039,.093)*tide;
     }
     vec3 top=mix(ground,vec3(1.,.96,.95),min(snow,1.));
-    top*=.906+.136*wear+.133*stroke+.139*m.chips+.093*m.mottling;
-    top*=.85+.417*light;
+    top*=.841+.136*wear+.133*stroke+.139*m.chips+.093*m.mottling;
+    top*=.821+.417*light;
     vec3 R=reflect(vec3(0.,0.,-1.),n);
     float sparkle=pow(max(0.,dot(R,normalize(vec3(-.44,.72,.49)))),17.);
     top+=vec3(.321,.295,.267)*sparkle;
@@ -637,7 +637,7 @@ export function shards(plates, uniforms) {
     top*=1.-.218*bevel-.155*cut;
     float lightWash=smoothstep(.094,.218,point.y)*smoothstep(-.318,-.077,point.x);
     float fall=smoothstep(.044,.294,-point.x+.282*point.y+.051*stroke);
-    top+=vec3(.273,.259,.266)*lightWash*(.38+.62*fall)*(.611+min(1.,snow)*.54+.39*stroke);
+    top+=vec3(.365,.259,.266)*lightWash*(.38+.62*fall)*(.611+min(1.,snow)*.54+.39*stroke);
     if(id>3.5 && id<4.5){
         // Copper bounce at the red tip just above the throat.
         float tip=1.-smoothstep(.021,.131,length((localP.xy-vec2(.097,.222))*vec2(.91,1.62)));
@@ -646,7 +646,7 @@ export function shards(plates, uniforms) {
     }
     if(id>1.5 && id<2.5 && point.x>-.55){
         float center=1.-smoothstep(.104,.42,length((localP.xy-vec2(.04,.603))*vec2(.91,1.48)));
-        top+=vec3(.192,.174,.178)*center*(.783+.499*stroke);
+        top+=vec3(.354,.174,.178)*center*(.783+.499*stroke);
     }
     if(id>3.5 && id<4.5){
         float shade=smoothstep(.252,.337,point.y)*(1.-smoothstep(.387,.445,point.y));
@@ -654,27 +654,78 @@ export function shards(plates, uniforms) {
         top=mix(top,vec3(.375,.232,.294)*(.979+.91*stroke+.82*m.chips),shade);
         float scarp=1.-smoothstep(.16,.308,length((localP.xy-vec2(-.51,-.571))*vec2(.85,1.61)));
         float bands=field3(vec3(localP.x*138.-localP.y*97.,localP.y*48.,45.)+.691*m.mottling);
-        top*=1.+scarp*(.883*bands+.384*stroke);
+        top*=1.+scarp*(.696*bands+.384*stroke);
         top+=vec3(.138,.128,.137)*scarp*smoothstep(.039,.209,bands+.33*m.chips);
     }
     // A warm reflection from the floor reaches the inward-facing edge.
     float basinGlow=1.-smoothstep(.289,.646,length(localP.xy-vec2(-.22,.133)));
     float inward=max(0.,dot(normalMatrix*normalize(vec3(-.22,.133,.856)-localP),cutNormal));
     top+=vec3(.182,.105,.049)*basinGlow*inward*bevel*(1.-alloy);
-    top*=1.+.278*trace;
+    top*=1.+.184*trace;
     top*=1.+.119*stroke+.091*m.chips;
     top+=vec3(.51,.457,.354)*gleam*lip*max(.18,sun);
     float glow=(1.-smoothstep(.146,.298,abs(point.x+.491)))*(1.-smoothstep(-.285,-.099,point.y));
     top+=glow*vec3(.148,.172,.172)*(.81+.549*m.mottling+.639*stroke);
     float redSlope=1.-smoothstep(.069,.24,length((localP.xy-vec2(-.568,-.558))*vec2(.841,1.61)));
-    top*=1.-(1.-alloy)*.427*redSlope;
+    top*=1.-(1.-alloy)*.442*redSlope;
     if(id>2.5 && id<3.5){
         float frost=smoothstep(.291,.492,point.y)*smoothstep(.148,.47,stroke+wear+.236*m.chips);
         top+=vec3(.079,.069,.055)*frost;
     }
+    // Windward edges and the return faces of the slabs catch the light
+    // very differently. Keep the streaks tied to the rock in local space.
+    if(alloy<.5){
+        float chip=field3(basis*localP*167.+.681*m.chips+.413*stroke);
+        float soften=smoothstep(.0011,.0042,span);
+        float frost=field3(localP*vec3(23.,63.,38.)+.549*stroke);
+        float grit=mix(chip,.351*chip+.738*frost,soften);
+        float broken=smoothstep(.059-.118*soften,.402+.058*soften,grit+.671*m.chips+.573*stroke);
+        float lit=clamp(.317+.595*light+.467*gleam,0.,1.);
+        float scuff=smoothstep(.214,.447,chip+.521*stroke+.243*m.vein);
+        vec3 glints=vec3(.647,.563,.518)*1.079*broken*(.461+.621*lit);
+        glints*=.579+.58*smoothstep(.092,.584,max(sun,bounce));
+        if(id<1.5){
+            // A long polished edge on the western lip.
+            float arc=point.x+.463-.456*(point.y-.16)*(point.y-.16);
+            float glaze=exp(-34.*abs(arc+.018+.014*stroke+.018*chip));
+            top+=vec3(.591,.637,.711)*glaze*(.26+stroke+.446*m.chips);
+            float bay=smoothstep(-.768,-.635,point.x)*(1.-smoothstep(-.666,-.491,point.x));
+            top*=1.-.041*bay*(1.-scuff);
+            top+=glints*(.472+.859*bay);
+            top+=vec3(.313,.117,.043)*.122*smoothstep(-.632,-.534,point.x)*(1.-smoothstep(.083,.26,point.y))*lit;
+        }else if(id<2.5){
+            float crown=1.-smoothstep(.481,.78,point.y);
+            float rake=point.y+.214*point.x+.196*point.x*point.x+.016*m.mottling;
+            vec3 wind=vec3(14.*point.x,139.*rake,46.*point.z);
+            float ridge=field3(wind+.41*trace);
+            float lines=field3(wind*3.84+.421*ridge)*(1.-smoothstep(.001,.003,span));
+            float cover=smoothstep(-.182,.368,ridge+.613*lines-.783*stroke);
+            float scoured=smoothstep(-.302,.313,point.x)*crown;
+            top=mix(top,vec3(.299,.408,.169)*(.899+.52*ridge),.191*cover*scoured);
+            top+=vec3(.334,.276,.295)*.081*(1.-cover)*crown+glints*.257;
+        }else if(id<3.5){
+            top*=.892+.433*stroke+.592*chip;
+            top+=glints*(.763+.448*scuff);
+            float moss=1.-smoothstep(.019,.183,abs(point.x-.111+.027*m.mottling));
+            top+=vec3(.338,.287,.168)*moss*(1.-smoothstep(-.39,-.157,point.y))*(.245+stroke+.448*scuff);
+        }else{
+            float bank=smoothstep(-.56,-.438,point.y)*(1.-smoothstep(-.134,.073,point.y));
+            float ice=smoothstep(-.515,-.197,point.y+.074*stroke);
+            top=mix(top,vec3(.185,.213,.236)+vec3(.404,.388,.383)*ice*(1.04+stroke),.563*bank);
+            top*=1.+bank*(.59*stroke+.51*chip-.163);
+            top+=glints*1.02*(.448+bank*.41);
+            // Ochre rock under the bright crest turns grey in shadow.
+            float spur=smoothstep(.026,.204,point.x)*smoothstep(.212,.315,point.y);
+            float striae=field3(vec3(146.*(point.x+.743*point.y),18.*point.y,31.*point.z)+.57*stroke);
+            top*=1.+spur*(.839*striae+.723*chip-.173);
+            top+=glints*spur*.911;
+            float throat=1.-smoothstep(.023,.162,length((point.xy-vec2(-.046,.204))*vec2(.83,1.46)));
+            top+=throat*vec3(.275,.207,.211)*(.343+stroke+.941*scuff);
+        }
+    }
     // Compress the lightest snow without losing the carved texture.
     vec3 shoulder=max(top-.736,0.);
-    top-=shoulder*shoulder/(.303+shoulder);
+    top-=shoulder*shoulder/(.248+shoulder);
     if(id>2.5 && id<3.5 && point.y<-.105) {
         float shine=exp(-22.*abs(point.x-.068-.396*(point.y+.25)));
         top=mix(top,vec3(.213,.267,.162)*(.88+.263*stroke+.249*m.mottling),shine);
@@ -749,6 +800,15 @@ export function shards(plates, uniforms) {
     ledge+=vec3(.303,.345,.302)*fleck*max(.113,face);
     ledge+=vec3(.246,.146,.069)*basinGlow*inward*(.724+.337*bedding)*(1.-alloy);
     ledge*=wallLight;
+    if(side>0. && alloy<.5){
+        float chip=field3(basis*localP*141.+.61*m.chips);
+        float erosion=field3(vec3(localP.x+localP.z*.4,localP.y+.17*localP.x,localP.z)*vec3(42.,271.,41.)+.842*chip);
+        float vein=smoothstep(.093,.352,erosion+.359*m.chips+.278*bedding);
+        float rough=field3(localP*477.+.643*chip)*(1.-smoothstep(.0007,.0022,span));
+        ledge*=.797+.471*vein+.567*rough+.657*chip;
+        ledge+=vec3(.387,.534,.289)*vein*(.401+.717*face+.84*rough)*(.653+.596*chip);
+        ledge+=vec3(.274,.213,.144)*inward*basinGlow*smoothstep(.192,.431,chip+.46*m.chips);
+    }
     top*=1.-(1.-alloy)*.186*bevel*(1.-face);
     ledge+=vec3(.83,.7,.49)*smoothstep(.36,.66,part.y)*(.28+.49*alloy);
     vec3 finish=mix(ledge,top,part.y);

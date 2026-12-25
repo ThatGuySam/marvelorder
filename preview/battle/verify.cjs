@@ -64,9 +64,9 @@ async function verifyZoom(browser, url, assert) {
                     );
                     window.frameState = {
                         facing: pose[0],
-                        scale: matrix[0] * 195,
-                        x: (1 + matrix[12]) * 195,
-                        y: (1 - matrix[13]) * 422,
+                        scale: (matrix[0] * innerWidth) / 2,
+                        x: ((1 + matrix[12]) * innerWidth) / 2,
+                        y: ((1 - matrix[13]) * innerHeight) / 2,
                         fine: this.getUniform(program, refinement),
                     };
                 };
@@ -81,7 +81,7 @@ async function verifyZoom(browser, url, assert) {
         assert.deepEqual(seen, ["base.png"]);
         const site = (px, py, view) => [
             (px - view.x) / view.scale,
-            (py - view.y) / view.scale,
+            (view.y - py) / view.scale,
         ];
         const anchor = site(323, 431, first);
         await page.mouse.move(323, 431);
@@ -183,6 +183,37 @@ async function verifyZoom(browser, url, assert) {
         await page.waitForFunction(() => window.frameState?.facing > 0.999);
         assert.deepEqual(await read(), first);
         console.log("PASS reversed tabletop view and reset");
+
+        await page.goto(url + "?view=core");
+        await page.waitForFunction(() => window.frameState?.fine === 1);
+        const chamber = await read();
+        assert.ok(chamber.facing > 0.97 && chamber.facing < 0.99);
+        assert.ok(Math.abs(chamber.scale / first.scale - 2.72) < 0.01);
+        const [x, y] = site(195, 434, chamber);
+        assert.ok(
+            Math.hypot(x + 0.338, y - 0.232) < 0.01,
+            "Opening missed center"
+        );
+        assert.equal(await page.getAttribute("#color", "aria-pressed"), "true");
+        assert.equal(await page.locator(".pin:visible").count(), 0);
+        if (process.env.BATTLE_EVIDENCE)
+            await page.screenshot({
+                path: process.env.BATTLE_EVIDENCE + "/phone-core.png",
+            });
+        await page.click("#reset");
+        await page.waitForFunction(() => window.frameState.scale < 180);
+        assert.deepEqual(await read(), { ...first, fine: 1 });
+        await page.setViewportSize({ width: 1150, height: 850 });
+        await page.reload();
+        await page.waitForFunction(() => window.frameState?.fine === 1);
+        assert.ok((await read()).scale > 790);
+        if (process.env.BATTLE_EVIDENCE)
+            await page.screenshot({
+                path: process.env.BATTLE_EVIDENCE + "/core.png",
+            });
+        console.log(
+            "PASS core angle and focus, 4K, phone reset and desktop resize"
+        );
         assert.deepEqual(errors, []);
         console.log(
             "PASS 1K first frame, delayed 4K, stable pan, cursor zoom and two-finger pinch and pan"
@@ -595,7 +626,44 @@ async function verifyTerrain(browser, url, assert) {
             }
         });
 
-        await page.goto(url + "#helios");
+        // Decode the actual terrain depth head-on, without the overhanging
+        // plates, markers or sky. Both cameras use the same orthographic lens.
+        await page.goto(url + "?color=1&pins=0");
+        await page.waitForFunction(() => window.probes.length >= 2);
+        const [floor, ledge, night] = await page.evaluate(() => {
+            const {
+                pixels,
+                viewport,
+                projection: p,
+                modelView: m,
+            } = window.probes.at(-2);
+            const [, , w, h] = viewport;
+            function radius(x, y) {
+                const i = Math.floor(((1 + p[0] * x + p[12]) * w) / 2);
+                const j = Math.floor(((1 + p[5] * y + p[13]) * h) / 2);
+                const k = 4 * (j * w + i);
+                const depth =
+                    (pixels[k] * 65536 + pixels[k + 1] * 256 + pixels[k + 2]) /
+                    16777215;
+                const z = (depth * 2 - 1 - p[14]) / p[10] - m[14];
+                return Math.hypot(x, y, z);
+            }
+            return [
+                radius(-0.25, 0.16),
+                radius(-0.4, 0.16),
+                radius(0.733, -0.022),
+            ];
+        });
+        assert.ok(floor > 0.54 && floor < 0.7, "Missing or filled interior");
+        assert.ok(ledge > floor + 0.18, "Ribbed wall lost its relief");
+        assert.ok(night > 0.85 && night < 1.05, "Cut reached the night side");
+        console.log(
+            "PASS closed interior, upper shelf and night radii",
+            floor,
+            ledge,
+            night
+        );
+        await page.goto(url + "?view=core#helios");
         await page.waitForSelector("[data-phase=orbit]");
 
         const capture = async (selector) =>
