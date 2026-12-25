@@ -807,3 +807,14 @@ The 2× phone-size check showed a full-resolution return after dragging.
 The first depth probe rendered its overlay before the clouds. Match the
 order of the actual effects and check it again before accepting the cache.
 Compare one-pixel movement across the pole, ice, metal and night lights.
+
+q22473 compared full redraws with saved color and depth at four stationary
+poses. All static frames and all test-bar occlusion masks were identical.
+A one-pixel pan exposed a repeating 2 × 2 lighting pattern over smooth metal
+and near the poles. Precomputing slopes on the 3D noise lattice reduced
+the aligned silver crop error from 5.91 to 0.37 per channel. The broad
+slope along the cliff still moved. q22598 passed six unit tests and linked
+four shader pairs for a candidate that moves that slope onto the mesh.
+The next comparison covers the close-up pan, the transition between mesh
+sizes, a context restore and the contours of the raised plates. The private
+review is in progress. The live Worker is still unchanged.
