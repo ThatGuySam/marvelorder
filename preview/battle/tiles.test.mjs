@@ -2,7 +2,7 @@ import * as T from "three";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { terrain } from "./tiles.js";
-import { cutWindow, maxDrop, overhang } from "./cavity.js";
+import { cutWindow, innerRadius, overhang } from "./cavity.js";
 
 const renderer = { getDrawingBufferSize: (v) => v.set(720, 540) };
 function camera(x, y, r) {
@@ -117,12 +117,12 @@ test("only a cropped close view splits visible tiles into four", () => {
     assert.deepEqual(at(1140), middle);
 });
 
-test("the floor and undercut stay in the visible set during an oblique close pass", () => {
+test("the inner lining and undercut stay in the visible set during an oblique close pass", () => {
     const mesh = terrain(new T.ShaderMaterial());
     const p = new T.Vector3(),
         q = new T.Vector3();
     const offsets = [new T.Vector3()];
-    for (const z of [0, -maxDrop / 2, -maxDrop])
+    for (const z of [0, 0.5, 1])
         for (const x of [-overhang, overhang])
             for (const y of [-overhang, overhang])
                 offsets.push(new T.Vector3(x, y, z));
@@ -157,10 +157,23 @@ test("the floor and undercut stay in the visible set during an oblique close pas
                             continue;
                         for (const r of [0.79, 1.04])
                             for (const offset of offsets) {
-                                q.copy(p)
-                                    .multiplyScalar(r)
-                                    .add(offset)
-                                    .applyQuaternion(mesh.quaternion);
+                                q.copy(p).multiplyScalar(r);
+                                const shrink = Math.min(
+                                    1,
+                                    0.42 / Math.max(0.001, Math.hypot(q.x, q.y))
+                                );
+                                const foot = new T.Vector3(
+                                    q.x * shrink,
+                                    q.y * shrink,
+                                    0
+                                );
+                                foot.z = Math.sqrt(
+                                    innerRadius ** 2 - foot.lengthSq()
+                                );
+                                q.lerp(foot, offset.z);
+                                q.x += offset.x;
+                                q.y += offset.y;
+                                q.applyQuaternion(mesh.quaternion);
                                 if (
                                     q.x < cam.left ||
                                     q.x > cam.right ||

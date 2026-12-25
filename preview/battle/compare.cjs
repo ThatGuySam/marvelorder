@@ -3,6 +3,8 @@ const { chromium } = require("playwright-core"),
     { build } = require("esbuild");
 const fs = require("node:fs"),
     path = require("node:path");
+const { poses } = require("./framing.js");
+const [yaw, pitch, roll] = poses.tabletop;
 const [src, out] = process.argv.slice(2);
 // Disc coordinates are in projected radii. These frames use the real shader
 // at one instant with no flashes or pins. They contain no reference pixels.
@@ -19,7 +21,12 @@ const crops = [
     ["east-wall", 0.144, 0.211, 1740, 1, 24, -5],
     ["lights", 0.74, -0.02, 2720, 1],
     ["embers", -0.477, -0.672, 4850, 1],
-    ["armor", -0.16, 0.29, 2920, 1, 180],
+    ["armor", -0.16, 0.29, 2920, 2, yaw, pitch],
+    ["pylons", -0.48, 0.118, 2750, 2, yaw, pitch],
+    ["curtain", -0.213, 0.4, 4750, 1],
+    ["teal", -0.281, -0.045, 4150, 2],
+    ["southern", 0.306, -0.431, 5350, 0],
+    ["reverse", 0, 0, 2290, 2, 180],
     ["seam", 0, 0, 5350, 1, 180],
     ["pole", 0, 0, 5350, 1, 0, 90],
 ];
@@ -28,14 +35,14 @@ const crops = [
 // for 2–4 were fitted to photos 5 and 6 using shared luminance features,
 // independent of the rendered globe. Use a circular disc for every crop.
 const shots = [
-    [1, 0, 0, 696, 392, 345, 195, 144, 0, 0, 0, 0],
-    [2, 112, 0, 113, 112, 170.52, 74.48, 64.35, 180, 0, -1.67, 1],
+    [1, 0, 0, 696, 392, 345, 195, 144, ...poses.ivory, 0],
+    [2, 112, 0, 113, 112, 170.52, 74.48, 64.35, yaw, pitch, roll - 1.67, 2],
     [2, 0, 112, 225, 113, 115.23, 174.7, 87.02, 0, 0, 1.48, 1],
-    [3, 167, 0, 168, 298, 325.86, 201.26, 177.8, 180, 0, -1.13, 1],
+    [3, 167, 0, 168, 298, 325.86, 201.26, 177.8, yaw, pitch, roll - 1.13, 2],
     [3, 0, 299, 335, 298, 174.73, 469.52, 236.74, 0, 0, 0.23, 1],
     [4, 11, 75, 468, 314, 251.97, 240.91, 186.7, 0, 0, 0.74, 1],
     [5, 0, 0, 1280, 1280, 639, 655, 607, 0, 0, 0, 1],
-    [6, 0, 0, 1210, 774, 642, 571, 564, 180, 0, 0, 1],
+    [6, 0, 0, 1210, 774, 642, 571, 564, ...poses.tabletop, 2],
 ];
 async function capture() {
     fs.mkdirSync(out, { recursive: true });
@@ -66,7 +73,7 @@ window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync(
  u.refinement.value=low&&r>460?1:0
  Object.assign(view,{left:(x-cx)/r,right:(x+w-cx)/r,top:(cy-y)/r,bottom:(cy-y-h)/r})
  view.updateProjectionMatrix()
- renderer.setClearColor(mode?0x05080c:0xd8d7d5,1)
+ renderer.setClearColor(mode===2?0x322f31:mode?0x05080c:0xd8d7d5,1)
  renderer.render(scene,view)
  return renderer.domElement.toDataURL()
  }

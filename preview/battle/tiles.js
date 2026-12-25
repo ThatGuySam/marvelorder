@@ -1,4 +1,4 @@
-import { maxDrop, overhang, nearCut } from "./cavity.js";
+import { innerRadius, overhang, nearCut } from "./cavity.js";
 import * as T from "three";
 
 // Render the globe in one instanced draw. UVs along a shared edge are
@@ -25,19 +25,21 @@ const bounds = Array.from({ length: total }, (_, i) => {
             box.expandByPoint(p.clone().multiplyScalar(0.79));
             box.expandByPoint(p.multiplyScalar(1.04));
         }
-    if (nearCut(unit)) {
-        box.min.add(new T.Vector3(-overhang, -overhang, -maxDrop));
+    const cut = nearCut(unit);
+    if (cut) {
+        // Deep walls bend toward the axis and stop on the lining.
+        box.expandByPoint(new T.Vector3());
+        box.min.add(new T.Vector3(-overhang, -overhang, 0));
         box.max.add(new T.Vector3(overhang, overhang, 0));
     }
     box.expandByScalar(0.0001);
     const sphere = box.getBoundingSphere(new T.Sphere());
-    // Even after subtracting the largest possible cut from the lowest
-    // crust, the globe encloses a ball of radius .50. Cull only patches
-    // completely behind its projected disc.
-    const margin = Math.max(0, 0.5 - sphere.radius);
-    const horizon = -Math.sqrt(
-        Math.max(0, sphere.center.lengthSq() - margin * margin)
-    );
+    // Only the wall opposite the aperture closes a sight line through
+    // the world. A patch containing the opening can itself face inward.
+    const margin = Math.max(0, innerRadius - 0.01 - sphere.radius);
+    const horizon = cut
+        ? -Infinity
+        : -Math.sqrt(Math.max(0, sphere.center.lengthSq() - margin * margin));
     return { box, center: sphere.center, horizon };
 });
 
@@ -128,18 +130,18 @@ vec4 ground(vec2 t,vec3 p){
 }
 // Sample the broad slope at the same physical scale even at maximum
 // magnification. Computing it at shared vertices avoids a 2x2 screen pattern.
-float altitude(vec2 uv,vec3 p){
+float altitude(vec2 uv){
     float mip=log2(float(textureSize(plates,0).x)/1024.);
     vec4 v=textureLod(plates,uv,mip);
-    return .009*smoothstep(.429,.543,fault(v,p))+.0023*v.b+.0019*v.a;
+    return .009*smoothstep(.429,.543,v.g)+.0023*v.b+.0019*v.a;
 }
 vec3 slopeAt(vec2 uv,vec3 p){
     vec2 stepUV=vec2(1./1024.,1./512.);
     float c=max(.097,length(p.xz));
     vec3 east=vec3(p.z,0.,-p.x)/c;
     vec3 north=cross(p,east);
-    float u=altitude(uv+vec2(stepUV.x,0.),p)-altitude(uv-vec2(stepUV.x,0.),p);
-    float v=altitude(uv+vec2(0.,stepUV.y),p)-altitude(uv-vec2(0.,stepUV.y),p);
+    float u=altitude(uv+vec2(stepUV.x,0.))-altitude(uv-vec2(stepUV.x,0.));
+    float v=altitude(uv+vec2(0.,stepUV.y))-altitude(uv-vec2(0.,stepUV.y));
     return normalMatrix*(east*(u/c)+north*v)*(1024./12.566371)*(1.-smoothstep(.967,.991,abs(p.y)));
 }
 void main(){

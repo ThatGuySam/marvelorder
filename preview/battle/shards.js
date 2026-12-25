@@ -1,13 +1,14 @@
+import { finishes } from "./finishes.js";
 import { illumination } from "./plasma.js";
 import * as T from "three";
 import { geology, sunDirection } from "./detail.js";
 import { sampling } from "./refinement.js";
 // Outlines in front-disc coordinates. Cross sections widen above the
 // foundation so a side view exposes both the broken underside and the lip.
+// Height, terrain type, perimeter. The eastern shoulder and lower steps
+// seen in the tabletop photo sit on this face too.
 const outlines = [
-    // projection, height, material, perimeter
     [
-        1,
         0.039,
         1,
         [
@@ -23,7 +24,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.033,
         4,
         [
@@ -39,7 +39,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.041,
         2,
         [
@@ -53,7 +52,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.032,
         4,
         [
@@ -71,7 +69,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.05,
         1,
         [
@@ -90,13 +87,14 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.029,
         2,
         [
-            [-0.26, 0.584],
-            [-0.128, 0.694],
-            [0.041, 0.831],
+            [-0.244, 0.562],
+            [-0.119, 0.632],
+            [-0.027, 0.671],
+            [0.001, 0.717],
+            [0.085, 0.792],
             [0.12, 0.723],
             [0.227, 0.66],
             [0.291, 0.535],
@@ -108,7 +106,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.045,
         3,
         [
@@ -123,7 +120,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.036,
         4,
         [
@@ -142,7 +138,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.048,
         1,
         [
@@ -158,7 +153,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.026,
         4,
         [
@@ -171,7 +165,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.042,
         4,
         [
@@ -187,7 +180,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.03,
         3,
         [
@@ -198,98 +190,6 @@ const outlines = [
         ],
     ],
     [
-        -1,
-        0.035,
-        5,
-        [
-            [-0.44, 0.387],
-            [-0.369, 0.507],
-            [-0.256, 0.527],
-            [-0.179, 0.493],
-            [-0.03, 0.476],
-            [0.127, 0.376],
-            [0.146, 0.352],
-            [0.19, 0.293],
-            [-0.134, 0.292],
-            [-0.349, 0.272],
-            [-0.405, 0.3],
-        ],
-    ],
-    [
-        -1,
-        0.033,
-        5,
-        [
-            [-0.223, 0.264],
-            [0.215, 0.294],
-            [0.301, 0.204],
-            [0.485, 0.11],
-            [0.652, -0.064],
-            [-0.183, 0.004],
-            [-0.216, 0.124],
-            [-0.195, 0.207],
-        ],
-    ],
-    [
-        -1,
-        0.051,
-        6,
-        [
-            [0.378, 0.465],
-            [0.656, 0.527],
-            [0.779, 0.59],
-            [0.87, 0.411],
-            [0.78, 0.261],
-            [0.743, 0.133],
-            [0.567, 0.185],
-            [0.468, 0.282],
-        ],
-    ],
-    // The lower steel step, the cut end of the upper lip and the narrow
-    // transition into the copper shoulder break up the two large panels.
-    [
-        -1,
-        0.039,
-        5,
-        [
-            [0.012, -0.016],
-            [0.293, 0.026],
-            [0.545, 0.075],
-            [0.734, -0.02],
-            [0.653, -0.085],
-            [0.556, -0.165],
-            [0.367, -0.189],
-            [0.102, -0.165],
-            [0.047, -0.146],
-        ],
-    ],
-    [
-        -1,
-        0.051,
-        5,
-        [
-            [-0.435, 0.271],
-            [-0.2, 0.292],
-            [-0.202, 0.22],
-            [-0.272, 0.183],
-            [-0.397, 0.208],
-        ],
-    ],
-    [
-        -1,
-        0.044,
-        6,
-        [
-            [0.216, 0.237],
-            [0.302, 0.259],
-            [0.513, 0.158],
-            [0.58, 0.086],
-            [0.394, 0.143],
-            [0.266, 0.187],
-        ],
-    ],
-    [
-        1,
         0.029,
         4,
         [
@@ -302,7 +202,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.033,
         4,
         [
@@ -314,7 +213,6 @@ const outlines = [
         ],
     ],
     [
-        1,
         0.035,
         4,
         [
@@ -326,9 +224,7 @@ const outlines = [
             [0.17, 0.699],
         ],
     ],
-    // A sliver of oxidized rock below the basin and the cut metal sill.
     [
-        1,
         0.028,
         3,
         [
@@ -341,61 +237,6 @@ const outlines = [
         ],
     ],
     [
-        -1,
-        0.028,
-        5,
-        [
-            [-0.482, 0.441],
-            [-0.323, 0.495],
-            [-0.248, 0.44],
-            [-0.293, 0.33],
-            [-0.402, 0.295],
-            [-0.453, 0.336],
-        ],
-    ],
-    [
-        -1,
-        0.054,
-        5,
-        [
-            [0.561, -0.084],
-            [0.735, -0.04],
-            [0.908, 0.002],
-            [0.818, -0.09],
-            [0.741, -0.158],
-            [0.535, -0.198],
-        ],
-    ],
-    [
-        -1,
-        0.047,
-        5,
-        [
-            [-0.051, 0.003],
-            [0.134, -0.001],
-            [0.123, -0.115],
-            [0.049, -0.129],
-            [-0.071, -0.106],
-        ],
-    ],
-    [
-        -1,
-        0.037,
-        6,
-        [
-            [-0.821, 0.042],
-            [-0.729, -0.035],
-            [-0.664, 0.006],
-            [-0.571, -0.045],
-            [-0.533, -0.281],
-            [-0.5, -0.414],
-            [-0.605, -0.351],
-            [-0.669, -0.187],
-            [-0.768, -0.128],
-        ],
-    ],
-    [
-        1,
         0.038,
         2,
         [
@@ -408,18 +249,96 @@ const outlines = [
             [-0.966, 0.126],
         ],
     ],
+    [
+        0.027,
+        6,
+        [
+            [0.656, 0.382],
+            [0.775, 0.429],
+            [0.893, 0.435],
+            [0.943, 0.367],
+            [0.969, 0.293],
+            [0.912, 0.129],
+            [0.836, 0.143],
+            [0.778, 0.179],
+            [0.721, 0.166],
+            [0.678, 0.266],
+        ],
+    ],
+    [
+        0.024,
+        5,
+        [
+            [0.106, 0.061],
+            [0.243, 0.069],
+            [0.407, 0.027],
+            [0.521, 0.018],
+            [0.482, -0.076],
+            [0.394, -0.125],
+            [0.283, -0.164],
+            [0.176, -0.154],
+            [0.127, -0.083],
+        ],
+    ],
+    [
+        0.032,
+        5,
+        [
+            [0.564, -0.266],
+            [0.654, -0.139],
+            [0.724, -0.179],
+            [0.82, -0.137],
+            [0.753, -0.229],
+            [0.694, -0.269],
+            [0.63, -0.261],
+        ],
+    ],
+    [
+        0.026,
+        5,
+        [
+            [0.101, 0.16],
+            [0.117, 0.243],
+            [0.185, 0.324],
+            [0.283, 0.377],
+            [0.453, 0.313],
+            [0.517, 0.155],
+            [0.579, 0.17],
+            [0.622, 0.132],
+            [0.566, 0.042],
+            [0.497, 0.002],
+            [0.447, -0.02],
+            [0.374, -0.019],
+            [0.186, -0.001],
+        ],
+    ],
+    [
+        0.024,
+        5,
+        [
+            [0.148, 0.396],
+            [0.238, 0.528],
+            [0.337, 0.479],
+            [0.435, 0.341],
+            [0.369, 0.281],
+            [0.219, 0.273],
+            [0.161, 0.32],
+        ],
+    ],
 ];
 export function shards(plates, uniforms) {
     const pos = [],
         info = [],
         indices = [];
-    for (const [face, lift, id, poly] of outlines) {
+    for (const [lift, id, poly] of outlines) {
         const count = poly.length * 16,
             center = [0, 1].map(
                 (k) => poly.reduce((a, p) => a + p[k], 0) / poly.length
             );
         const start = pos.length / 3;
         const rings = [
+            [0, -0.154],
+            [0.53, -0.151],
             [0.99, -0.137],
             [1.025, -0.076],
             [1.049, -0.032],
@@ -436,7 +355,7 @@ export function shards(plates, uniforms) {
                 const q =
                     s *
                     (1 +
-                        (face > 0 ? 0.034 : 0.015) *
+                        (id < 4.5 ? 0.034 : 0.015) *
                             (0.55 * Math.sin(i * 7.28) +
                                 0.52 * Math.cos(i * 0.94) +
                                 0.63 * Math.cos(i * 0.28)));
@@ -447,16 +366,16 @@ export function shards(plates, uniforms) {
                     1 +
                     lift +
                     depth -
-                    (face > 0 ? 0.019 : 0.007) * s * s +
-                    (x - center[0]) * (face > 0 ? 0.092 : 0.03) +
-                    (y - center[1]) * (face > 0 ? 0.048 : 0.023);
+                    (id < 4.5 ? 0.019 : 0.007) * s * s +
+                    (x - center[0]) * (id < 4.5 ? 0.092 : 0.03) +
+                    (y - center[1]) * (id < 4.5 ? 0.048 : 0.023);
                 const z = Math.sqrt(
                     Math.max(0.01, radius * radius - x * x - y * y)
                 );
                 // Offset lower rings to expose the strata even head-on.
                 const slip = Math.max(0, -depth - 0.005);
-                pos.push(face * (x + slip * 0.26), y - slip * 0.4, face * z);
-                info.push(id, j < 4 ? j * 0.16 : 1, s);
+                pos.push(x + slip * 0.26, y - slip * 0.4, z);
+                info.push(id, j < 6 ? Math.max(0, j - 2) * 0.16 : 1, s);
                 if (j) {
                     const m = start + j * count + i,
                         n = start + j * count + ((i + 1) % count);
@@ -483,10 +402,7 @@ export function shards(plates, uniforms) {
  void main(){
     part=detail;
     P=normalize(position);
-    // On reverse panels unwrap longitude BEFORE interpolation. Interpolating
-    // from .999 to .001 would drag the entire atlas through a single triangle.
     st=vec2(.5+atan(P.x,P.z)/6.283185,.5+asin(P.y)/3.141593);
-    if(P.z<0. && st.x<.5)st.x+=1.;
     float mip=log2(float(textureSize(plates,0).x)/1024.);
     vec4 f=textureLod(plates,st,mip);
     N=normalMatrix*P;
@@ -499,6 +415,7 @@ export function shards(plates, uniforms) {
  uniform float mode;
  ${geology}
  ${illumination}
+ ${finishes}
  ${sampling}
  varying vec3 part,N,P,localP,faceN;
  varying vec2 st;
@@ -509,7 +426,7 @@ export function shards(plates, uniforms) {
     float span=footprint(localP);
     Mineral m=mineral(localP,span);
     float id=part.x;
-    float alloy=smoothstep(4.5,5.,id);
+    float east=smoothstep(4.5,5.,id);
     float bevel=smoothstep(.876,1.,part.z+.04*m.chips);
     vec2 slope=vec2(dFdx(part.z),dFdy(part.z));
     float gleam=max(0.,dot(slope,vec2(-.37,.929))/max(length(slope),.00001));
@@ -519,19 +436,27 @@ export function shards(plates, uniforms) {
     // The outer floor still follows the curvature of the planet.
     vec3 cutNormal=faceN*(gl_FrontFacing?1.:-1.);
     vec3 actual=normalize(mix(radial,cutNormal,.734*(1.-part.y)+.164*bevel));
-    vec3 n=rockNormal(actual,bump*mix(.73,.087,alloy),span,m.gradient*mix(.73,.087,alloy));
+    float relief=mode>1.5?.115:.73;
+    vec3 n=rockNormal(actual,bump*relief,span,m.gradient*relief);
     vec3 key=${sunDirection};
     float sun=smoothstep(-.146,.30,dot(radial,key));
     float light=clamp(dot(n,key),0.,1.);
     float side=1.-part.y;
     if(mode<.5){
-        vec3 ivory=porcelain(point,n,radial,p,m,side);
-        gl_FragColor=vec4(spill(localP,ivory*(1.-.039*bevel)),1.);
+        vec3 ivory=porcelain(point,n,radial,p,m,side,.8-.272*bevel);
+        ivory+=vec3(.123,.098,.059)*lip*(.413+.897*gleam);
+        gl_FragColor=vec4(spill(localP,ivory*(1.-.098*bevel)),1.);
         return;
     }
 
-    // Each overhang has a climate, an eroded snow line, and layers visible
-    // only on its exposed wall. The metallic rear plates catch a broad key.
+    if(mode>1.5){
+        float edge=(.713*gleam*gleam+.24)*lip;
+        vec3 silver=casting(localP,actual,n,p,m,span,.83,side,step(5.5,id),bevel,edge);
+        silver+=current(localP,p,m,span,.83,side,1.);
+        gl_FragColor=vec4(spill(localP,silver),1.);
+        return;
+    }
+    // Each overhang has its own climate and layers along its exposed wall.
     float h=p.b+.16*m.mottling+.1*m.chips;
     float wear=p.a+.18*m.mottling+.21*m.chips;
     // The wind curves around the western sea and crosses the northern
@@ -684,21 +609,21 @@ export function shards(plates, uniforms) {
     // A warm reflection from the floor reaches the inward-facing edge.
     float basinGlow=1.-smoothstep(.289,.646,length(localP.xy-vec2(-.22,.133)));
     float inward=max(0.,dot(normalMatrix*normalize(vec3(-.22,.133,.856)-localP),cutNormal));
-    top+=vec3(.182,.105,.049)*basinGlow*inward*bevel*(1.-alloy);
+    top+=vec3(.182,.105,.049)*basinGlow*inward*bevel*(1.-east);
     top*=1.+.184*trace;
     top*=1.+.119*stroke+.091*m.chips;
     top+=vec3(.51,.457,.354)*gleam*lip*max(.18,sun);
     float glow=(1.-smoothstep(.146,.298,abs(point.x+.491)))*(1.-smoothstep(-.285,-.099,point.y));
     top+=glow*vec3(.148,.172,.172)*(.81+.549*m.mottling+.639*stroke);
     float redSlope=1.-smoothstep(.069,.24,length((localP.xy-vec2(-.568,-.558))*vec2(.841,1.61)));
-    top*=1.-(1.-alloy)*.442*redSlope;
+    top*=1.-(1.-east)*.442*redSlope;
     if(id>2.5 && id<3.5){
         float frost=smoothstep(.291,.492,point.y)*smoothstep(.148,.47,stroke+wear+.236*m.chips);
         top+=vec3(.079,.069,.055)*frost;
     }
     // Windward edges and the return faces of the slabs catch the light
     // very differently. Keep the streaks tied to the rock in local space.
-    if(alloy<.5){
+    if(east<.5){
         float chip=field3(basis*localP*167.+.681*m.chips+.413*stroke);
         float soften=smoothstep(.0011,.0042,span);
         float frost=field3(localP*vec3(23.,63.,38.)+.549*stroke);
@@ -784,66 +709,19 @@ export function shards(plates, uniforms) {
         float shine=exp(-22.*abs(point.x-.068-.396*(point.y+.25)));
         top=mix(top,vec3(.213,.267,.162)*(.88+.263*stroke+.249*m.mottling),shine);
     }
-    if(alloy>.5) {
-        float softness=smoothstep(-.4,.92,dot(n,normalize(vec3(-.32,.66,.57))));
-        float cap=smoothstep(.237,.361,localP.y+.047*localP.x);
-        vec3 metal=mix(vec3(.368,.463,.548),vec3(.526,.477,.472),cap);
-        if(id>5.5)metal=mix(vec3(.39,.516,.512),vec3(.608,.503,.45),smoothstep(.11,.3,point.y));
-        float band=dot(R,normalize(vec3(.24,.91,.21)));
-        float strip=exp(-31.*abs(band-.687));
-        float brush=field3(localP*vec3(32.,653.,215.))*(1.-smoothstep(.00026,.001,span));
-        top=metal*(.719+.242*softness+.152*h+.069*brush+.027*m.mottling+.031*m.chips);
-        vec2 xy=vec2(-localP.x,localP.y);
-        float joint=abs(xy.x-.531+.32*xy.y+.002*m.mottling);
-        float low=1.-smoothstep(-.077,.012,xy.y);
-        top*=1.-low*(.436*exp(-122.*joint)+.148*smoothstep(.472,.715,xy.x));
-        top+=vec3(.206,.195,.183)*low*exp(-252.*abs(joint-.013));
-        float window=pow(max(0.,dot(R,normalize(vec3(-.661,.576,.449)))),64.);
-        float bevelReflect=pow(gleam,3.)*lip;
-        float glint=exp(-89.*abs(R.x+.205+.23*R.y))*.129*cap;
-        float lamp=pow(max(0.,dot(R,normalize(vec3(.481,.265,.862)))),37.);
-        float satin=exp(-19.*abs(R.x+.387+.312*R.y))*.122;
-        top+=vec3(.881,.863,.682)*satin*(.44+.635*m.mottling);
-        top+=vec3(1.,.836,.54)*(.258*window+.081*strip+.043*bevel+.106*sparkle+glint);
-        float lowerStep=smoothstep(.379,.636,xy.x)*(1.-smoothstep(.014,.112,xy.y));
-        float nick=exp(-131.*abs(xy.y-.363*xy.x+.333+.004*m.chips));
-        top+=vec3(.819,.941,.719)*(.092*lamp+.297*nick*lowerStep);
-        top+=vec3(.995,.92,.774)*(.483*bevelReflect+.158*lip);
-        top*=1.-.243*bevel*(1.-gleam);
-        // Brushed surfaces have longer scratches and pits revealed at close range.
-        float scoring=field3(localP*vec3(42.,1023.,261.)+.25*grain);
-        float gouge=smoothstep(.251,.409,abs(scoring))*(1.-smoothstep(.00032,.00105,span));
-        top*=1.-gouge*.25-.051*cut;
-        float corner=length((localP.xy-vec2(.181,.394))*vec2(1.45,.722));
-        float join=abs(corner-.101+.002*m.chips);
-        top+=vec3(.34,.32,.251)*cap*exp(-217.*join)*(1.-smoothstep(.03,.18,corner));
-        float cool=smoothstep(-.14,.436,-localP.x)*(1.-cap);
-        top+=vec3(.084,.091,.018)*cool;
-        if(xy.x<-.491) {
-            top=vec3(.385,.433,.447)*(.89+.516*stroke+.63*m.chips);
-            top+=vec3(.376,.372,.164)*lip*(.62+.619*m.mottling);
-            top+=vec3(.192,.166,.091)*smoothstep(-.194,.013,xy.y);
-        }
-        float chamfer=exp(-148.*abs(xy.x-.472+.32*xy.y-.002*m.chips));
-        top*=1.-.298*chamfer*low;
-        top+=vec3(.012,.013,.023);
-        top+=vec3(.034,.046,.024)*cap*step(id,5.5);
-        // Double return under the central silver plate. Each small edge
-        // catches a line of light above a much duller, recessed strip.
-        float center=step(id,5.5)*smoothstep(-.424,-.297,xy.x)*(1.-smoothstep(.123,.24,xy.x));
-        float lineY=xy.y-.263-.088*xy.x+.003*m.mottling;
-        float joinY=abs(lineY+.016);
-        top*=1.-.287*center*exp(-56.*joinY);
-        top+=vec3(.436,.513,.434)*center*exp(-182.*abs(lineY+.023));
-        top+=vec3(.385,.337,.214)*center*exp(-156.*abs(lineY-.022));
-        float specular=exp(-18.*abs(R.x+.724-.117*R.y+.018*m.mottling));
-        top+=vec3(.152,.136,.134)*cap*specular*step(id,5.5);
-        float ridge=exp(-34.*abs(R.x-.54+.095*R.y+.005*m.chips));
-        top+=vec3(.083,.114,.068)*ridge*(1.-cap);
-        top*=1.-.057*smoothstep(.429,.783,xy.x);
+    if(east>.5) {
+        // Night-facing terraces fall into shade in the orbital view.
+        vec3 earth=mix(vec3(.107,.314,.181),vec3(.592,.299,.241),step(5.5,id));
+        float ridge=smoothstep(.179,.491,stroke+.689*m.chips+.63*m.mottling);
+        earth=mix(earth,vec3(.858,.831,.723),.637*ridge);
+        vec3 night=vec3(.058,.068,.053)*(.53+wear*.691+.281*stroke+.34*m.chips);
+        top=mix(night,earth*(.57+.537*light),sun);
+        top+=vec3(.008,.039,.026)*smoothstep(.281,.612,grain+stroke);
+        top+=vec3(.251,.072,.047)*smoothstep(.094,.237,point.y)*smoothstep(.314,.61,m.chips+.619*grain)*(.384+sun);
+        top+=vec3(.093,.08,.055)*bevel*gleam*(.34+.66*light);
     }
     float stripe=.5+.5*sin(localP.y*626.+9.*wear+2.*m.chips);
-    vec3 ledge=mix(vec3(.077,.052,.058),vec3(.155,.19,.224),alloy);
+    vec3 ledge=mix(vec3(.077,.052,.058),vec3(.055,.07,.071),east);
     // Exposed strata narrow towards the top and darken in the undercut.
     float course=field3(localP*vec3(32.,76.,49.)+.47*m.mottling);
     float bedding=sin(317.*length(localP)+13.*course+3.8*m.chips);
@@ -852,9 +730,9 @@ export function shards(plates, uniforms) {
     float wallLight=.472+.629*face+.364*part.y;
     ledge*=.616+stripe*.313+.374*m.chips+.322*wear+.142*bedding;
     ledge+=vec3(.303,.345,.302)*fleck*max(.113,face);
-    ledge+=vec3(.246,.146,.069)*basinGlow*inward*(.724+.337*bedding)*(1.-alloy);
+    ledge+=vec3(.246,.146,.069)*basinGlow*inward*(.724+.337*bedding)*(1.-east);
     ledge*=wallLight;
-    if(side>0. && alloy<.5){
+    if(side>0. && east<.5){
         float chip=field3(basis*localP*141.+.61*m.chips);
         float erosion=field3(vec3(localP.x+localP.z*.4,localP.y+.17*localP.x,localP.z)*vec3(42.,271.,41.)+.842*chip);
         float vein=smoothstep(.093,.352,erosion+.359*m.chips+.278*bedding);
@@ -863,9 +741,10 @@ export function shards(plates, uniforms) {
         ledge+=vec3(.387,.534,.289)*vein*(.401+.717*face+.84*rough)*(.653+.596*chip);
         ledge+=vec3(.274,.213,.144)*inward*basinGlow*smoothstep(.192,.431,chip+.46*m.chips);
     }
-    top*=1.-(1.-alloy)*.186*bevel*(1.-face);
-    ledge+=vec3(.83,.7,.49)*smoothstep(.36,.66,part.y)*(.28+.49*alloy);
+    top*=1.-(1.-east)*.186*bevel*(1.-face);
+    ledge+=vec3(.83,.7,.49)*smoothstep(.36,.66,part.y)*(.28-.173*east);
     vec3 finish=mix(ledge,top,part.y);
+    finish+=current(localP,p,m,span,.747,side,0.);
     gl_FragColor=vec4(spill(localP,finish),1.);
  }`,
         })
@@ -876,13 +755,12 @@ export function shards(plates, uniforms) {
 // shade, the broader offset one softens as the shell lifts away from the bed.
 export function plateShadows() {
     const canvas = document.createElement("canvas");
-    canvas.width = 2048;
+    canvas.width = 1024;
     canvas.height = 1024;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, 2048, 1024);
-    for (const [face, lift, , outline] of outlines) {
-        const offset = face === 1 ? 512 : 1536;
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (const [lift, , outline] of outlines) {
         for (const [shift, blur, opacity] of [
             [lift, 17, 0.61],
             [0.005, 4, 0.57],
@@ -891,7 +769,7 @@ export function plateShadows() {
             ctx.fillStyle = "rgba(0,0,0," + opacity + ")";
             ctx.beginPath();
             for (const [x, y] of outline)
-                ctx.lineTo(offset + (x + shift) * 512, 512 - (y - shift) * 512);
+                ctx.lineTo(512 + (x + shift) * 512, 512 - (y - shift) * 512);
             ctx.closePath();
             ctx.fill();
         }

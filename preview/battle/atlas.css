@@ -37,6 +37,11 @@ body.dark {
         #020305
     );
 }
+body.metal {
+    --gold: #8fe8d6;
+    --paper: #161c26;
+    background: radial-gradient(ellipse at 38% 24%, #514d4a, #22232b 55%, #0b1018);
+}
 #stage,
 #pins {
     position: absolute;
@@ -92,8 +97,11 @@ header {
     top: max(4vh, var(--safe-top));
 }
 header a {
-    font: 23px Bebas;
-    letter-spacing: 0.035em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font: 700 15px/1.2 system-ui;
+    letter-spacing: -0.02em;
     text-decoration: none;
     color: inherit;
     pointer-events: auto;
@@ -163,7 +171,8 @@ footer div {
     padding: 4px;
 }
 footer button {
-    min-width: 126px;
+    min-width: clamp(76px, 21vw, 102px);
+    padding: 0 clamp(10px, 3vw, 20px);
     border: 0;
     background: transparent;
 }
@@ -171,14 +180,39 @@ footer button[aria-pressed="true"] {
     background: var(--ink);
     color: var(--paper);
 }
+footer p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 9px auto 0;
+    width: fit-content;
+    color: var(--ink);
+    pointer-events: none;
+}
 footer span {
-    display: block;
-    margin-top: 12px;
-    letter-spacing: 0.083em;
     font-size: 9px;
+    letter-spacing: 0.07em;
+}
+footer small {
+    color: inherit;
+    font: 500 11px/1.45 system-ui;
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 0.83;
+}
+footer span::after {
+    content: "";
+    display: inline-block;
+    height: 10px;
+    margin: 0 10px;
+    border-right: 1px solid currentColor;
+    opacity: 0.4;
+    vertical-align: -1px;
+}
+.close footer p {
+    padding: 3px 9px;
+    border-radius: 8px; corner-shape: squircle;
     background: var(--paper);
-    padding: 3px 7px;
-    border-radius: 7px; corner-shape: squircle;
 }
 .pin {
     position: absolute;
@@ -292,7 +326,7 @@ input {
 #rows small {
     display: block;
 }
-@media (max-width: 900px) {
+@media (max-width: 1020px) {
     header {
         top: max(20px, var(--safe-top));
         left: max(16px, var(--safe-left));
@@ -311,10 +345,10 @@ input {
     }
     #tools {
         right: max(12px, var(--safe-right));
-        bottom: 116px;
+        bottom: max(116px, calc(99px + env(safe-area-inset-bottom)));
     }
     aside {
-        bottom: 110px;
+        bottom: max(110px, calc(99px + env(safe-area-inset-bottom)));
         left: max(10px, var(--safe-left));
         width: min(370px, calc(100% - 78px));
         padding: 14px;
@@ -341,11 +375,15 @@ input {
     }
     #tools {
         bottom: max(12px, env(safe-area-inset-bottom));
+        gap: 3px;
     }
     aside {
         max-height: 54vh;
         overflow: auto;
-        bottom: 76px;
+        bottom: calc(82px + max(8px, env(safe-area-inset-bottom)));
+    }
+    footer p {
+        margin-top: 4px;
     }
     footer {
         bottom: max(8px, env(safe-area-inset-bottom));
@@ -389,10 +427,35 @@ textarea {
     padding: 0 12px;
 }
 @media (max-width: 440px) {
-    aside {
-        bottom: 120px;
+    header a {
+        font-size: 14px;
     }
     footer span {
-        font-size: 8px;
+        display: none;
+    }
+    footer button {
+        font-size: 13px;
+    }
+    footer {
+        bottom: max(14px, env(safe-area-inset-bottom));
+    }
+}
+@media (max-width: 355px) {
+    header a {
+        font-size: 13px;
+    }
+    #index {
+        padding: 0 8px;
+        font-size: 13px;
+    }
+    footer button {
+        min-width: 65px;
+        padding: 0 10px;
+    }
+}
+@media (max-height: 550px) and (max-width: 471px) {
+    #tools {
+        bottom: calc(89px + max(14px, env(safe-area-inset-bottom)));
+        gap: 1px;
     }
 }

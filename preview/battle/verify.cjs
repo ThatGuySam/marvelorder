@@ -49,6 +49,41 @@ async function verifyZoom(browser, url, assert) {
                 gl[call] = function (...args) {
                     draw.apply(this, args);
                     const program = this.getParameter(this.CURRENT_PROGRAM);
+                    // Read the real alpha channel before the browser composites
+                    // the canvas onto the page. An opaque black halo can be
+                    // invisible in a comparison rendered on a dark backdrop.
+                    if (
+                        location.search === "?view=tabletop" &&
+                        !this.getParameter(this.DEPTH_WRITEMASK) &&
+                        window.frameState
+                    ) {
+                        const w = this.drawingBufferWidth,
+                            h = this.drawingBufferHeight;
+                        const rgba = new Uint8Array(w * h * 4);
+                        this.readPixels(
+                            0,
+                            0,
+                            w,
+                            h,
+                            this.RGBA,
+                            this.UNSIGNED_BYTE,
+                            rgba
+                        );
+                        const { scale, x, y } = window.frameState;
+                        let dark = 0;
+                        for (let i = 0; i < rgba.length; i += 4) {
+                            if (
+                                rgba[i + 3] < 32 ||
+                                Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) >
+                                    rgba[i + 3] * 0.148
+                            )
+                                continue;
+                            const dx = ((i / 4) % w) - x;
+                            const dy = h - Math.floor(i / 4 / w) - y;
+                            if (dx * dx + dy * dy > (1.06 * scale) ** 2) dark++;
+                        }
+                        window.shadowPixels = dark;
+                    }
                     const refinement = this.getUniformLocation(
                         program,
                         "refinement"
@@ -172,8 +207,21 @@ async function verifyZoom(browser, url, assert) {
         assert.deepEqual(await read(), { ...first, fine: 1 });
 
         await page.goto(url + "?view=tabletop");
-        await page.waitForFunction(() => window.frameState?.facing < -0.999);
-        assert.equal(await page.getAttribute("#color", "aria-pressed"), "true");
+        await page.waitForFunction(
+            () =>
+                window.frameState?.facing < 0.95 &&
+                window.shadowPixels !== undefined
+        );
+        assert.equal(
+            await page.evaluate(() => window.shadowPixels),
+            0,
+            "Opaque glow outside the shell"
+        );
+        assert.ok(
+            (await read()).facing > 0.92,
+            "Unexpected tabletop longitude"
+        );
+        assert.equal(await page.getAttribute("#metal", "aria-pressed"), "true");
         assert.equal(await page.locator(".pin:visible").count(), 0);
         if (process.env.BATTLE_EVIDENCE)
             await page.screenshot({
@@ -182,7 +230,7 @@ async function verifyZoom(browser, url, assert) {
         await page.click("#reset");
         await page.waitForFunction(() => window.frameState?.facing > 0.999);
         assert.deepEqual(await read(), first);
-        console.log("PASS reversed tabletop view and reset");
+        console.log("PASS fitted tabletop view and reset");
 
         await page.goto(url + "?view=core");
         await page.waitForFunction(() => window.frameState?.fine === 1);
@@ -557,6 +605,13 @@ async function verifyTerrain(browser, url, assert) {
             const gl = WebGL2RenderingContext.prototype;
             const source = gl.shaderSource;
             window.probes = [];
+            // A close-up may cull the gallery, the lining or a plate. Keep
+            // only draws from the most recent full depth clear.
+            const clear = gl.clear;
+            gl.clear = function (mask) {
+                if (mask & this.DEPTH_BUFFER_BIT) window.probes.length = 0;
+                return clear.call(this, mask);
+            };
 
             gl.shaderSource = function (shader, code) {
                 if (
@@ -626,46 +681,53 @@ async function verifyTerrain(browser, url, assert) {
             }
         });
 
-        // Decode the actual terrain depth head-on, without the overhanging
-        // plates, markers or sky. Both cameras use the same orthographic lens.
+        // Signed depth distinguishes the far wall of an empty shell from
+        // an equally distant surface on the near side of the center.
         await page.goto(url + "?color=1&pins=0");
-        await page.waitForFunction(() => window.probes.length >= 2);
-        const [floor, ledge, night] = await page.evaluate(() => {
+        await page.waitForFunction(() => window.probes.length >= 4);
+        const [center, shaft, ledge, night] = await page.evaluate(() => {
             const {
                 pixels,
                 viewport,
                 projection: p,
                 modelView: m,
-            } = window.probes.at(-2);
+            } = window.probes.at(-1);
             const [, , w, h] = viewport;
-            function radius(x, y) {
+            function depthAt(x, y) {
                 const i = Math.floor(((1 + p[0] * x + p[12]) * w) / 2);
                 const j = Math.floor(((1 + p[5] * y + p[13]) * h) / 2);
                 const k = 4 * (j * w + i);
+                if (pixels[k + 3] !== 255)
+                    throw Error("Sky visible inside the shell");
                 const depth =
                     (pixels[k] * 65536 + pixels[k + 1] * 256 + pixels[k + 2]) /
                     16777215;
-                const z = (depth * 2 - 1 - p[14]) / p[10] - m[14];
-                return Math.hypot(x, y, z);
+                return (depth * 2 - 1 - p[14]) / p[10] - m[14];
             }
             return [
-                radius(-0.25, 0.16),
-                radius(-0.4, 0.16),
-                radius(0.733, -0.022),
+                depthAt(0, 0),
+                depthAt(-0.244, 0.16),
+                depthAt(-0.4, 0.16),
+                Math.hypot(0.733, -0.022, depthAt(0.733, -0.022)),
             ];
         });
-        assert.ok(floor > 0.54 && floor < 0.7, "Missing or filled interior");
-        assert.ok(ledge > floor + 0.18, "Ribbed wall lost its relief");
+        assert.ok(
+            Math.abs(center + 0.45) < 0.005,
+            "Center line stopped inside the opening"
+        );
+        assert.ok(
+            shaft < -0.26 && shaft > -0.38,
+            "Missing far side of the chamber"
+        );
+        assert.ok(ledge > 0.5, "Ribbed wall lost its relief");
         assert.ok(night > 0.85 && night < 1.05, "Cut reached the night side");
         console.log(
-            "PASS closed interior, upper shelf and night radii",
-            floor,
+            "PASS signed depths at center, inside the opening and at ledge, then night radius",
+            center,
+            shaft,
             ledge,
             night
         );
-        await page.goto(url + "?view=core#helios");
-        await page.waitForSelector("[data-phase=orbit]");
-
         const capture = async (selector) =>
             page.evaluate(async (selector) => {
                 window.probes.length = 0;
@@ -674,45 +736,64 @@ async function verifyTerrain(browser, url, assert) {
                     requestAnimationFrame(() => requestAnimationFrame(resolve))
                 );
 
-                // A 4K download can complete between the callbacks and
-                // schedule another frame. Compare one complete opaque pass.
-                if (window.probes.length % 2)
-                    throw Error("Incomplete opaque pass");
-                return Promise.all(
-                    window.probes
-                        .slice(-2)
-                        .map(async ({ pixels, ...draw }) => ({
-                            ...draw,
-                            covered: pixels.filter((v, i) => i % 4 === 3 && v)
-                                .length,
-                            depth: Array.from(
-                                new Uint8Array(
-                                    await crypto.subtle.digest(
-                                        "SHA-256",
-                                        pixels
-                                    )
-                                )
-                            ).join(","),
-                        }))
+                const pins = Array.from(
+                    document.querySelectorAll(".pin:not([hidden])"),
+                    (el) => [el.ariaLabel, el.style.transform]
                 );
+                const draws = await Promise.all(
+                    window.probes.map(async ({ pixels, ...draw }) => ({
+                        ...draw,
+                        covered: pixels.filter((v, i) => i % 4 === 3 && v)
+                            .length,
+                        depth: Array.from(
+                            new Uint8Array(
+                                await crypto.subtle.digest("SHA-256", pixels)
+                            )
+                        ).join(","),
+                    }))
+                );
+                return { draws, pins };
             }, selector);
-
-        for (const zoom of [1, 6]) {
-            if (zoom > 1) {
-                for (let i = 0; i < 8; i++) await page.keyboard.press("+");
-            }
-
+        async function compare(label) {
             const gold = await capture("#gold");
-            const color = await capture("#color");
-
-            assert.ok(gold.length >= 2, "Missing terrain or shards");
-            assert.ok(gold[0].covered > 10000, "Empty terrain render");
-            assert.deepEqual(
-                color,
-                gold,
-                `Helios geometry/projection changed at ${zoom}x`
+            assert.ok(
+                gold.draws.length && gold.draws.some((d) => d.covered > 10000),
+                "Empty depth pass at " + label
             );
+            for (const finish of ["#color", "#metal"]) {
+                assert.deepEqual(
+                    await capture(finish),
+                    gold,
+                    "Changed depth, camera or pins at " + label + " " + finish
+                );
+            }
         }
+        await compare("front");
+        await page.click("#markers");
+        const step = Math.PI * 0.5 * 390 * 0.445;
+        for (let i = 1; i < 4; i++) {
+            await page.mouse.move(47, 427);
+            await page.mouse.down();
+            await page.mouse.move(47 + step, 427);
+            await page.mouse.up();
+            await page.waitForTimeout(200);
+            await compare("quarter turn " + i);
+        }
+        for (const link of [
+            "?view=tabletop",
+            "?view=ivory",
+            "?view=core#helios",
+        ]) {
+            await page.goto(url + link);
+            await page.waitForSelector("[data-phase=orbit]");
+            await compare(link);
+        }
+        assert.match(await page.textContent("aside h2"), /Helios/);
+        for (let i = 0; i < 8; i++) await page.keyboard.press("+");
+        await compare("Helios at 6x");
+        console.log(
+            "PASS identical geometry, camera and pin placement in three finishes around the globe"
+        );
     } finally {
         await page.close();
     }
@@ -764,9 +845,21 @@ server.listen(0, "127.0.0.1", async () => {
             });
             return image;
         };
+        for (const selector of ["header a", "footer small"]) {
+            assert.ok(await page.isVisible(selector));
+        }
+        assert.equal(await page.textContent("header a"), "marvelorder.com");
+        assert.equal(
+            await page.textContent("footer small"),
+            "Not affiliated with Marvel."
+        );
         const white = await snap("ivory");
+        await page.click("#metal");
+        const cast = await snap("metal");
+        assert.ok(!cast.equals(white));
         await page.click("#color");
-        assert.ok(!(await snap("living")).equals(white));
+        const color = await snap("living");
+        assert.ok(!color.equals(white) && !color.equals(cast));
         await page.setViewportSize({ width: 390, height: 844 });
         await page.click("#index");
         await page.fill("input", "Helios");
@@ -776,7 +869,10 @@ server.listen(0, "127.0.0.1", async () => {
         assert.match(await page.getAttribute("header a", "href"), /#helios$/);
         await page.click("#notes");
         await page.click("#embed");
-        assert.match(await page.inputValue("textarea"), /embed=1#helios/);
+        assert.match(
+            await page.inputValue("textarea"),
+            /finish=color&amp;embed=1#helios/
+        );
         await page.click("#dismiss");
         await page.click("#clear");
         await page.click("#reset");
@@ -797,11 +893,7 @@ server.listen(0, "127.0.0.1", async () => {
         const b = await snap("after");
         assert.ok(!a.equals(b), "Expected close range animation");
         await page.click("#reset");
-        await verifyTerrain(
-            browser,
-            `http://127.0.0.1:${server.address().port}/?embed=1`,
-            assert
-        );
+        await verifyTerrain(browser, origin, assert);
 
         assert.deepEqual(errors, []);
         console.log(

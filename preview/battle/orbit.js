@@ -2,7 +2,7 @@ import { createEvents } from "./events.js";
 import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
-import { reframe } from "./framing.js";
+import { poses, reframe } from "./framing.js";
 import { refinement } from "./refinement.js";
 import { backdrop } from "./backdrop.js";
 const $ = (s) => document.querySelector(s),
@@ -15,13 +15,17 @@ const lights = opening === "lights";
 const tabletop = opening === "tabletop";
 const core = opening === "core";
 const impact = opening === "impact";
-const preview = lights || tabletop || core || impact;
+const ivory = opening === "ivory";
+const metal = opening === "metal";
+const preview = lights || tabletop || core || impact || ivory || metal;
+const finishes = ["gold", "color", "metal"];
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
     zoom = impact ? 7.4 : lights ? 4 : core ? 2.72 : 1,
-    yaw = tabletop ? Math.PI : core ? -12 * rad : 0,
-    pitch = core ? -5 * rad : 0,
+    [yaw, pitch, roll] = (
+        Object.hasOwn(poses, opening) ? poses[opening] : [0, 0, 0]
+    ).map((v) => v * rad),
     target = null,
     color = 0,
     selected,
@@ -35,10 +39,10 @@ let previous = 0,
         : { x: 0, y: 0 },
     dirty = true;
 if (core) {
-    // Look between the upper ledge and the floor. Rotating the target too
+    // Look under the upper ledge into the hollow. Rotating the target too
     // keeps the inside of the opening in frame on a narrow display.
     const center = new T.Vector3(-0.18, 0.17, 0.78).applyEuler(
-        new T.Euler(pitch, yaw, 0)
+        new T.Euler(pitch, yaw, roll, "ZXY")
     );
     focus = { x: center.x, y: center.y };
 }
@@ -70,6 +74,20 @@ const pins = points.map((p) => {
         ),
     };
 });
+function viewLink(embed) {
+    const params = new URLSearchParams();
+    params.set("finish", finishes[color]);
+    if (!visible) params.set("pins", "0");
+    if (embed) params.set("embed", "1");
+    return "?" + params + location.hash;
+}
+function updateLink() {
+    if (!initial.has("embed")) return;
+    const link = $("header a");
+    link.href = location.origin + location.pathname + viewLink(false);
+    link.target = "_blank";
+    link.rel = "noopener";
+}
 function pick(p) {
     dialog.close();
     selected = p;
@@ -80,12 +98,7 @@ function pick(p) {
         "",
         location.pathname + location.search + (p ? "#" + p.id : "")
     );
-    if (initial.has("embed")) {
-        const link = $("header a");
-        link.href = location.origin + location.pathname + location.hash;
-        link.target = "_blank";
-        link.rel = "noopener";
-    }
+    updateLink();
     if (!p) return;
     target = [-p.lon * rad, p.lat * rad];
     $("#era").textContent = p.group + " · Fan estimate";
@@ -123,8 +136,8 @@ function open(notes) {
 $("#embed").onclick = () => {
     const box = $("textarea");
     box.value =
-        '<iframe title="Battleworld" src="https://marvelorder.com/battleworld/?embed=1' +
-        location.hash +
+        '<iframe title="Battleworld" src="https://marvelorder.com/battleworld/' +
+        viewLink(true).replaceAll("&", "&amp;") +
         '" width="100%" height="600"></iframe>';
     box.hidden = false;
     box.select();
@@ -137,21 +150,32 @@ $("#clear").onclick = () => pick(null);
 $("#markers").onclick = () => {
     visible = !visible;
     $("#markers").ariaPressed = String(visible);
+    updateLink();
     dirty = true;
 };
 function mode(v) {
     color = v;
     document.body.classList.toggle("dark", !!v);
-    $("#gold").ariaPressed = String(!v);
-    $("#color").ariaPressed = String(!!v);
+    document.body.classList.toggle("metal", v === 2);
+    finishes.forEach((id, i) => ($("#" + id).ariaPressed = String(i === v)));
+    updateLink();
     dirty = true;
 }
-$("#gold").onclick = () => mode(0);
-$("#color").onclick = () => mode(1);
-// A clean, full-color opening view can be shared without changing the
-// default white globe or overriding later choices made inside the viewer.
-if (initial.get("color") === "1" || preview) mode(1);
-if (initial.get("pins") === "0" || preview) $("#markers").click();
+finishes.forEach((id, i) => ($("#" + id).onclick = () => mode(i)));
+const preset = finishes.indexOf(initial.get("finish"));
+mode(
+    preset >= 0
+        ? preset
+        : tabletop || metal
+        ? 2
+        : ivory
+        ? 0
+        : preview || initial.get("color") === "1"
+        ? 1
+        : 0
+);
+if (initial.get("pins") === "0" || (preview && initial.get("pins") !== "1"))
+    $("#markers").click();
 function project() {
     Object.assign(camera, {
         left: focus.x - innerWidth / 2 / radius,
@@ -190,8 +214,11 @@ $("#reset").onclick = () => {
 };
 function spin(x, y) {
     target = null;
-    yaw += x / radius;
-    pitch = clamp(pitch + y / radius, -Math.PI / 2, Math.PI / 2);
+    // Undo the photograph's roll before applying a screen-space drag.
+    const c = Math.cos(roll),
+        s = Math.sin(roll);
+    yaw += (c * x - s * y) / radius;
+    pitch = clamp(pitch + (s * x + c * y) / radius, -Math.PI / 2, Math.PI / 2);
     dirty = true;
 }
 const fingers = new Map();
@@ -327,19 +354,23 @@ try {
             const t =
                 reduced.matches ||
                 (ms - previous > 130 && target.moving) ||
-                Math.abs(dx) + Math.abs(dy) + Math.hypot(focus.x, focus.y) <
+                Math.abs(dx) +
+                    Math.abs(dy) +
+                    Math.abs(roll) +
+                    Math.hypot(focus.x, focus.y) <
                     0.001
                     ? 1
                     : 0.18;
             target.moving = true;
             yaw += dx * t;
             pitch += dy * t;
+            roll *= 1 - t;
             focus.x *= 1 - t;
             focus.y *= 1 - t;
             project();
             if (t === 1) target = null;
         }
-        group.rotation.set(pitch, yaw, 0, "XYZ");
+        group.rotation.set(pitch, yaw, roll, "ZXY");
         uniforms.mode.value = color;
         uniforms.time.value = reduced.matches ? 0 : ms * 0.001;
         uniforms.closeUp.value = reduced.matches

@@ -1,9 +1,10 @@
+import { openingDepth } from "./cavity.js";
 import * as T from "three";
 import { sunDirection } from "./detail.js";
 
 // The brightest strings in the orbital capture, traced in disc radii.
 // Each path describes an area of activity, not the position of a named city.
-// 0: hot fracture, 1: settlement, 2: pale glints, 3: lamps on the reverse.
+// 0: hot fracture, 1: settlement, 2: pale glints, 3: lamps along the metal rim.
 const paths = [
     [0, [-0.59, -0.59], [-0.51, -0.66], [-0.445, -0.665]],
     [0, [-0.51, -0.715], [-0.48, -0.755], [-0.414, -0.8]],
@@ -76,7 +77,6 @@ export function beacons() {
         }
     }
     for (const [kind, ...knots] of paths) {
-        const face = kind === 3 ? -1 : 1;
         let previous;
         for (let i = 1; i < knots.length; i++) {
             const [x, y] = knots[i - 1],
@@ -89,9 +89,9 @@ export function beacons() {
                 const a = x + (u - x) * t + scatter() * 0.009,
                     b = y + (v - y) * t + scatter() * 0.009;
                 const p = new T.Vector3(
-                    face * a,
+                    a,
                     b,
-                    face * Math.sqrt(Math.max(0.001, 1 - a * a - b * b))
+                    Math.sqrt(Math.max(0.001, 1 - a * a - b * b))
                 ).normalize();
                 cluster(p, kind, 0.57 + random() ** 2 * 1.4, previous);
                 if (kind !== 3) previous = p;
@@ -219,6 +219,7 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
             depthWrite: false,
             transparent: true,
             blending: T.AdditiveBlending,
+            premultipliedAlpha: true,
             vertexShader:
                 fields +
                 `
@@ -231,7 +232,8 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 bool teal=lamp.x>2.5;
                 float night=1.-smoothstep(-.34,.09,dot(n,${sunDirection}));
                 float scale=lamp.y<.5?1.:lamp.y<1.5?smoothstep(320.,1150.,targetRadius):smoothstep(1200.,4100.,targetRadius);
-                power=mode*lamp.z*scale*smoothstep(.025,.25,n.z)*(teal?1.14:night);
+                float strength=teal?(mode>1.5?1.14:0.):(mode>.5 && mode<1.5?night:0.);
+                power=strength*lamp.z*scale*smoothstep(.025,.25,n.z);
                 if(power<.006) {
                     gl_Position=vec4(2.,2.,2.,1.);
                     gl_PointSize=1.;
@@ -239,7 +241,13 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 }
                 vec2 uvLamp=vec2(.5+atan(position.x,position.z)/6.2831853,.5+asin(position.y)/3.1415927);
                 // Follow the exact geometric mip used by the crust.
-                vec3 anchor=crust(uvLamp,position).xyz+position*.0035;
+                vec4 rock=crust(uvLamp,position);
+                if(rock.w>=${openingDepth}){
+                    gl_Position=vec4(2.,2.,2.,1.);
+                    gl_PointSize=1.;
+                    return;
+                }
+                vec3 anchor=rock.xyz+position*.0035;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(anchor,1.);
                 beacon=teal && lamp.y<.5?1.:0.;
                 float width=beacon>.5?.044:lamp.y<.5?.009:lamp.y<1.5?.00345:.00149;
@@ -261,7 +269,8 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 float core=1.72*(k/224.)*exp(-k*shape);
                 halo+=beacon*(.413*exp(-36.*shape)-halo*.78);
                 vec3 hot=mix(tint,vec3(1.,.945,.78),.35);
-                gl_FragColor=vec4((tint*halo+hot*core)*power*(1.-smoothstep(.135,.25,r2)),1.);
+                vec3 c=(tint*halo+hot*core)*power*(1.-smoothstep(.135,.25,r2));
+                gl_FragColor=vec4(c,max(c.r,c.g));
             }`,
         })
     );

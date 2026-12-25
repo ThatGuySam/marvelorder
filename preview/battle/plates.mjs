@@ -35,11 +35,19 @@ const sites = Array.from({ length: 175 }, (_, i) => {
         a = i * 2.39996 + rand() * 0.14;
     return [r * cos(a), y, r * sin(a)];
 });
-function cracks(x, y, z, count) {
+// A second, coarser set covers the unseen longitudes without reflecting
+// the photographed continent or accumulating all sites near one pole.
+const coarse = Array.from({ length: 46 }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / 46,
+        r = sqrt(1 - y * y),
+        a = i * 2.39996 + 1.361 + rand() * 0.223;
+    return [r * cos(a), y, r * sin(a)];
+});
+function cracks(x, y, z, points) {
     let a = -9,
         b = -9;
-    for (let i = 0; i < count; i++) {
-        const p = sites[i],
+    for (let i = 0; i < points.length; i++) {
+        const p = points[i],
             d = x * p[0] + y * p[1] + z * p[2];
         if (d > a) {
             b = a;
@@ -48,82 +56,17 @@ function cracks(x, y, z, count) {
     }
     return a - b;
 }
-// Major open faults traced in orthographic radii, with varying half widths.
-const arcs = [
-    [
-        [-0.18, -0.53, 0.012],
-        [-0.218, -0.39, 0.112],
-        [-0.152, -0.194, 0.097],
-        [-0.061, 0.072, 0.069],
-        [0.083, 0.291, 0.065],
-        [0.279, 0.481, 0.049],
-        [0.448, 0.655, 0.066],
-        [0.62, 0.659, 0.017],
-    ],
-    [
-        [-0.21, -0.99, 0.012],
-        [0.064, -0.843, 0.115],
-        [0.35, -0.691, 0.122],
-        [0.68, -0.505, 0.089],
-        [0.937, -0.273, 0.056],
-        [0.99, -0.21, 0.013],
-    ],
-    [
-        [-0.24, -0.415, 0.004],
-        [-0.51, -0.29, 0.011],
-        [-0.773, -0.036, 0.019],
-        [-0.616, 0.19, 0.011],
-        [-0.45, 0.183, 0.008],
-        [-0.313, 0.09, 0.005],
-    ],
-    [
-        [-0.363, 0.68, 0.002],
-        [-0.384, 0.406, 0.006],
-        [-0.435, 0.165, 0.01],
-    ],
-    [
-        [-0.35, 0.437, 0.004],
-        [-0.043, 0.369, 0.009],
-        [0.048, 0.246, 0.006],
-    ],
-    [
-        [0.017, -0.34, 0.004],
-        [0.164, -0.195, 0.009],
-        [0.42, -0.205, 0.004],
-        [0.58, -0.336, 0.004],
-    ],
-    [
-        [-0.796, -0.54, 0.005],
-        [-0.53, -0.819, 0.011],
-        [-0.2, -0.948, 0.003],
-    ],
-];
-function fault(x, y, lines) {
-    let best = 2;
-    for (const line of lines)
-        for (let i = 1; i < line.length; i++) {
-            const a = line[i - 1],
-                b = line[i],
-                dx = b[0] - a[0],
-                dy = b[1] - a[1],
-                u = x - a[0],
-                v = y - a[1],
-                t = clamp((dx * u + dy * v) / (dx * dx + dy * dy));
-            best = min(
-                best,
-                sqrt((u - dx * t) ** 2 + (v - dy * t) ** 2) - mix(a[2], b[2], t)
-            );
-        }
-    return best;
-}
-const colorArcs = [
+// A single set of fractures in the orbital photo's coordinate system.
+// Each knot stores x, y and half-width in projected radii. The southern
+// split is the lower gold cut, rotated back onto this same surface.
+const faults = [
     [
         [-0.086, 0.907, 0.008],
-        [0.012, 0.866, 0.034],
-        [0.037, 0.808, 0.04],
-        [-0.059, 0.757, 0.059],
-        [-0.096, 0.674, 0.032],
-        [-0.248, 0.604, 0.016],
+        [0.012, 0.866, 0.054],
+        [0.037, 0.808, 0.05],
+        [-0.059, 0.757, 0.07],
+        [-0.096, 0.674, 0.057],
+        [-0.248, 0.604, 0.043],
         [-0.318, 0.522, 0.084],
         [-0.306, 0.419, 0.132],
         [-0.287, 0.244, 0.146],
@@ -172,44 +115,115 @@ const colorArcs = [
         [-0.581, -0.444, 0.059],
         [-0.327, -0.588, 0.032],
     ],
-];
-// The tabletop object gives us a second assembly pattern. Assign it to the
-// unknown far hemisphere as an interpretation, with independent stepped panels.
-const armor = [
     [
-        [-0.54, 0.833, 0.031],
-        [-0.655, 0.564, 0.113],
-        [-0.648, 0.258, 0.128],
-        [-0.542, 0.021, 0.081],
-        [-0.394, -0.055, 0.108],
-        [-0.204, -0.088, 0.076],
-        [-0.007, -0.13, 0.052],
+        [0.128, -0.915, 0.023],
+        [0.211, -0.684, 0.071],
+        [0.315, -0.463, 0.124],
+        [0.421, -0.316, 0.117],
+        [0.565, -0.155, 0.105],
+        [0.688, -0.016, 0.087],
+        [0.852, 0.177, 0.067],
+        [0.97, 0.217, 0.017],
     ],
     [
-        [-0.679, 0.582, 0.031],
-        [-0.452, 0.517, 0.022],
-        [-0.06, 0.535, 0.034],
-        [0.135, 0.429, 0.082],
-        [0.229, 0.28, 0.045],
-        [0.548, 0.137, 0.049],
-        [0.843, 0.051, 0.025],
-    ],
-    [
-        [-0.524, 0.32, 0.009],
-        [-0.258, 0.309, 0.008],
-        [0.141, 0.358, 0.018],
-    ],
-    [
-        [-0.008, -0.148, 0.023],
-        [0.564, -0.195, 0.036],
-        [0.782, -0.08, 0.023],
-    ],
-    [
-        [0.157, 0.404, 0.018],
-        [0.436, 0.505, 0.01],
-        [0.767, 0.56, 0.028],
+        [0.021, -0.29, 0.008],
+        [0.14, -0.202, 0.011],
+        [0.297, -0.205, 0.005],
+        [0.452, -0.264, 0.023],
     ],
 ];
+// Where the emerald light shows through the shell in the two clips.
+// These are emission falloffs. They never move or carve geometry.
+const currents = [
+    [
+        [-0.036, -0.392, 0.017],
+        [0.008, -0.323, 0.009],
+        [0.048, -0.218, 0.012],
+        [0.03, -0.122, 0.027],
+        [-0.124, -0.06, 0.022],
+        [-0.216, 0.174, 0.013],
+        [-0.285, 0.413, 0.027],
+    ],
+    [
+        [-0.96, -0.066, 0.014],
+        [-0.884, 0.104, 0.021],
+        [-0.791, 0.139, 0.008],
+    ],
+    [
+        [-0.828, -0.41, 0.018],
+        [-0.681, -0.435, 0.031],
+        [-0.552, -0.469, 0.029],
+        [-0.291, -0.598, 0.022],
+    ],
+    [
+        [0.305, 0.577, 0.01],
+        [0.445, 0.53, 0.005],
+        [0.594, 0.492, 0.01],
+        [0.693, 0.5, 0.003],
+    ],
+    [
+        [0.171, 0.234, 0.003],
+        [0.314, 0.14, 0.012],
+        [0.386, 0.232, 0.011],
+        [0.629, 0.325, 0.008],
+        [0.837, 0.466, 0.012],
+    ],
+    [
+        [0.366, 0.157, 0.008],
+        [0.427, 0.181, 0.012],
+        [0.61, 0.087, 0.007],
+        [0.646, 0.038, 0.007],
+    ],
+    [
+        [0.88, 0.49, 0.012],
+        [0.888, 0.385, 0.004],
+        [0.915, 0.235, 0.012],
+        [0.926, 0.087, 0.006],
+    ],
+    [
+        [0.564, -0.222, 0.011],
+        [0.681, -0.19, 0.006],
+        [0.733, -0.122, 0.003],
+    ],
+    [
+        [0.167, -0.248, 0.007],
+        [0.242, -0.603, 0.007],
+        [0.351, -0.658, 0.015],
+        [0.49, -0.612, 0.004],
+        [0.552, -0.696, 0.006],
+    ],
+    [
+        [0.258, -0.601, 0.008],
+        [0.395, -0.403, 0.008],
+        [0.581, -0.304, 0.012],
+        [0.686, -0.243, 0.005],
+    ],
+    [
+        [-0.517, 0.722, 0.005],
+        [-0.16, 0.819, 0.003],
+        [0.194, 0.849, 0.006],
+        [0.463, 0.789, 0.008],
+        [0.707, 0.666, 0.005],
+    ],
+];
+function fault(x, y, lines) {
+    let best = 2;
+    for (const line of lines)
+        for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1],
+                b = line[i],
+                dx = b[0] - a[0],
+                dy = b[1] - a[1],
+                u = x - a[0],
+                v = y - a[1],
+                t = clamp((dx * u + dy * v) / (dx * dx + dy * dy));
+            best = min(
+                best,
+                sqrt((u - dx * t) ** 2 + (v - dy * t) ** 2) - mix(a[2], b[2], t)
+            );
+        }
+    return best;
+}
 const W = 4096,
     H = W / 2,
     buf = Buffer.alloc((W * 4 + 1) * H);
@@ -229,37 +243,24 @@ for (let j = 0; j < H; j++) {
         const u = x + 0.066 * rock + 0.11 * n(5),
             v = y + 0.055 * (grain + n(17)) + 0.08 * n(7),
             w = z + 0.06 * rock;
-        const cell = cracks(u, v, w, 175);
-        const back = cracks(-u, -v, -w, 44) - 0.012;
+        const cell = cracks(u, v, w, sites);
+        const back = cracks(u, v, w, coarse) * 0.714 - 0.014;
         // Front distances stop at z = 0. Reach 100% of the far-side
         // field there, including at the poles, so the hard cutoff is invisible.
         const side = smooth(clamp(1 - z / 0.26));
         const base = cell * 0.66 + 0.017 + 0.032 * mass;
-        const gold = min(
-            base,
-            mix(
-                z > 0 ? fault(mix(x, u, 0.51), mix(y, v, 0.5), arcs) : 0,
-                back,
-                side
-            )
-        );
-        const color = min(
-            base,
-            mix(
-                z > 0 ? fault(mix(x, u, 0.6), mix(y, v, 0.6), colorArcs) : 0,
-                z < -0.08
-                    ? mix(
-                          back,
-                          fault(-x - 0.013 * rock, y + 0.012 * rock, armor),
-                          smooth(clamp((-z - 0.08) * 4))
-                      )
-                    : back,
-                side
-            )
+        const main = z > 0 ? fault(mix(x, u, 0.6), mix(y, v, 0.6), faults) : 0;
+        const opening = min(base, mix(main, back, side));
+        const energy =
+            z > 0 ? fault(x + 0.021 * rock, y + 0.023 * rock, currents) : 1;
+        const glow = mix(
+            clamp(0.809 - 8.95 * energy),
+            0.7 * clamp(0.742 - 8.3 * abs(back)),
+            side
         );
         const k = j * (W * 4 + 1) + 1 + i * 4;
-        buf[k] = 255 * clamp(0.5 + gold * 3.6);
-        buf[k + 1] = 255 * clamp(0.5 + color * 2.45);
+        buf[k] = 255 * glow;
+        buf[k + 1] = 255 * clamp(0.5 + opening * 2.45);
         buf[k + 2] = 255 * clamp(0.52 + mass * 0.84 + rock * 0.26);
         buf[k + 3] =
             255 *

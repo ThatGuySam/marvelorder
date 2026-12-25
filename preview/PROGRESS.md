@@ -1049,3 +1049,34 @@ layout and browser checks after fixing reduced-motion reset resolution.
 
 Next collapse the three overlapping fault traces into one and check the
 camera fit against each source. Production is unchanged.
+
+### One shell and three finishes
+
+All three finishes now use one terrain distance, one set of raised plates
+and the same gallery, both cut walls and lining. Removed the second
+tabletop opening from the reverse hemisphere. Reprojected the copper
+shield and two steel ribs onto the eastern plates. The lower split
+continues under them. Color carries green light through the opening and
+around the limb. The rear is inferred from one continuous noise field.
+
+The lining radius is 0.45. That leaves 27.5% of a diameter from surface to
+lining. At center a depth sample hit z = −0.4499, at the main light −0.3426,
+and on the ledge +0.7987. The central volume is open space. The light in
+it writes no depth. The corner link is marvelorder.com and the affiliation
+notice is under all three finish controls.
+
+The fitting run q24223 tried 378 metal and 357 pale poses against photos
+6 and 1. Require a match to the copper shoulder or the lower gold fault as
+well as the dark opening. The camera fits in framing.js are estimates.
+Only the reference URLs set an angle. Switching material keeps the view.
+
+q24231 rendered the 8 photo crops and 19 near views. Moving the discard
+after derivatives fixed non-repeatable terrain pixels. q24232 passed 25
+unit tests, shader linking, both corner passes, ui-check, a transparent
+limb check and 13 phone sizes. WebGL depth and pin placement matched in
+all three materials on four sides, both fitted poses and Helios at 1×
+and 6×. See shell/trial4/angles and shell/trial5 in local review evidence.
+
+Next compare lighting and the lower gallery again, especially in the
+casting, check the effect landing zones against this shell and run the
+release build. The previous Battleworld Worker is still live.
