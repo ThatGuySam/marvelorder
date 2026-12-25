@@ -1277,3 +1277,27 @@ b4037d51-106d-4ddb-9f9c-93a9dfea886e and shell/ship/release.sha256
 immediately before deployment. Then verify the new active version,
 all live files, the redirect, opening links and browser screenshots
 against shell/ship. Check the current version before any retry.
+
+### 25 Dec · Shell deployment
+
+q24354 confirmed the eight file hashes and previous version, then deployed
+marvelorder-battleworld version 91886d55-ca02-411d-a5d2-5f8e74aea41d
+to the two Battleworld routes. Five assets changed. Three were reused.
+Verify the live responses and browser captures before closing the review.
+
+### 25 Dec · Live shell verified
+
+q24356 confirmed 100% of the Battleworld traffic on version
+91886d55-ca02-411d-a5d2-5f8e74aea41d, built from 472dd0c.
+The slash redirect returned 308. Eight live files, nine opening links
+and all 12 Chromium captures matched the tested release byte for byte.
+The live test followed the flash, slow wave and green sweep. It also
+checked the shared camera and depth in three finishes, a wall behind
+the center, pinch and pan, texture fallbacks and graphics recovery.
+
+For the next visual review, open /battleworld/?view=core, turn the
+globe slightly and switch to Metal. Then try ?view=impact. Compare with
+the captures in docs/research/battleworld-v2.md. The upper white bend,
+the lower metal opening and the unseen far side remain estimates.
+Check pinch, rotation and frame pacing in Safari on a physical iPhone
+when available. Phone-size Chromium tests passed. No deploy is pending.
