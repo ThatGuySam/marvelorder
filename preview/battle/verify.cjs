@@ -140,13 +140,34 @@ async function verifyZoom(browser, url, assert) {
             "Pinch midpoint drift"
         );
         assert.ok(Math.abs(pinched.scale / first.scale - 2) < 0.01);
+        await touch("touchStart", [
+            [150, 430],
+            [310, 430],
+        ]);
+        await touch("touchMove", [
+            [127, 459],
+            [287, 459],
+        ]);
+        await touch("touchEnd", []);
+        await page.waitForFunction(
+            (x) => window.frameState.x < x - 22,
+            pinched.x
+        );
+        const panned = await read();
+        const underFingers = site(207, 459, panned);
+        assert.ok(Math.abs(pinched.scale - panned.scale) < 0.01);
+        assert.ok(
+            Math.hypot(b[0] - underFingers[0], b[1] - underFingers[1]) < 0.003,
+            "Ground slipped during a two-finger pan"
+        );
+        assert.deepEqual(seen, ["base.png", "plates.png"]);
         await page.keyboard.press("=");
         await page.click("#reset");
         await page.waitForFunction(() => window.frameState.scale < 180);
         assert.deepEqual(await read(), { ...first, fine: 1 });
         assert.deepEqual(errors, []);
         console.log(
-            "PASS 1K first frame, delayed 4K, stable pan, cursor zoom and touch pinch"
+            "PASS 1K first frame, delayed 4K, stable pan, cursor zoom and two-finger pinch and pan"
         );
     } finally {
         release();
@@ -224,6 +245,141 @@ async function verifyLights(browser, url, assert) {
             "PASS failed 4K response, gold hides lights, illuminated pixels at 4× and 12×",
             first,
             close
+        );
+    } finally {
+        await page.close();
+    }
+}
+
+// Check the physical draw size on a dense screen, then stop the camera and
+// verify that animated frames reuse depth without leaving stale terrain.
+async function verifyClose(browser, url, assert) {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+    });
+    try {
+        await page.addInitScript(() => {
+            const gl = WebGL2RenderingContext.prototype;
+            const draw = gl.drawElementsInstanced;
+            const plain = gl.drawElements;
+            window.activity = { terrain: 0, cached: 0, sizes: [], fine: 0 };
+            gl.drawElementsInstanced = function (...args) {
+                draw.apply(this, args);
+                // Context loss may interrupt a draw after it has started.
+                if (this.isContextLost()) return;
+                const program = this.getParameter(this.CURRENT_PROGRAM);
+                const fine = this.getUniformLocation(program, "refinement");
+                if (!fine) return;
+                window.activity.fine = this.getUniform(program, fine);
+                window.activity.terrain++;
+                window.activity.sizes.push(this.drawingBufferWidth);
+            };
+            gl.drawElements = function (...args) {
+                plain.apply(this, args);
+                // Context loss may interrupt a draw after it has started.
+                if (this.isContextLost()) return;
+                const program = this.getParameter(this.CURRENT_PROGRAM);
+                if (this.getUniformLocation(program, "backdropDepth"))
+                    window.activity.cached++;
+            };
+        });
+        await page.goto(url + "?view=lights");
+        await page.waitForFunction(() => window.activity?.fine === 1);
+        const capture = async (name) =>
+            page.screenshot({
+                path: process.env.BATTLE_EVIDENCE
+                    ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
+                    : undefined,
+            });
+        const a = await capture("night");
+        await page.mouse.move(134, 398);
+        await page.mouse.down();
+        await page.mouse.move(179, 435, { steps: 6 });
+        await page.mouse.up();
+        await page.waitForFunction(
+            () =>
+                window.activity.sizes.some((w) => w < 780) &&
+                window.activity.sizes.at(-1) === 780
+        );
+        assert.ok(!a.equals(await capture("night-pan")));
+        await page.click("#plus");
+        await page.waitForFunction(() => window.activity.cached >= 3);
+        const snapshot = () => page.evaluate(() => window.activity);
+        const first = await snapshot();
+        await page.waitForFunction(
+            (c) => window.activity.cached >= c + 3,
+            first.cached
+        );
+        const later = await snapshot();
+        assert.equal(
+            first.terrain,
+            later.terrain,
+            "Expected reuse at a fixed pose"
+        );
+        await page.click("#gold");
+        await page.waitForFunction(
+            (c) => window.activity.terrain > c,
+            later.terrain
+        );
+        await page.setViewportSize({ width: 430, height: 932 });
+        await page.waitForFunction(() => window.activity.sizes.at(-1) === 860);
+        await page.click("#color");
+        const restored = await page.evaluate(async () => {
+            const canvas = document.querySelector("canvas");
+            const ext = canvas
+                .getContext("webgl2")
+                .getExtension("WEBGL_lose_context");
+            if (!ext) return false;
+            const refresh = new Promise((resolve) =>
+                canvas.addEventListener(
+                    "webglcontextrestored",
+                    () => resolve(window.activity.terrain),
+                    { once: true }
+                )
+            );
+            canvas.addEventListener(
+                "webglcontextlost",
+                (event) => {
+                    event.preventDefault();
+                    setTimeout(() => ext.restoreContext(), 100);
+                },
+                { once: true }
+            );
+            ext.loseContext();
+            return refresh;
+        });
+        if (restored !== false) {
+            await page.waitForFunction(
+                (n) =>
+                    window.activity.terrain > n && window.activity.fine === 1,
+                restored
+            );
+            const count = (await snapshot()).cached;
+            await page.waitForFunction(
+                (n) => window.activity.cached > n + 2,
+                count
+            );
+            console.log(
+                "PASS 4K terrain and cached depth restored after WebGL context loss"
+            );
+        }
+        await page.click("#reset");
+        await page.waitForFunction(() =>
+            document.querySelector("body:not(.close)")
+        );
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.click("#reset");
+        await page.waitForFunction(() => window.activity.sizes.at(-1) === 860);
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS 2× screen, 4K night, full resolution after drag, depth reuse and refresh on mode and resize"
         );
     } finally {
         await page.close();
@@ -373,6 +529,7 @@ server.listen(0, "127.0.0.1", async () => {
         const origin = "http://127.0.0.1:" + server.address().port + "/";
         await verifyZoom(browser, origin, assert);
         await verifyLights(browser, origin, assert);
+        await verifyClose(browser, origin, assert);
         const page = await browser.newPage({
             viewport: { width: 1150, height: 850 },
             reducedMotion: "reduce",

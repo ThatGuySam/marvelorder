@@ -818,3 +818,18 @@ four shader pairs for a candidate that moves that slope onto the mesh.
 The next comparison covers the close-up pan, the transition between mesh
 sizes, a context restore and the contours of the raised plates. The private
 review is in progress. The live Worker is still unchanged.
+
+The mesh-based slopes in q22500 kept the ridge and the night lights stable
+to within 0.001 per channel on a one-pixel pan. Its context loss recorder
+tried to read uniforms after a lost draw. Guarding both the draw and the
+recorder fixed that check. q22528 passed touch pinch and pan, wheel zoom,
+delayed and missing 4K, restore, resize, materials, close effects and the
+Helios comparison. Every one of the 17 motion probes returned to the same
+pixels. The three primary grid errors were 15.38, 17.40 and 17.18.
+q22827 passed 20 tests, the shader and bundle builds, and both corner scans.
+
+q22532 used 1,036 renders to fit the outlines of 26 raised pieces on the two
+color views. Compare the rebuilt shadows and bevels at several strengths,
+review the cliff lighting at oblique angles and check the fainter branches
+around night lights. Keep the photos out of the public build. Production
+still has version 637c5c3a-4dbe-40e3-9092-e77807a5dc02.

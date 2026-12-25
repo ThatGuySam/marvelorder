@@ -27,15 +27,15 @@ const outlines = [
         0.033,
         4,
         [
-            [-0.604, -0.397],
+            [-0.579, -0.416],
             [-0.495, -0.245],
             [-0.426, -0.18],
             [-0.442, -0.036],
-            [-0.36, -0.103],
+            [-0.367, -0.141],
             [-0.335, -0.172],
-            [-0.373, -0.223],
-            [-0.411, -0.318],
-            [-0.432, -0.386],
+            [-0.357, -0.189],
+            [-0.377, -0.278],
+            [-0.445, -0.368],
         ],
     ],
     [
@@ -57,13 +57,17 @@ const outlines = [
         0.032,
         4,
         [
-            [-0.022, 0.417],
-            [0.135, 0.461],
-            [0.292, 0.512],
-            [0.2, 0.379],
-            [0.246, 0.281],
-            [0.129, 0.327],
-            [0.076, 0.329],
+            [-0.019, 0.42],
+            [0.026, 0.491],
+            [0.121, 0.494],
+            [0.234, 0.496],
+            [0.282, 0.51],
+            [0.237, 0.445],
+            [0.286, 0.38],
+            [0.239, 0.304],
+            [0.146, 0.323],
+            [0.069, 0.336],
+            [-0.008, 0.366],
         ],
     ],
     [
@@ -71,16 +75,18 @@ const outlines = [
         0.05,
         1,
         [
-            [-0.625, 0.248],
-            [-0.553, 0.413],
-            [-0.48, 0.47],
-            [-0.43, 0.455],
-            [-0.455, 0.32],
-            [-0.438, 0.16],
-            [-0.481, 0.091],
-            [-0.522, 0.11],
-            [-0.573, 0.21],
-            [-0.577, 0.209],
+            [-0.624, 0.342],
+            [-0.586, 0.413],
+            [-0.527, 0.474],
+            [-0.467, 0.469],
+            [-0.428, 0.433],
+            [-0.45, 0.343],
+            [-0.469, 0.249],
+            [-0.463, 0.134],
+            [-0.479, 0.089],
+            [-0.525, 0.106],
+            [-0.574, 0.193],
+            [-0.582, 0.267],
         ],
     ],
     [
@@ -90,10 +96,10 @@ const outlines = [
         [
             [-0.295, 0.582],
             [-0.141, 0.682],
-            [0.049, 0.82],
-            [0.121, 0.693],
-            [0.228, 0.646],
-            [0.321, 0.5],
+            [0.056, 0.806],
+            [0.133, 0.693],
+            [0.246, 0.622],
+            [0.306, 0.493],
             [0.131, 0.43],
             [0.063, 0.465],
             [-0.05, 0.408],
@@ -106,12 +112,14 @@ const outlines = [
         0.045,
         3,
         [
-            [-0.196, 0.51],
-            [-0.082, 0.542],
-            [0.006, 0.466],
-            [-0.032, 0.354],
-            [-0.127, 0.39],
-            [-0.186, 0.417],
+            [-0.191, 0.535],
+            [-0.094, 0.544],
+            [-0.039, 0.526],
+            [-0.016, 0.501],
+            [-0.008, 0.386],
+            [-0.026, 0.354],
+            [-0.143, 0.399],
+            [-0.192, 0.457],
         ],
     ],
     [
@@ -119,15 +127,18 @@ const outlines = [
         0.036,
         4,
         [
-            [-0.112, 0.243],
-            [-0.051, 0.325],
-            [0.003, 0.41],
-            [0.062, 0.312],
-            [0.065, 0.284],
-            [0.135, 0.242],
-            [0.054, 0.233],
-            [-0.021, 0.176],
-            [-0.108, 0.163],
+            [-0.106, 0.224],
+            [-0.057, 0.294],
+            [-0.011, 0.352],
+            [0.027, 0.333],
+            [0.055, 0.291],
+            [0.119, 0.255],
+            [0.156, 0.267],
+            [0.133, 0.229],
+            [0.049, 0.203],
+            [0.006, 0.181],
+            [-0.054, 0.162],
+            [-0.106, 0.17],
         ],
     ],
     [
@@ -135,13 +146,15 @@ const outlines = [
         0.048,
         1,
         [
-            [-0.716, 0.084],
-            [-0.608, -0.016],
-            [-0.55, 0.041],
-            [-0.484, -0.11],
-            [-0.555, -0.349],
-            [-0.631, -0.285],
-            [-0.682, -0.15],
+            [-0.724, 0.119],
+            [-0.633, 0.013],
+            [-0.568, 0.046],
+            [-0.506, -0.061],
+            [-0.534, -0.157],
+            [-0.574, -0.348],
+            [-0.636, -0.316],
+            [-0.704, -0.179],
+            [-0.739, -0.054],
         ],
     ],
     [
@@ -162,11 +175,15 @@ const outlines = [
         0.042,
         4,
         [
-            [-0.688, -0.491],
-            [-0.53, -0.49],
-            [-0.42, -0.533],
-            [-0.367, -0.615],
-            [-0.497, -0.572],
+            [-0.743, -0.447],
+            [-0.619, -0.464],
+            [-0.535, -0.449],
+            [-0.455, -0.509],
+            [-0.401, -0.519],
+            [-0.37, -0.583],
+            [-0.367, -0.631],
+            [-0.489, -0.567],
+            [-0.597, -0.57],
         ],
     ],
     [
@@ -185,15 +202,17 @@ const outlines = [
         0.035,
         5,
         [
-            [-0.464, 0.409],
-            [-0.407, 0.485],
-            [-0.225, 0.534],
-            [-0.02, 0.464],
+            [-0.492, 0.372],
+            [-0.421, 0.489],
+            [-0.302, 0.512],
+            [-0.219, 0.481],
+            [-0.061, 0.468],
             [0.109, 0.376],
-            [0.168, 0.324],
-            [-0.175, 0.294],
-            [-0.398, 0.265],
-            [-0.447, 0.288],
+            [0.129, 0.353],
+            [0.178, 0.297],
+            [-0.166, 0.288],
+            [-0.393, 0.263],
+            [-0.453, 0.288],
         ],
     ],
     [
@@ -201,13 +220,13 @@ const outlines = [
         0.033,
         5,
         [
-            [-0.207, 0.256],
-            [0.166, 0.297],
-            [0.185, 0.188],
+            [-0.216, 0.254],
+            [0.165, 0.282],
+            [0.24, 0.199],
             [0.4, 0.113],
             [0.546, -0.047],
-            [-0.118, 0.016],
-            [-0.157, 0.119],
+            [-0.181, 0.015],
+            [-0.21, 0.126],
             [-0.192, 0.202],
         ],
     ],
@@ -216,11 +235,11 @@ const outlines = [
         0.051,
         6,
         [
-            [0.373, 0.482],
+            [0.348, 0.492],
             [0.648, 0.521],
-            [0.794, 0.544],
-            [0.874, 0.394],
-            [0.753, 0.281],
+            [0.784, 0.566],
+            [0.861, 0.399],
+            [0.749, 0.274],
             [0.697, 0.164],
             [0.517, 0.226],
             [0.423, 0.321],
@@ -364,12 +383,15 @@ const outlines = [
         0.037,
         6,
         [
-            [-0.719, 0.053],
-            [-0.642, 0.008],
-            [-0.604, -0.176],
-            [-0.54, -0.303],
-            [-0.625, -0.26],
-            [-0.697, -0.142],
+            [-0.817, 0.041],
+            [-0.739, -0.034],
+            [-0.684, 0.006],
+            [-0.605, -0.044],
+            [-0.573, -0.272],
+            [-0.545, -0.401],
+            [-0.634, -0.34],
+            [-0.688, -0.181],
+            [-0.772, -0.124],
         ],
     ],
     [
@@ -377,11 +399,13 @@ const outlines = [
         0.038,
         2,
         [
-            [-0.948, 0.218],
-            [-0.895, 0.279],
-            [-0.845, 0.212],
-            [-0.879, 0.172],
-            [-0.921, 0.127],
+            [-0.988, 0.191],
+            [-0.929, 0.248],
+            [-0.867, 0.181],
+            [-0.851, 0.142],
+            [-0.891, 0.112],
+            [-0.928, 0.055],
+            [-0.966, 0.126],
         ],
     ],
 ];
@@ -412,7 +436,7 @@ export function shards(plates, uniforms) {
                 const q =
                     s *
                     (1 +
-                        (face > 0 ? 0.046 : 0.012) *
+                        (face > 0 ? 0.034 : 0.015) *
                             (0.55 * Math.sin(i * 7.28) +
                                 0.52 * Math.cos(i * 0.94) +
                                 0.63 * Math.cos(i * 0.28)));
@@ -488,9 +512,9 @@ export function shards(plates, uniforms) {
     vec2 slope=vec2(dFdx(part.z),dFdy(part.z));
     float gleam=max(0.,dot(slope,vec2(-.37,.929))/max(length(slope),.00001));
     float lip=exp(-abs(part.z-.969+.015*m.chips)*73.);
-    float bump=.0014*p.a+.0015*p.b+.0005*part.y-.0014*bevel+m.relief;
-    vec3 n=rockNormal(radial,bump*mix(.73,.087,alloy),span);
-    vec3 key=normalize(vec3(-.645,.76,-.094));
+    float bump=.0012*p.a+.0013*p.b+.0005*part.y-.0014*smoothstep(.876,1.,part.z);
+    vec3 n=rockNormal(radial,bump*mix(.73,.087,alloy),span,m.gradient*mix(.73,.087,alloy));
+    vec3 key=normalize(vec3(-.705,.76,-.144));
     float sun=smoothstep(-.146,.30,dot(radial,key));
     float light=clamp(dot(n,key),0.,1.);
     float side=1.-part.y;
@@ -509,33 +533,59 @@ export function shards(plates, uniforms) {
     float grain=field3(sweep*vec3(37.,419.,103.)+1.15*streaks);
     float stroke=streaks+.51*grain*(1.-smoothstep(.0007,.0024,span));
     float snow=smoothstep(.321,.666,.47*wear+.25*h+.31*stroke+.176*point.y+.059*m.vein);
+    float trace=.0;
     vec3 ground=vec3(.73,.27,.218);
     if(id<1.5) {
         float coast=smoothstep(-.779,-.661,point.x);
         float shore=field3(localP*vec3(51.,17.,71.)+.638*m.mottling);
         ground=mix(vec3(.008,.738,.824),vec3(.22,.43,.335),coast);
         float wind=sin(point.x*32.+point.y*14.+3.*h)+1.17*stroke;
-        float polar=field3(localP*vec3(117.,19.,62.)+.75*m.mottling);
-        snow=smoothstep(.248,.697,.342*wear+.244*h+.297*polar+.12*wind+.039*m.vein+.147+.226*shore);
-        ground+=vec3(.137,.078,.112)*coast;
-        float oxide=smoothstep(-.608,-.541,point.x)*smoothstep(.21,.434,wear-1.72*localP.y+.148);
+        float polar=field3(localP*vec3(127.,14.,27.)+.623*m.mottling);
+        snow=smoothstep(.248,.697,.342*wear+.244*h+.297*polar+.12*wind+.039*m.vein+mix(.247,.123,coast)+.322*shore);
+        ground+=vec3(.104,.047,.085)*coast;
+        float oxide=smoothstep(-.574,-.513,point.x)*smoothstep(.312,.521,wear-1.99*localP.y+.147);
+        oxide*=smoothstep(-.215,.098,point.y);
+        float cliff=point.x+.453-.445*(point.y-.134)*(point.y-.134)+.021*m.mottling;
+        ground+=vec3(.317,.181,.043)*exp(-97.*abs(cliff))*(.811+.554*stroke);
         ground=mix(ground,vec3(.763,.433,.238),oxide);
-        snow*=1.-.477*oxide;
+        snow*=1.-.549*oxide;
+        float shadow=1.-smoothstep(.012,.052,abs(localP.x+.742-.197*localP.y+.024*m.mottling));
+        shadow*=smoothstep(.038,.195,localP.y)*(1.-smoothstep(.417,.609,localP.y));
+        float cape=smoothstep(.19,.43,point.y)*(1.-smoothstep(-.55,-.433,point.x));
+        float seam=abs(point.x+.591-.34*(point.y-.31)+.009*m.mottling);
+        ground=mix(ground,vec3(.392,.571,.558),cape);
+        ground+=vec3(.327,.248,.124)*cape*exp(-82.*seam);
+        snow=mix(snow,smoothstep(.24,.549,trace+.411*stroke+.571*wear),.72*cape);
+        ground*=1.-.783*shadow;
+        snow*=1.-.94*shadow;
     }else if(id<2.5){
-        ground=mix(vec3(.73,.51,.31),vec3(.351,.434,.155),smoothstep(.21,.67,h));
+        ground=mix(vec3(.726,.509,.293),vec3(.366,.451,.184),smoothstep(.21,.67,h));
         float melt=field3(sweep*vec3(9.,52.,37.)+m.mottling*.64);
-        float fan=field3(vec3(14.*point.x,(point.y+.377*point.x*point.x)*156.,28.*point.z)+.73*m.mottling);
+        // Fine ice follows the curve of the ridge. Kill wind scours before
+        // they get narrower than a pixel to avoid sparkling during a pan.
+        float cut=point.y+.497*point.x*point.x-.016*melt+.012*m.mottling;
+        vec3 flow=vec3(13.*point.x,89.*cut,19.*point.z);
+        float fan=field3(flow)+.33*melt;
+        float lines=field3(flow*3.072+.39*fan);
+        trace=lines*(1.-smoothstep(.00075,.00286,span));
+        trace+=.511*field3(flow*7.83+.61*lines)*(1.-smoothstep(.00029,.00121,span));
         float shelf=smoothstep(.056,.29,point.y)*(1.-smoothstep(.645,.843,point.y+.062*melt));
-        snow=smoothstep(.084,.689,snow+.193*stroke+.161*melt+.36*fan+.193*shelf);
-        ground+=vec3(.235,.171,.124)*shelf;
-        ground=mix(ground,vec3(.103,.554,.65),smoothstep(.696,.852,point.y));
+        snow=smoothstep(.148,.781,.439*snow+.143*wear+.087*h+.117*stroke+.163*melt+.407*fan+.289*trace+.193*shelf);
+        ground+=vec3(.198,.187,.132)*shelf;
+        ground=mix(ground,vec3(.107,.511,.611),smoothstep(.659,.806,point.y));
+        ground*=.941+.36*fan+.374*trace;
         if(point.x<-.702){
-            ground=vec3(.051,.36,.062);
-            snow=smoothstep(.396,.817,wear+.69*stroke);
+            ground=vec3(.037,.507,.092);
+            snow=smoothstep(.489,.918,wear+.69*stroke);
         }
     }else if(id<3.5){
         ground=mix(vec3(.051,.105,.018),vec3(.253,.371,.067),smoothstep(.3,.62,h));
-        snow=smoothstep(.38,.74,wear+.25*stroke+.127*m.vein);
+        snow=smoothstep(.419,.793,wear+.276*stroke+.113*m.vein);
+        ground*=vec3(.931,1.028,.85);
+        float grove=field3(localP*vec3(52.,111.,34.)+.44*m.mottling);
+        snow*=.82+.53*grove;
+        snow+=.192*smoothstep(.085,.153,-point.x);
+        ground+=vec3(.067,.149,.014)*grove;
     }else if(id<4.5){
         ground=mix(vec3(.451,.187,.227),vec3(.96,.409,.247),h);
         snow*=.6+.4*smoothstep(-.42,.074,point.y);
@@ -543,20 +593,23 @@ export function shards(plates, uniforms) {
         if(localP.y<-.04)snow+=.422*smoothstep(-.418,-.27,localP.y)*smoothstep(.277,.56,wear+.31*stroke);
         snow+=.31*(1.-smoothstep(.249,.341,localP.y))*smoothstep(.063,.158,localP.y);
         snow+=.25*smoothstep(-.29,.035,point.x)*smoothstep(.103,.228,point.y);
-        ground=mix(ground,vec3(.655,.367,.409),smoothstep(.19,.34,point.y));
-        float arrow=smoothstep(.012,.13,point.x)*(1.-smoothstep(.257,.319,point.y));
+        ground=mix(ground,vec3(.643,.328,.402),smoothstep(.19,.34,point.y));
+        float arrow=smoothstep(-.008,.087,point.x)*(1.-smoothstep(.257,.319,point.y));
         ground=mix(ground,vec3(.991,.194,.066),arrow);
-        snow*=1.-.768*arrow;
+        snow*=1.-.808*arrow;
+        float tide=smoothstep(-.36,-.188,point.x)*smoothstep(.288,.434,point.y);
+        snow=mix(snow,smoothstep(.094,.593,wear+.449*grain+.42*stroke),.76*tide);
+        ground+=vec3(.073,.039,.093)*tide;
     }
     vec3 top=mix(ground,vec3(1.,.96,.95),min(snow,1.));
     top*=.906+.136*wear+.133*stroke+.139*m.chips+.093*m.mottling;
-    top*=.78+.417*light;
+    top*=.75+.417*light;
     vec3 R=reflect(vec3(0.,0.,-1.),n);
     float sparkle=pow(max(0.,dot(R,normalize(vec3(-.44,.72,.49)))),17.);
     top+=vec3(.321,.295,.267)*sparkle;
     // The copper shelves catch reflected light from the exposed floor.
     float reflected=smoothstep(.196,.47,-point.x);
-    if(id>3.5 && id<4.5)reflected=max(reflected,.97*(1.-smoothstep(.063,.45,point.x)));
+    if(id>3.5 && id<4.5)reflected=max(reflected,1.-smoothstep(.063,.338,point.x));
     float bounce=reflected*smoothstep(-.518,.026,dot(radial,key));
     bounce=max(bounce,reflected*.195);
     top=mix(vec3(.077,.061,.064)*(.74+.46*h),top,max(sun,bounce));
@@ -564,9 +617,34 @@ export function shards(plates, uniforms) {
     top*=1.-.218*bevel-.155*cut;
     float lightWash=smoothstep(.094,.218,point.y)*smoothstep(-.318,-.077,point.x);
     float fall=smoothstep(.044,.294,-point.x+.282*point.y+.051*stroke);
-    top+=vec3(.307,.275,.291)*lightWash*(.472+.528*fall)*(.611+snow*.54+.39*stroke);
+    top+=vec3(.273,.259,.266)*lightWash*(.38+.62*fall)*(.611+min(1.,snow)*.54+.39*stroke);
+    if(id>3.5 && id<4.5){
+        // Copper bounce at the red tip just above the throat.
+        float tip=1.-smoothstep(.021,.131,length((localP.xy-vec2(.097,.222))*vec2(.91,1.62)));
+        float edge=smoothstep(.67,.934,part.z+.21*stroke);
+        top+=tip*vec3(.371,.208,.161)*(.387+.899*edge+.82*stroke);
+    }
+    if(id>1.5 && id<2.5 && point.x>-.55){
+        float center=1.-smoothstep(.104,.42,length((localP.xy-vec2(.04,.603))*vec2(.91,1.48)));
+        top+=vec3(.192,.174,.178)*center*(.783+.499*stroke);
+    }
+    if(id>3.5 && id<4.5){
+        float shade=smoothstep(.252,.337,point.y)*(1.-smoothstep(.387,.445,point.y));
+        shade*=smoothstep(.02,.138,-point.x);
+        top=mix(top,vec3(.375,.232,.294)*(.979+.91*stroke+.82*m.chips),shade);
+        float scarp=1.-smoothstep(.16,.308,length((localP.xy-vec2(-.51,-.571))*vec2(.85,1.61)));
+        float bands=field3(vec3(localP.x*138.-localP.y*97.,localP.y*48.,45.)+.691*m.mottling);
+        top*=1.+scarp*(.883*bands+.384*stroke);
+        top+=vec3(.138,.128,.137)*scarp*smoothstep(.039,.209,bands+.33*m.chips);
+    }
+    top*=1.+.278*trace;
     top*=1.+.119*stroke+.091*m.chips;
     top+=vec3(.51,.457,.354)*gleam*lip*max(.18,sun);
+    float glow=(1.-smoothstep(.146,.298,abs(point.x+.491)))*(1.-smoothstep(-.285,-.099,point.y));
+    top+=glow*vec3(.123,.119,.118)*(.73+.549*m.mottling+.639*stroke);
+    // Compress the lightest snow without losing the carved texture.
+    vec3 shoulder=max(top-.736,0.);
+    top-=shoulder*shoulder/(.303+shoulder);
     if(id>2.5 && id<3.5 && point.y<-.105) {
         float shine=exp(-22.*abs(point.x-.068-.396*(point.y+.25)));
         top=mix(top,vec3(.213,.267,.162)*(.88+.263*stroke+.249*m.mottling),shine);
@@ -581,19 +659,21 @@ export function shards(plates, uniforms) {
         float brush=field3(localP*vec3(32.,653.,215.))*(1.-smoothstep(.00026,.001,span));
         top=metal*(.702+.242*softness+.152*h+.069*brush+.027*m.mottling+.031*m.chips);
         vec2 xy=vec2(-localP.x,localP.y);
-        float joint=abs(xy.x-.531-.25*xy.y);
+        float joint=abs(xy.x-.531+.32*xy.y+.002*m.mottling);
         float low=1.-smoothstep(-.077,.012,xy.y);
         top*=1.-low*(.436*exp(-122.*joint)+.148*smoothstep(.472,.715,xy.x));
-        top+=vec3(.397,.394,.36)*low*exp(-252.*abs(joint-.013));
+        top+=vec3(.267,.242,.225)*low*exp(-252.*abs(joint-.013));
         float window=pow(max(0.,dot(R,normalize(vec3(-.661,.576,.449)))),64.);
         float bevelReflect=pow(gleam,3.)*lip;
         float glint=exp(-89.*abs(R.x+.205+.23*R.y))*.129*cap;
         float lamp=pow(max(0.,dot(R,normalize(vec3(.481,.265,.862)))),37.);
-        top+=vec3(1.,.836,.54)*(.79*window+.089*strip+.043*bevel+.106*sparkle+glint);
+        float satin=exp(-19.*abs(R.x+.387+.312*R.y))*.122;
+        top+=vec3(.881,.863,.682)*satin*(.44+.635*m.mottling);
+        top+=vec3(1.,.836,.54)*(.534*window+.089*strip+.043*bevel+.106*sparkle+glint);
         float lowerStep=smoothstep(.379,.636,xy.x)*(1.-smoothstep(.014,.112,xy.y));
         float nick=exp(-131.*abs(xy.y-.363*xy.x+.333+.004*m.chips));
-        top+=vec3(.819,.941,.719)*(.119*lamp+.297*nick*lowerStep);
-        top+=vec3(.995,.92,.774)*(.789*bevelReflect+.137*lip);
+        top+=vec3(.819,.941,.719)*(.092*lamp+.297*nick*lowerStep);
+        top+=vec3(.995,.92,.774)*(.616*bevelReflect+.158*lip);
         top*=1.-.243*bevel*(1.-gleam);
         // Brushed surfaces have longer scratches and pits revealed at close range.
         float scoring=field3(localP*vec3(42.,1023.,261.)+.25*grain);
@@ -604,8 +684,16 @@ export function shards(plates, uniforms) {
         top+=vec3(.34,.32,.251)*cap*exp(-217.*join)*(1.-smoothstep(.03,.18,corner));
         float cool=smoothstep(-.14,.436,-localP.x)*(1.-cap);
         top+=vec3(.078,.112,.037)*cool;
-        if(xy.x<-.491)top+=vec3(.241,.264,.217)*(.71+.49*stroke+.77*m.chips);
+        if(xy.x<-.491) {
+            top=vec3(.385,.433,.447)*(.89+.516*stroke+.63*m.chips);
+            top+=vec3(.376,.372,.164)*lip*(.62+.619*m.mottling);
+            top+=vec3(.192,.166,.091)*smoothstep(-.194,.013,xy.y);
+        }
+        float chamfer=exp(-148.*abs(xy.x-.472+.32*xy.y-.002*m.chips));
+        top*=1.-.298*chamfer*low;
         top+=vec3(.012,.013,.023);
+        top+=vec3(.044,.061,.026)*cap*step(id,5.5);
+        top*=1.-.057*smoothstep(.429,.783,xy.x);
     }
     float stripe=.5+.5*sin(localP.y*626.+9.*wear+2.*m.chips);
     vec3 ledge=mix(vec3(.077,.052,.058),vec3(.155,.19,.224),alloy);

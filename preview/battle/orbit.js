@@ -4,6 +4,7 @@ import { surface } from "./surface.js";
 import { points } from "./atlas.js";
 import { reframe } from "./framing.js";
 import { refinement } from "./refinement.js";
+import { backdrop } from "./backdrop.js";
 const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
     dialog = $("dialog");
@@ -177,6 +178,7 @@ function spin(x, y) {
     dirty = true;
 }
 const fingers = new Map();
+let movingUntil = 0;
 const pinch = () => {
     const [a, b] = fingers.values();
     return {
@@ -197,6 +199,7 @@ stage.onpointercancel =
 stage.onpointermove = (e) => {
     const last = fingers.get(e.pointerId);
     if (!last) return;
+    movingUntil = performance.now() + 135;
     const start = fingers.size === 2 ? pinch() : null;
     fingers.set(e.pointerId, e);
     if (start) {
@@ -208,6 +211,7 @@ stage.onpointermove = (e) => {
 };
 stage.onwheel = (e) => {
     e.preventDefault();
+    movingUntil = performance.now() + 135;
     scale(Math.exp(-clamp(e.deltaY, -140, 140) * 0.002), {
         x: e.clientX - innerWidth / 2,
         y: cy - e.clientY,
@@ -257,8 +261,14 @@ try {
             ? loadFine
             : null
     );
-    group.add(surface(tex, uniforms));
-    const events = createEvents(group, uniforms);
+    const globe = surface(tex, uniforms),
+        effects = new T.Group();
+    group.add(globe, effects);
+    const events = createEvents(effects, uniforms);
+    const draw = backdrop(renderer, scene, camera, globe, effects, uniforms);
+    canvas.addEventListener("webglcontextrestored", () => {
+        dirty = true;
+    });
     reduced.addEventListener("change", () => {
         dirty = true;
     });
@@ -268,9 +278,29 @@ try {
     function frame(ms) {
         requestAnimationFrame(frame);
         const active = !reduced.matches && zoom > 4 && !dialog.open;
+        const full = Math.min(devicePixelRatio, 2.5);
+        const moving = ms < movingUntil || !!target;
+        // Scale the live buffer only on large displays during gestures.
+        // Keep the original projection, mesh and streaming thresholds.
+        const ratio = moving
+            ? Math.min(
+                  full,
+                  Math.max(
+                      0.75 * full,
+                      Math.sqrt(1000000 / (innerWidth * innerHeight))
+                  )
+              )
+            : full;
+        if (renderer.getPixelRatio() !== ratio) {
+            renderer.setPixelRatio(ratio);
+            dirty = true;
+        }
         if (!dirty && !target && (!active || ms - previous < 33)) return;
+        if (renderer.getContext().isContextLost()) return;
+        const changed = dirty || !!target;
         dirty = false;
-        refine(ms, radius * renderer.getPixelRatio(), reduced.matches);
+        camera.userData.pixelRadius = radius * full;
+        refine(ms, camera.userData.pixelRadius, reduced.matches);
         if (target) {
             const dx = Math.atan2(
                     Math.sin(target[0] - yaw),
@@ -316,7 +346,7 @@ try {
         }
         events(ms / 1000, zoom, active, -1, focus);
         previous = ms;
-        renderer.render(scene, camera);
+        draw(active, moving, changed);
     }
     requestAnimationFrame(frame);
 } catch (err) {

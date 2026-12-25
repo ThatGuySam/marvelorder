@@ -66,7 +66,7 @@ window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync(
  renderer.render(scene,view)
  return renderer.domElement.toDataURL()
  }
- window.profile=()=>{
+ window.profile=(crops)=>{
    const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info')
    const device=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
    const result={device, size:[720,540], unit:'ms, including a synchronous pixel read'}
@@ -86,6 +86,32 @@ window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync(
      result[name]={median:(times[11]+times[12])/2,p95:times[22],frames:times.length,
           triangles:renderer.info.render.triangles,stable:a===window.draw(shot)}
      if(!result[name].stable)throw Error('Different pixels on return to '+name)
+   }
+   // Account for the camera shift before comparing pixels. Comparing a one-
+   // pixel pan with a two-pixel pan reveals artifacts tied to derivative quads.
+   result.pan={}
+   const w=546, h=384
+   for(const [name,x,y,r,mode,yaw=0,pitch=0] of crops){
+     const shot=[0,0,0,w,h,w/2-x*r,h/2+y*r,r,yaw,pitch,0,mode]
+     const pixels=dx=>{
+       const frame=shot.slice()
+       frame[5]-=dx
+       window.draw(frame)
+       const buffer=new Uint8Array(w*h*4)
+       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
+       return buffer
+     }
+     const first=pixels(0)
+     for(const dx of [1,2]) {
+       const next=pixels(dx)
+       let sum=0
+       for(let j=0;j<h;j++)for(let i=2;i<w-2;i++){
+         const k=4*(j*w+i)
+         for(let c=0;c<3;c++)sum+=Math.abs(first[k+c]-next[k+c-dx*4])
+       }
+       result.pan[name]??={}
+       result.pan[name][dx]=+(sum/((w-4)*h*3)).toFixed(3)
+     }
    }
    return result
  }
@@ -124,7 +150,7 @@ window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync(
         await p.addScriptTag({ content: bundle.outputFiles[0].text });
         await p.evaluate(() => window.ready);
         if (process.env.BENCH) {
-            const results = await p.evaluate(() => window.profile());
+            const results = await p.evaluate((c) => window.profile(c), crops);
             console.log(results);
             fs.writeFileSync(
                 path.join(out, "profile.json"),

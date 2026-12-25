@@ -181,7 +181,7 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
             void main(){
                 vec3 n=normalMatrix*position;
                 bool teal=lamp.x>2.5;
-                float night=1.-smoothstep(-.34,.09,dot(n,normalize(vec3(-.645,.76,-.094))));
+                float night=1.-smoothstep(-.34,.09,dot(n,normalize(vec3(-.705,.76,-.144))));
                 float scale=lamp.y<.5?1.:lamp.y<1.5?smoothstep(320.,1150.,pixels):smoothstep(1200.,4100.,pixels);
                 power=mode*lamp.z*scale*smoothstep(.025,.25,n.z)*(teal?1.14:night);
                 if(power<.006) {

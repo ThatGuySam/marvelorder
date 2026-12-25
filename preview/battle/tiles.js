@@ -67,9 +67,10 @@ export function terrain(material) {
         }
         geo.instanceCount = count;
         const radius =
+            camera.userData.pixelRadius ??
             renderer.getDrawingBufferSize(pixels).y *
-            camera.projectionMatrix.elements[5] *
-            0.5;
+                camera.projectionMatrix.elements[5] *
+                0.5;
         morph.value = T.MathUtils.smoothstep(radius, 282, 442);
         if (morph.value === 0) geo.setDrawRange(0, coarse);
         else geo.setDrawRange(coarse, coarse * 4);
@@ -81,7 +82,7 @@ export const tileVertex = `
 uniform vec4 visibleTiles[${total / 4}];
 uniform float morph;
 varying vec2 st;
-varying vec3 normalV,worldP,localP;
+varying vec3 normalV,worldP,localP,hillside;
 vec3 direction(vec2 t){
     float a=(fract(t.x)-.5)*6.28318530718, b=(t.y-.5)*3.14159265359;
     if(t.y<=0. || t.y>=1.)return vec3(0.,sign(b),0.);
@@ -91,6 +92,22 @@ vec3 ground(vec2 t,vec3 p){
     if(t.y<=0. || t.y>=1.) t.x=.5;
     return p*elevation(t,p);
 }
+// Sample the broad slope at the same physical scale even at maximum
+// magnification. Computing it at shared vertices avoids a 2x2 screen pattern.
+float altitude(vec2 uv,vec3 p){
+    float mip=log2(float(textureSize(plates,0).x)/1024.);
+    vec4 v=textureLod(plates,uv,mip);
+    return .009*smoothstep(.429,.543,fault(v,p))+.0023*v.b+.0019*v.a;
+}
+vec3 slopeAt(vec2 uv,vec3 p){
+    vec2 stepUV=vec2(1./1024.,1./512.);
+    float c=max(.097,length(p.xz));
+    vec3 east=vec3(p.z,0.,-p.x)/c;
+    vec3 north=cross(p,east);
+    float u=altitude(uv+vec2(stepUV.x,0.),p)-altitude(uv-vec2(stepUV.x,0.),p);
+    float v=altitude(uv+vec2(0.,stepUV.y),p)-altitude(uv-vec2(0.,stepUV.y),p);
+    return normalMatrix*(east*(u/c)+north*v)*(1024./12.566371)*(1.-smoothstep(.967,.991,abs(p.y)));
+}
 void main(){
     float tile=visibleTiles[gl_InstanceID/4][gl_InstanceID%4];
     vec2 offset=vec2(mod(tile,${columns}.),floor(tile/${columns}.));
@@ -98,6 +115,7 @@ void main(){
     st=(offset*${size}.+position.xy)/scale;
     worldP=direction(st);
     normalV=normalMatrix*worldP;
+    hillside=slopeAt(st,worldP);
     localP=ground(st,worldP);
     // Newly added vertices start on their parent edges, then gain relief.
     if(morph>0. && morph<1.){
