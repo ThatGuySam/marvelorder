@@ -117,6 +117,26 @@ void main(){
     rock=mix(rock,vec3(1.,.986,.973),snow);
     rock*=.971+.108*m.mottling+.095*m.chips-.216*fracture;
     rock+=vec3(.092,.147,.163)*ice;
+    // On the unphotographed side, low country holds water and breaks
+    // into islands. The same relief field controls the coast at every LOD.
+    float farSide=1.-smoothstep(-.387,.039,P.z);
+    if(farSide>0. && sun>0.){
+        float gyre=field3(basis*P*5.611+.16*m.mottling);
+        float hills=field3(P*3.5+.692*gyre);
+        float valley=.19+.613*p.b+.249*gyre+.384*hills+.034*m.mottling+.022*m.chips;
+        float sea=1.-smoothstep(.41,.453,valley);
+        float shoal=smoothstep(.232,.439,valley);
+        float surf=exp(-99.*abs(valley-.427));
+        float tide=field3(vec3(39.*P.x,147.*P.y,27.*P.z)+.817*gyre);
+        vec3 water=mix(vec3(.037,.124,.221),vec3(.098,.627,.688),shoal);
+        water*=.937+.287*tide+.093*m.vein;
+        water+=vec3(.269,.199,.187)*surf;
+        float winter=smoothstep(.493,.745,abs(P.y)+.097*tide+.152*gyre);
+        water=mix(water,vec3(.929,.967,.984),winter);
+        rock=mix(rock,water,sea*farSide);
+        rock+=vec3(.235,.188,.107)*farSide*surf*(.68+.81*tide);
+        coast=max(coast,sea*farSide);
+    }
     float north=smoothstep(.542,.849,P.y)*smoothstep(.02,.36,-P.x)*front;
     if(P.y>.44 && front>0.){
         // Wind shears the high cloud tops into narrow sweeps over blue ice.

@@ -1,3 +1,4 @@
+import { reverse } from "./faults.js";
 import { openingDepth } from "./cavity.js";
 import * as T from "three";
 import { sunDirection } from "./detail.js";
@@ -108,8 +109,7 @@ export function beacons() {
         if (p.z > 0.3 && p.x > -0.1) continue;
         cluster(p, random() < 0.65 ? 1 : 2, 0.11 + random() ** 3 * 0.7);
     }
-    // Short branches around the brightest settlements. Generate these last
-    // so refining the outskirts never moves a landmark or a primary light.
+    // Short branches around the brightest settlements.
     const groups = data.length;
     for (let i = 0; i < groups; i += 3) {
         const kind = data[i];
@@ -147,6 +147,35 @@ export function beacons() {
                     .normalize();
                 lamp(local, kind, 2, (0.075 + 0.354 * random()) * data[i + 2]);
             }
+        }
+    }
+    // On the inferred side, trace short runs of amber light along one
+    // bank of a fault, and red embers in the occasional deep break.
+    // Generate these last so no point traced from the photos moves.
+    const rad = Math.PI / 180;
+    for (const [i, path] of reverse.entries()) {
+        const j = Math.floor((path.length - 1) * random());
+        const [lon, lat, w] = path[j];
+        const [x, y, width] = path[j + 1];
+        const length = Math.hypot(x - lon, y - lat);
+        const kind = i % 3 === 1 ? 0 : 1;
+        const side = random() < 0.5 ? -1 : 1;
+        let previous;
+        const count = Math.min(8, Math.ceil(length * 0.47));
+        for (let n = 0; n < count; n++) {
+            const t = (n + random() * 0.81) / count;
+            const offset =
+                (kind === 0 ? 0.4 : 2.6 + w + t * (width - w)) * side +
+                scatter() * 0.93;
+            const a = lon + t * (x - lon) + ((y - lat) * offset) / length;
+            const b = lat + t * (y - lat) - ((x - lon) * offset) / length;
+            const p = new T.Vector3().setFromSphericalCoords(
+                1,
+                (90 - b) * rad,
+                a * rad
+            );
+            cluster(p, kind, 0.61 + random() ** 2 * 1.34, previous);
+            previous = p;
         }
     }
     return { position, data };

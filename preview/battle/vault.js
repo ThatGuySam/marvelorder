@@ -71,6 +71,10 @@ export function vault(uniforms) {
                 if(mode<.5){
                     farWall=vec3(.214,.183,.156)*(1.245+.307*rock);
                     farWall+=vec3(.409,.256,.124)*(.079*rock+.27*sparks);
+                    float reflected=exp(-5.3*length(q-vec3(-.221,.176,-.358)));
+                    float occlusion=smoothstep(.063,.357,-dot(q,eye));
+                    farWall*=.56+.37*occlusion;
+                    farWall+=vec3(.206,.168,.117)*reflected*(.719+.36*rock);
                 }else{
                     float metal=step(1.5,mode);
                     farWall=mix(vec3(.012,.042,.059),vec3(.027,.053,.117),metal)*(.37+.42*rock);

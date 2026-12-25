@@ -64,6 +64,7 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
     }
     float mold=opening+.017*m.mottling+.007*tooth;
     float line=exp(-63.*abs(mold-.527));
+    float rear=1.-smoothstep(-.327,.032,p.z);
     float split=1.-smoothstep(.432,.526,mold);
     float rough=.139*dent+.131*tooth+.115*m.chips+.135*scratch;
     vec3 N=normalize(mix(normalV,n,.146+.233*side+.297*line)+.013*m.gradient);
@@ -160,6 +161,9 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
         body+=vec3(.902,.808,.667)*line*stripArea*(1.13+rough);
     }
     // Roll bright reflections off gradually without losing the silver.
+    float edgeLight=exp(-86.*abs(mold-.532))*smoothstep(.095,.461,map.r);
+    body+=vec3(.751,.892,.921)*rear*edgeLight*(.16+.25*fill+.36*rough);
+    body+=vec3(.06,.082,.084)*rear*max(0.,tooth+m.mottling-.091);
     vec3 hot=max(vec3(0.),body-.847);
     body+=hot/(1.+5.31*hot)-hot;
     return mix(mix(body,trench,split),edge,side);
@@ -183,7 +187,13 @@ vec3 current(vec3 p,vec4 map,Mineral m,float span,float opening,float wall,float
     float strand=core*(.172+.648*clarity)*(.703+.788*fine);
     vec3 jade=vec3(.142,.924,.201)*flare+vec3(.448,1.,.209)*strand;
     vec3 teal=vec3(.058,.621,.562)*flare+vec3(.341,.968,.732)*strand;
-    float source=mix(.787,1.19,rear);
+    // The long rear faults receive light from below, strongest at
+    // their broken edges. The distance map also drives the displacement.
+    float seam=exp(-27.*abs(opening-.46+.018*fold));
+    float leak=rear*(.32+.797*seam)*smoothstep(.246,.678,energy+.22*veil);
+    jade+=vec3(.096,.348,.107)*leak*(.442+clarity);
+    teal+=vec3(.054,.462,.391)*leak*(.459+clarity);
+    float source=mix(.787,1.371,rear);
     return mix(jade,teal*.625,metal)*exposure*source;
 }
 `;

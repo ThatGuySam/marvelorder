@@ -17,6 +17,28 @@ test("light clusters stay fixed on the sphere and refine in bounded tiers", () =
     assert.ok(position.length / 3 < 20000);
 });
 
+test("bright embers and settlement chains continue across the far side", () => {
+    const { position, data } = beacons();
+    const sectors = [0, 0, 0];
+    const hues = new Set();
+    for (let i = 0; i < data.length; i += 3) {
+        if (
+            position[i + 2] >= -0.15 ||
+            data[i + 1] !== 0 ||
+            data[i + 2] <= 0.75
+        )
+            continue;
+        const x = position[i];
+        sectors[x < -0.39 ? 0 : x > 0.39 ? 2 : 1]++;
+        hues.add(data[i]);
+    }
+    assert.ok(
+        sectors.every((n) => n >= 5),
+        "missing lights along the far side"
+    );
+    assert.ok(hues.has(0) && hues.has(1));
+});
+
 test("light from the settlements and hot faults wraps, with no daylight baked in", () => {
     const map = lightField({
         position: [0, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, 0],

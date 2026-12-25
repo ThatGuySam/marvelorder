@@ -1137,3 +1137,22 @@ in this sample. The scale and durations in events.js are designed.
 See shell/checks/turnsA for the quarter turns. Next check the lighting
 of the inferred rear, then build and verify the isolated release. The
 previous Battleworld Worker remains live.
+
+### 25 Dec · Night-side continuity
+
+q24277 showed that the fractures wrapped onto the back, but the light
+fell away on rotation and the ground lacked contrast. faults.js now
+supplies the same inferred paths to the texture generator and the short
+lines of lights at their edges. The original light coordinates are
+unchanged. There are 308 primary lights, 4,177 satellites and 13,749
+finer lights. q24279 checked the coasts and the narrower metal glints
+both from orbit and up close.
+
+q24281 rebuilt the maps, compared all 2,097,152 channel averages and
+passed 30 tests, shader linking, layout and phone checks. q24282 placed
+4,160 strikes on visible terrain across eight views. The night view had
+390 of 520 outside the central quarter. q24283 matched the photos and
+checked all 19 close views. q24284 found no changed pixels from culling
+in 31 poses. q24285 rendered the twelve views in shell/checks/turns.
+The large uncached display was slow while the wave expanded. Check
+that case, then verify the deployment against the tested file hashes.
