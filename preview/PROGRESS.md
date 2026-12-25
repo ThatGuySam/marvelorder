@@ -942,3 +942,14 @@ Before publishing, check the eight hashes and confirm that the active
 version is 6fd970a6-451c-4a38-8dca-0b261c2a76e9. Publish just the tested
 bundle to marvelorder-battleworld on /battleworld and /battleworld/*.
 Afterward verify the version, asset bytes, direct views and mobile gestures.
+
+q24125 uploaded orbit.js alone. Cloudflare version 420f2bec-2bef-4cfa-86c5-eb5405946a8c
+now serves both Battleworld routes at 100%. q24126 confirmed the redirect,
+all eight files byte for byte, five opening URLs and ten captures, including
+the desktop and phone close-ups. The live camera, pinch, pan, fallbacks,
+depth, context recovery and rotation checks passed. Physical iPhone Safari
+has not been tested. The public guide is at 40a75c2.
+
+For further visual tuning, compare photo 5 with the upper pale plate and
+the curved cloud bands west of the opening. Preserve the night lights,
+the overhang and its shadow in oblique views.
