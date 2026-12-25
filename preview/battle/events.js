@@ -53,7 +53,11 @@ export function createEvents(
     const tint = attribute("aTint", 3),
         style = attribute("aStyle", 4);
     const mat = new T.ShaderMaterial({
-        uniforms: { volume: lights.volume },
+        uniforms: {
+            volume: lights.volume,
+            rockDepth: lights.rockDepth,
+            softParticles: lights.softParticles,
+        },
         transparent: true,
         depthWrite: false,
         depthTest: true,
@@ -65,7 +69,8 @@ export function createEvents(
       attribute vec4 aStyle;
       varying vec3 vTint,vStyle;
       varying vec2 vP;
-      varying float vLen,seed;
+      varying float vLen,seed,depthRadius;
+      uniform bool softParticles;
       void main(){
         vec3 a=(modelViewMatrix*vec4(aStart,1.)).xyz;
         vec3 b=(modelViewMatrix*vec4(aEnd,1.)).xyz;
@@ -80,6 +85,11 @@ export function createEvents(
         seed=aStyle.w; vLen=l/w;
         vTint=aTint;
         vStyle=aStyle.xyz;
+        // Point sprites represent volumes. In the direct pass only
+        // their near face can be tested against the depth buffer.
+        float radius=l<1.e-7 ? 4.*w : 0.;
+        depthRadius=-.5*projectionMatrix[2].z*radius;
+        p.z+=radius*(softParticles?1.:.58);
         gl_Position=projectionMatrix*vec4(p,1.);
       }`,
         fragmentShader: plasma,

@@ -135,3 +135,32 @@ test("an impact starts on the visible rock, stays with it through rotation and l
     assert.ok(lights.wave.value.every((p) => p.z === 0));
     play.dispose();
 });
+
+test("smoke rises into the hollow and an exterior strike disappears behind the globe", () => {
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    const play = createEvents(group, lights, () => 0.43);
+    const camera = new T.OrthographicCamera(-0.61, 0.61, 0.53, -0.53, 0.01, 12);
+    const wall = new T.Vector3(-0.2, 0.124, -0.384);
+    const near = new T.Vector3(0.27, 0.24, 0.91);
+    const pick = () => [wall];
+    play(0, 8, true, 3, camera, pick);
+    play(3, 8, true, 3, camera, null);
+    const flash = lights.flash.value[0];
+    assert.ok(Math.abs(flash.z - wall.z - 0.0032) < 1e-6);
+    const { geometry } = group.children[0];
+    const smoke = geometry.getAttribute("aStart");
+    const style = geometry.getAttribute("aStyle");
+    let raised = 0;
+    for (let i = 0; i < geometry.instanceCount; i++) {
+        if (style.getZ(i) < 0 && smoke.getZ(i) > wall.z + 0.017) raised++;
+    }
+    assert.ok(raised > 4);
+    play(4, 8, false);
+    play(5, 8, true, 3, camera, () => [near]);
+    group.rotation.y = Math.PI;
+    play(6, 8, true, 3, camera, null);
+    assert.equal(geometry.instanceCount, 0);
+    assert.equal(lights.wave.value[0].z, 0);
+    play.dispose();
+});

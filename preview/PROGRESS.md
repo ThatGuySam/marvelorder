@@ -1103,3 +1103,17 @@ q24245 sampled 520 impacts on each of eight views. All 4,160 centers
 hit visible geometry, including the back of the hollow. See the local
 shell/checks/ember2 sequence. Next remove the hard edge where a smoke
 volume intersects that wall and recheck the lighting before release.
+
+### 25 Dec · Depth through smoke
+
+q24247 repeated the same fireball over the far wall. Compare core05
+and pole07 under shell/checks/ember2 and ember3. The ray now samples
+smoke only up to the visible rock. q24248 found zero static color or
+occlusion differences in six cached views. The lit pass has small
+differences where clouds and glow blend over a flash. Its largest mean
+absolute channel difference in those views was 0.266 on a 0–255 scale.
+
+q24249 matched every pixel between the normal and uncropped 392-patch
+draws in 31 views. q24250 passed the unit, shader, browser, corner and
+phone checks with the new depth test. Next compare the metal shoulder
+and the upper white opening with their reference angles.

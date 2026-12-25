@@ -18,7 +18,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             wave: lights.wave,
             inverseView: { value: inverse },
             backdropColor: { value: null },
-            backdropDepth: { value: null },
+            backdropDepth: lights.rockDepth,
         },
         vertexShader: `
             varying vec2 tex;
@@ -125,7 +125,9 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
         update?.(samples);
         quad.visible = true;
         globe.visible = false;
+        lights.softParticles.value = true;
         renderer.render(scene, camera);
+        lights.softParticles.value = false;
         globe.visible = true;
         quad.visible = false;
     };

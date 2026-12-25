@@ -7,17 +7,29 @@ export const plasma =
     `
 varying vec3 vTint,vStyle;
 varying vec2 vP;
-varying float vLen;
+uniform highp sampler2D rockDepth;
+uniform bool softParticles;
+varying float vLen,depthRadius;
 varying float seed;
 float field(vec3 p){return field3(p)+.5;}
+// The quad sits at the front of a volume. In an orthographic frame
+// depth varies linearly. Clip slices behind the rock instead of cutting
+// a flat disc at the lobe center when a blast skims a steep slope.
+float surfaceHeight(){
+ if(!softParticles || depthRadius<=0.)return -2.;
+ float rock=texelFetch(rockDepth,ivec2(gl_FragCoord.xy),0).r;
+ return 1.-(rock-gl_FragCoord.z)/depthRadius;
+}
 vec4 plume(vec2 uv,float age){
  if(dot(uv,uv)>1.)discard;
  vec3 sum=vec3(0.);
  float trans=1.;
+ float floorZ=surfaceHeight();
  vec3 light=normalize(vec3(-.54,.78,.31));
  // Fixed slices in each lobe keep small eddies coherent as the cap rolls.
  for(int i=0;i<10;i++){
    vec3 p=vec3(uv,(4.5-float(i))*.184);
+   if(p.z<floorZ-.093)break;
    vec3 q=p*3.46+vec3(seed,-age*1.65,age);
    vec4 cell=textureLod(volume,(q+.5)/64.,0.)-.5;
    float folds=field3(basis*q*2.31+cell.x*1.8);
@@ -25,6 +37,7 @@ vec4 plume(vec2 uv,float age){
    float density=.57*cell.x+.29*folds+.14*fleck;
    float depth=.56-length(p)+density;
    float scatter=smoothstep(-.085,.22,depth)*.59;
+   scatter*=smoothstep(-.093,.093,p.z-floorZ);
    float heat=smoothstep(.01,.47,depth+.35*density+.195-.79*age);
    float sun=clamp(.38+dot(light,p-.93*cell.gba)+.47*folds,0.,1.);
    vec3 ash=mix(vec3(.019,.016,.019),vec3(.222,.201,.189),sun*sun);
@@ -55,7 +68,7 @@ void main(){
    float hot=vStyle.z;
    vec3 rgb=mix(vTint,vec3(1.,.987,.955),hot*core);
    float alpha=mix(.38*halo,core+.51*corona+.105*halo,hot);
-   gl_FragColor=vec4(rgb,min(1.,alpha*vStyle.y));
+   gl_FragColor=vec4(rgb,min(1.,alpha*vStyle.y)*smoothstep(-.68,.68,-surfaceHeight()));
  }
  #include <colorspace_fragment>
 }`;
@@ -69,6 +82,8 @@ export function flashUniforms(T) {
     });
     return {
         volume: { value: lattice() },
+        rockDepth: { value: null },
+        softParticles: { value: false },
         flash: slots(() => new T.Vector4(0, 0, 0, 0)),
         radiance: slots(() => new T.Color(0)),
         wave: slots(() => new T.Vector4(0, 0, 0, 0)),
