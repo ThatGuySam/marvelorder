@@ -1,5 +1,7 @@
 # Timeline revision · Dec 12
 
+For the current Battleworld viewer, see [one shell, three finishes](#dec-25--one-shell-three-finishes) and the [visual review](../docs/research/battleworld-v2.md#resume-the-lighting-review).
+
 ## Battleworld handoff · December 15, 2026
 
 The [reference-only Battleworld](https://marvelorder.com/battleworld/) is live
@@ -1256,3 +1258,22 @@ were 133 ms and 234 ms. A short hitch is still possible.
 
 Next check the final build against shell/release6/release.sha256,
 publish the notes and then deploy only Battleworld.
+
+### 25 Dec · Before the scoped shell release
+
+Source 472dd0c is on main. q24352 rebuilt all eight files, reproduced
+the release6 hashes and 12 captures, linked the nine shader pairs, ran
+31 tests, checked the corner rules and layout, all 19 viewport sizes,
+the 1K averages and browser interactions. q24353 verified all 33 local
+links and the 12 generated viewer images in the updated review notes.
+The source images, paired comparisons and silent reference clips stay
+outside Git and the public assets.
+
+Sam approved publishing Battleworld only after these checks passed.
+Deploy the tested dist/v2 using preview/battle/wrangler.jsonc. Only
+marvelorder-battleworld owns marvelorder.com/battleworld and its
+/battleworld/* subtree. Check the previous active version
+b4037d51-106d-4ddb-9f9c-93a9dfea886e and shell/ship/release.sha256
+immediately before deployment. Then verify the new active version,
+all live files, the redirect, opening links and browser screenshots
+against shell/ship. Check the current version before any retry.

@@ -1,32 +1,43 @@
 # Battleworld · reconstruction notes
 
-25 December 2026 · [Open the globe](https://marvelorder.com/battleworld/)
+25 December 2026 · [Open the globe](https://marvelorder.com/battleworld/) · [Compare all three finishes at four angles](battleworld-v2/turns.jpg)
 
-This is a fan reconstruction. Every longitude and latitude below describes our model. No film coordinate is known. A film mention establishes a name, a comics panel establishes a visual precedent, and neither establishes a pin position. Selecting a point rotates the globe at the current scale. Use the crosshair to hide the pins.
+This fan reconstruction uses one hollow globe. White & gold, Full color and Metal share the same rim, broken plates, supporting ribs and inner wall. Switching finishes leaves the camera, zoom and selected pin alone. The model opens in white and gold with the pins visible. Use the crosshair to hide them.
 
-[Inside the fracture](battleworld-v2/core.png) · [Phone close-up](battleworld-v2/phone-core.png) · [White and gold](battleworld-v2/ivory.png) · [Full color](battleworld-v2/living.png) · [Night side](battleworld-v2/night.png) · [Phone layout](battleworld-v2/mobile.png)
+Every latitude and longitude below describes our model. We use film dialogue for names and comics panels for visual references. The locations on the globe are estimates.
 
 ## Resume the lighting review
 
-Open [the hollow core at 2.72×](https://marvelorder.com/battleworld/?view=core) and drag slowly from side to side. Watch the ribbed edge on the left pass in front of the amber light. Reverse direction to see under the broken plate opposite it. Toggle white and gold to see the same cut beneath the pale crust.
+1. Look into [the main fracture at 2.72×](https://marvelorder.com/battleworld/?view=core) and turn the globe a little in each direction. Watch the two rows of broken columns slide past the amber light. Switch to Metal to inspect the gaps behind them. [Desktop](battleworld-v2/core.png) · [Phone](battleworld-v2/phone-core.png)
+2. Open [Full color](https://marvelorder.com/battleworld/?color=1&pins=0) to see a wave of green light cross the fractures. Below 4×, selecting Full color replays the 4.8-second sweep. The steady glow remains after it passes. [Nine frames](battleworld-v2/green.jpg)
+3. Open [the night side at 4×](https://marvelorder.com/battleworld/?view=lights) and pinch over the amber chain. At 12×, small branches appear around the brightest points. Move two fingers together to pan. The warmth reflected on the shelf follows the lights. [Night side](battleworld-v2/night.png) · [Phone at 12×](battleworld-v2/phone-max.png)
+4. Open [the impact at 7.4×](https://marvelorder.com/battleworld/?view=impact) to see a flash near those settlements, then watch for the pressure front beyond the smoke. That link aims the first strike. Above 4×, other strikes can start anywhere on visible terrain. Reduced motion keeps the lighting steady and disables battle effects. [Twelve frames over eleven seconds](battleworld-v2/blast.jpg)
 
-For [the night lights at 4×](https://marvelorder.com/battleworld/?view=lights), pinch or scroll over an amber group to bring its smaller lights into view. The [unmarked orbital view](https://marvelorder.com/battleworld/?color=1&pins=0) and [metal panels from the tabletop photo](https://marvelorder.com/battleworld/?view=tabletop) open at the two main color angles. Drag to turn the globe. Slide two fingers together to pan without changing the angle. Reset centers the front of the globe at 1×. The plain URL still opens in white and gold with the location markers on.
+The [white reference angle](https://marvelorder.com/battleworld/?view=ivory) and [tabletop angle](https://marvelorder.com/battleworld/?view=tabletop) start at estimated camera poses. [Metal from orbit](https://marvelorder.com/battleworld/?view=metal) starts at the standard front. Reset returns to the front at 1×. The images below show only the rendered globe and controls.
 
-The [release log](../../preview/PROGRESS.md) records the source revision and production checks. The [matched views](../../preview/battle/compare.cjs) use all six supplied photos, including two composite screenshots. Keep the originals and the comparison boards private. The images linked here contain only the rendered globe.
-
-- For the upper shelf and the cut panels, compare the [undercut walls](../../preview/battle/cavity.js) and the [outlines and bevels](../../preview/battle/shards.js) with the [cloud deck, interior and reflected light](../../preview/battle/surface.js). Preserve the [Helios depth check](../../preview/battle/verify.cjs) across finishes.
-- For night-side detail, inspect [settlements and embers](../../preview/battle/night.js), then [the material at different scales](../../preview/battle/detail.js). The bright chains follow the reference. Individual points and their connections are estimates.
-- For motion, compare the [fixed sequence](../../preview/battle/reel.cjs) with [live events](../../preview/battle/events.js) and [the light and particle shaders](../../preview/battle/plasma.js). Zoom past 4× with reduced motion off. The seven effects and the interaction at high pixel density still need a physical iPhone Safari check.
-
-The earlier still review of `bf92983` scored the white, orbital and tabletop views 8.5, 7.5 and 6.5 out of 10. It retained the broken pressure fronts. The gold discharge and optic beam still looked geometric. The grid measurements below use different units.
+[White and gold](battleworld-v2/ivory.png) · [Full color](battleworld-v2/living.png) · [Metal](battleworld-v2/metal.png) · [Tabletop](battleworld-v2/tabletop.png) · [Phone layout](battleworld-v2/mobile.png)
 
 ## Matching six references
+
+The same notch may look like dark rock in one view and polished gold in another. The six supplied photographs and paired comparisons stay private. The [release log](../../preview/PROGRESS.md#dec-25--one-shell-three-finishes) records the source changes and checks.
 
 - **1, white globe.** The sphere is roughly 288 pixels across, centered near (345, 195). Its main wound rises from the lower left toward the upper right. A second opening grazes the lower rim. The widest areas have a dark floor with broken reflective edges. The pale crust changes value across broad areas, with the strongest contrast at the faults.
 - **2 and 3, paired views.** The object beside the person and the orbital view have similar openings. These composites repeat views, so they supply scale and orientation clues without establishing more sides of the planet.
 - **4, wide film capture.** The bright upper left and dark lower right survive a change in crop. The near-black area reads as the night side. Its geography is uncertain.
 - **5, color reference.** Approximate center (639, 655), radius 607. The hooked northern gap bends left into a basin. A green projection hangs from its upper lip. The amber pool is left of center. The ribbed band follows the western and lower edges. The east side has scattered points of orange light. The strongest atmospheric edge is cyan.
-- **6, close object view.** A teal opening turns under overlapping silver slabs. Repeating steps appear along the inner left wall. This suggests structural ribs beneath the rocky surface. The object may represent a different state of the planet. We use it for interior detail only.
+- **6, close object view.** The reflected bands on the silver shelf, copper shoulder at right and stepped left wall are the useful landmarks. Turning the front about 20° lines up the channel with the metal photograph. The lower end remains hard to place.
+
+### How the views line up
+
+Three independent reviews of the published renders and geometry flagged a second copy of the hooked opening on the reverse, different fracture maps in white and full color, a missing western bay and two pairs of overlapping plate ends. The revised model uses one distance field and one set of raised outlines, with a separate channel for light. Both pairs of plate ends have been merged. The western bay near (−0.72, −0.25) cuts into all three finishes. The reverse continues the smaller faults around the globe. Its land, ice and settlements are inferred.
+
+We tested the proposed rotation against the private originals. The fitted angles are yaw, pitch and roll in degrees. [The camera code](../../preview/battle/framing.js) uses the same values for the reference links and the [comparison tool](../../preview/battle/compare.cjs).
+
+| Photograph | Yaw | Pitch | Roll | Features used to check the fit |
+|---|---:|---:|---:|---|
+| 1 · White & gold | 11 | 22 | −23 | Dark opening and lower gold seam |
+| 5 · Full color | 0 | 0 | 0 | Western ribs, upper hook and amber light |
+| 6 · Metal | −20.5 | −3.5 | 3.5 | Dark channel, double reflection and copper shoulder |
 
 ### Landmark checks
 
@@ -44,60 +55,51 @@ Fractions run from the left and top of the fitted disc. The aim is to preserve t
 | Western sparks | .250 | .828 |
 | Tabletop opening, lower bend | .262 | .514 |
 
+### What the video adds
+
+We used yt-dlp to inspect the video without audio. At about 15.19 seconds in the [X clip](https://x.com/victor_von__/status/2135305890001457176/video/1), green light pours down the opening toward its lower end. The [YouTube video](https://youtu.be/22xb36Zd7yE) shows pale uprights around 35.7 seconds and a network of green light across the dark hemisphere near 49.42 seconds. We used the latter as a guide to movement. It is an edited commentary video. The [Reddit link](https://www.reddit.com/r/DoomsdayLeeks/s/UkSmVFfgPg) required an authenticated session and contributed no frames. The viewer draws the globe procedurally. The photos and clips stay outside the build.
+
 ### How deep is the opening?
 
-The curved rows on the western wall and the rock projecting over the light in photo 5 suggest space under the shell. Photo 6 shows steps underneath a similar lip. Neither view shows a clear path through the globe. We chose a partial hollow and kept the visible mouth close to its outline in the orbital view.
+The overhangs and rows of ribs suggest space under the crust. The photographs leave its depth open. We chose a hollow center with a shell 27.5% of a diameter thick on each side. The cavity spans the remaining 45%. We interpret the green light between the fragments as Doom’s magic.
 
-[The cut](../../preview/battle/cavity.js) pushes the floor back along the axis of that view. The walls turn under the rim, breaking into fluted supports and ledges. A thin layer of illuminated mist hangs above the floor. As the globe turns, the rim hides the glow and the mist shifts against the rock behind it. The depth test samples the floor near the light at 0.634 globe radii from the center, the ledge beside it at 0.911 and the night side at 1.003. These distances describe the reconstruction. The photographs leave the depth open.
+[The cut](../../preview/battle/cavity.js) opens under the rim. [The gallery](../../preview/battle/gallery.js) leaves spaces between the lower stone courses and two irregular rows of supports. Through those gaps the viewer sees the inward face of [the opposite wall](../../preview/battle/vault.js). Light scatters in the mist between the viewer and the far wall. The depth buffer records the rock behind the mist.
+
+In globe radii, the depth test saw a ledge at +0.837, the wall behind the amber source at −0.343 and the center of the far wall at −0.450. Positive values are on the viewer’s side of the center. [The browser test](../../preview/battle/verify.cjs) compares opaque depths, camera matrices and pin positions across finishes at four quarter turns, both fitted angles and Helios at 1× and 6×.
 
 ### How the layers work
 
-1. [The terrain generator](../../preview/battle/plates.mjs) works on the unit sphere. A fixed seed keeps every fault in place across reloads. Two distances, broad terrain and fine relief occupy the four channels of one map. The two finishes share vertices, projection and rotation. The far side borrows the assembly pattern of the tabletop object. The photographs leave its orientation open.
-2. The first frame uses a 1024 × 512 field. The initial texture is 1.09 MB. Each channel is the mean of a 4 × 4 block in the 4096 × 2048 original, including the alpha channel. [The loader](../../preview/battle/refinement.js) requests the 12.18 MB original once the projected radius exceeds 460 device pixels on a capable GPU. A 320 ms blend reveals surface detail while the geometry keeps its original elevation. Reduced motion skips the fade. A failed download leaves the globe usable.
-3. [The mesh](../../preview/battle/tiles.js) divides the globe into 28 × 14 patches. It skips patches outside the camera and hidden behind the globe. As the radius grows from 282 to 442 device pixels, the mesh goes from 448 × 224 cells to 896 × 448. Between 1,140 and 1,630 pixels, when the surface fills the frame, the visible patches split again for a grid equivalent to 1792 × 896 cells. New vertices start on the parent triangles and blend into their final heights and slopes. The overhanging plates have separate bevels, lower ledges and contact shadows.
-4. [The material](../../preview/battle/detail.js) measures how much of the surface falls under a pixel. As that area shrinks, up to nine bands of three-dimensional noise contribute to the relief, fractures and color. A 1 MiB lattice holds the heights and their slopes. A vein stays on the same rock across a pan, the longitude seam and either pole. The ice follows the curved channel west of the opening. Winds pull the clouds above it into a spiral. The clouds and their underlying ridges sit at different heights, so the clouds shift against the ice as you turn the globe.
-5. [Night lighting](../../preview/battle/night.js) resolves in three tiers. A fixed seed places 242 main lights, 3,255 satellites and 10,983 fainter points around the globe. Small branches appear around the brighter groups as you zoom in. The light field spreads a warm reflection across the nearby ridges. Rotation changes which points are in shadow. The back has separate turquoise lamps along the cut metal channel.
-6. Beyond 4×, blue strikes, violet branches and gold braids appear along random paths. Green and orange blasts eject particles. Pressure fronts travel toward a detonation. Low red beams light up the point of impact. Reduced motion suppresses these events. No character or canonical battle site is assigned.
-7. During a gesture on a large display, the drawing buffer can shrink to 75% on each axis. The light clusters, streaming and mesh still follow the full resolution. After 135 ms without movement, the globe returns to native drawing resolution up to 2.5× pixel density. While close-up effects run at a fixed pose, the [renderer](../../preview/battle/backdrop.js) reuses the color and depth of the stationary surface so the moving effects can still pass behind a ridge. This cache is limited to four million pixels.
+- [The terrain generator](../../preview/battle/plates.mjs) computes one repeatable set of channels for energy, fracture distance, relief and fine grain. [The raised pieces](../../preview/battle/shards.js) cast shadows. [The finishes](../../preview/battle/finishes.js) give the same edges chipped gold, exposed rock or reflected light on brushed metal.
+- [The loader](../../preview/battle/refinement.js) starts with a 1024 × 512 map (1.11 MB). Each value averages one channel of a 4 × 4 block of the 4096 × 2048 map (12.64 MB). Above 460 device pixels of projected radius, capable GPUs load the larger map and blend in its detail over 320 ms. The geometry retains the same heights. A failed request leaves the base and procedural layers visible. Reduced motion skips the fade.
+- [The mesh](../../preview/battle/tiles.js) divides the globe into 28 × 14 patches. It skips hidden patches, subdivides the visible ones as the globe fills the screen and blends the new vertices out of their parent triangles. [The material](../../preview/battle/detail.js) computes up to nine bands of relief per visible pixel according to its footprint. Rock, ice and weather stay in place during a pan across the seam or a pole.
+- [The night side](../../preview/battle/night.js) has 308 primary lights, 4,177 satellites and 13,749 fine points. The brightest groups follow the photographs. Individual branches and the rear settlements are estimates. Lamps on raised pieces follow the highest triangle at each traced point. They illuminate nearby ridges.
+- [The event picker](../../preview/battle/sites.js) samples visible depth on a 64 × 64 grid after the camera settles. Each [impact](../../preview/battle/events.js) stays on its rock during a drag. Orange blasts last 12 seconds and green blasts last 13.5. [The shock front](../../preview/battle/plasma.js) decelerates across the actual surface. Its size is in model units. There is no confirmed miles-per-pixel scale.
+- [The renderer](../../preview/battle/backdrop.js) can reuse up to 64 MiB of stationary color and depth. On large screens it reduces the cost of soft smoke while keeping the ground, sparks and pressure fronts sharp. Screens beyond the cache limit draw the steady green light and sample a smaller depth pass for placing impacts. During a gesture or texture transition, the viewer keeps the latest camera input and skips intermediate frames while the GPU is busy. It recovers full drawing resolution at rest, up to 2.5× pixel density. The streaming thresholds follow the full resolution throughout.
 
 ## Matched-view review
 
-The local comparison tool takes an attachment directory and a private output directory. Run `node compare.cjs INPUT OUTPUT` from preview/battle after building with Node 24 or later and making Playwright Core available. It renders four individual photographs and two crops each from photographs 2 and 3. Each pair uses a fitted center and radius from the input, with camera rotation estimated from the visible landmarks. It does not solve for the original lens. Keep the supplied photographs and comparison boards outside the public build.
-
-Set `DETAIL=1` to save fourteen fixed close-ups, including the polar front, the western ice pack, both sides of the hollow, the seam, the pole and the dark-side lights. `BENCH=1` adds a 720 × 540 orbit and close-view test. It rotates the model, reads a pixel after each draw and checks that returning to the starting pose restores the exact frame. The same benchmark measures one- and two-pixel pans after compensating for camera movement. It holds the camera still at both subdivision thresholds to compare each grid with the next. `HARDWARE=1` selects the machine’s graphics driver in place of software rendering.
+Run `node compare.cjs INPUT OUTPUT` from `preview/battle` after building with Node 24 or later and making Playwright Core available. INPUT holds the six original photographs. Keep OUTPUT private. The tool renders the four individual views and two crops from each composite. Set `DETAIL=1` for 19 fixed close-ups and `BENCH=1` for orbit, pan and subdivision tests. `HARDWARE=1` selects the machine’s graphics driver.
 
 ### Measuring the differences
 
-For each photo, compare the old and new globe through exactly the same camera. Average RGB values within square cells about one sixteenth of the projected radius across. The score below is the mean absolute channel difference inside 94% of the radius, on a 0–255 scale. Smaller numbers indicate a closer match in broad color and lighting. They do not establish the precise terrain, brightness of an individual light or orientation of the far side. The small insets and the two larger photos repeat the same features.
+Average the RGB values in cells about one sixteenth of the projected radius across. Compare cells inside 94% of the fitted radius. The table reports mean absolute channel error on a 0–255 scale. Smaller values indicate a closer match in overall color and lighting. The camera fit affects the score. The photographs give us little information about the far side.
 
-We varied the lighting and materials over 1,051 renders. A further 1,036 tested small translations, rotations and changes in scale on 26 raised plates. The fit included a penalty for losing local contrast. We checked the chosen fit on the rotating globe as well as at the fitted angles. Another 2,743 trial renders explored the depth, lighting and materials in the central opening.
-
-A final 3,084 renders tested the color and contrast of the ice and the clouds across the four orbital views. Early trials used one large drawing buffer. The small lamps came out too large in the narrower crops, so the final trials used each view’s own dimensions. All the scores in the table use the full, correctly sized views with the same camera settings for each version.
-
-| Photo | View | Handoff `6ac7b56` | Lighting `a66b301` | Interior `e0bf29a` | Ice and clouds `f537dd9` |
+| Photo | View | Earlier fit `f537dd9` | First shared shell | First lighting pass | Current |
 |---|---|---:|---:|---:|---:|
-| 1 | White and gold | 25.84 | 14.76 | 14.55 | 14.55 |
-| 5 | Full color | 24.77 | 14.58 | 13.99 | 13.08 |
-| 6 | Tabletop | 35.84 | 15.45 | 15.45 | 15.45 |
-| 2 | Metal inset | 47.05 | 33.11 | 33.12 | 33.12 |
-| 2 | Orbital inset | 30.94 | 23.30 | 22.96 | 21.63 |
-| 3 | Metal crop | 48.48 | 33.71 | 33.71 | 33.71 |
-| 3 | Orbital crop | 29.01 | 20.76 | 19.99 | 18.76 |
-| 4 | Wide orbital crop | 25.94 | 19.09 | 18.47 | 17.88 |
+| 1 | White and gold | 14.55 | 24.43 | 23.47 | 19.35 |
+| 5 | Full color | 13.08 | 19.57 | 18.49 | 17.21 |
+| 6 | Metal tabletop | 15.45 | 36.95 | 33.97 | 27.29 |
+| 2 | Metal inset | 33.12 | 42.71 | 42.28 | 32.82 |
+| 2 | Orbital inset | 21.63 | 27.54 | 26.02 | 24.43 |
+| 3 | Metal crop | 33.71 | 38.71 | 37.84 | 32.67 |
+| 3 | Orbital crop | 18.76 | 27.58 | 25.85 | 23.93 |
+| 4 | Wide orbital crop | 17.88 | 22.05 | 21.78 | 20.79 |
 
-In 26 pan tests, returning to the starting pose restored the original pixels. The mean channel difference at the two mesh transitions was 0.0093 and 0.012 on the same 0–255 scale. In 23 more views, including the oblique walls and the pole at high magnification, drawing only the visible patches gave the same pixels as drawing the entire mesh.
+All eight crops improved over the first shared shell. The earlier model matched several photographs more closely in isolation. It highlighted two different fracture maps and placed the tabletop hook on the opposite side. We chose a continuous surface so the viewer can use the scars to navigate. The white upper bend is still wider and more upright than in photo 1. The lower end of the metal opening and the orientation of the copper shoulder are the least certain features.
 
-### Visual checks
+The 19 close-ups include the lit shelf and the lower gold seam. Moving the camera by one or two pixels gave a worst mean channel difference of 0.219 after compensating for the shift. The two mesh transitions measured 0.0075 and 0.0036. In 31 views, drawing only visible terrain matched all 392 patches pixel for pixel.
 
-| Review | Observed gap | Change and remaining uncertainty |
-|---|---|---|
-| White artwork | The original opening measured roughly 24–35 px across against 8–18 px in the first render. The grey recess read as gold. | A wider trough, shadowed left plate and chipped outer edge replace the thin seam. The left plate still has more visible fragments than the artwork. |
-| Color screen grabs | The old shelf hugged the sphere. The interior was a radial fan. | Raised wedges expose vertical faces. The central pool is smaller, with ribs confined to sections of the wall. Fracture depth and the underside shapes remain estimates. |
-| Polar front and western ice | The ice looked flat against the dark channel. Several plates shared the same diagonal grain. | The ice now curves along the channel. Thin bright fractures appear as the camera moves closer. The cloud pattern is an interpretation of the visible bands. |
-| Tabletop object | The earlier globe had no overlapping silver panels or hooked channel. | The far side now has a narrow outer rim, teal bed, stepped armor and a double reflection under the silver lip. Placing this view opposite the orbital view is an artistic decision. |
-| Helios toggle | Two different distances displaced the vertices. | The test writes fragment depth into RGB and compares opaque passes, camera matrices and viewport in both finishes at initial scale and 5.96×. The transparent atmosphere is excluded. |
-
-For a closer look at effects, `node reel.cjs OUTPUT` renders 168 review frames at a fixed perspective with each event selected in turn. The live view chooses events and directions randomly.
+In eight views, all 4,160 sampled impacts hit visible terrain. In the night view, 390 of 520 landed outside the central quarter. At the opening, 269 were on the far side of the center. For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 168 frames with a fixed camera. The full browser test also follows a blast through a change of finish. Phone checks use Chromium emulation. Pinch, rotation and frame pacing on physical iPhone Safari still need a device check.
 
 ## What belongs where
 
