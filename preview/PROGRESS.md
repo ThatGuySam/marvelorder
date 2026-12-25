@@ -932,3 +932,13 @@ differs from the phone release. The local evidence and manifest are in
 .artifacts/battle/globe/review/core. Keep the originals and paired views
 out of Git and production. Next update the rendered stills and guide,
 then recheck the active version before the Battleworld-only release.
+
+e0bf29a is on origin/main. The six screenshots in the guide are renders
+from q24119. q24122 rendered and decoded the 29-second private flyover.
+Its 29 sampled views matched the reviewed keyframes. q24123 produced
+the nine-page comparison with the supplied photos for local review.
+
+Before publishing, check the eight hashes and confirm that the active
+version is 6fd970a6-451c-4a38-8dca-0b261c2a76e9. Publish just the tested
+bundle to marvelorder-battleworld on /battleworld and /battleworld/*.
+Afterward verify the version, asset bytes, direct views and mobile gestures.
