@@ -1156,3 +1156,25 @@ checked all 19 close views. q24284 found no changed pixels from culling
 in 31 poses. q24285 rendered the twelve views in shell/checks/turns.
 The large uncached display was slow while the wave expanded. Check
 that case, then verify the deployment against the tested file hashes.
+
+### 25 Dec · Blast timing on cold and large displays
+
+q24286 measured a median 376 ms for twelve warm 3840 × 2160 frames on
+the Intel desktop GPU, including a synchronous readback. q24290 measured
+48 ms in the same test after allowing up to 64 MiB for a 4K color and
+depth cache and drawing only the soft volumes into a smaller buffer.
+Terrain, pressure fronts, sparks and depth stay at native resolution.
+Above the cache limit, q24291 verified the direct path at 4096 × 2160.
+q24292 checked the updated seven-effect reel over live depth samples.
+
+q24295 exposed a skipped opening on a cold shader build. The second
+frame in phone emulation had jumped to a wave radius of .0348. Cap the
+event clock advance at 100 ms per rendered frame. q24296 passed the
+new simulated 1.5 s stall, 30 tests, nine shader pairs, 19 layouts and
+the full build and browser suite. In q24298 the second frame stayed at
+.0038 on both sizes. The first blast remained in place for 12.0 s on
+390 × 844 and at least 12.2 s on 1440 × 900, each at 2× pixel density.
+Short stalls during texture upload remain possible.
+
+Check the western plate and reflected metal at the reference angles
+before publishing. The deployed version is unchanged.

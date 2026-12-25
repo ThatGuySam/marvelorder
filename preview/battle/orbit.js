@@ -319,6 +319,7 @@ try {
     $("#loading").hidden = true;
     stage.dataset.phase = "orbit";
     const v = new T.Vector3();
+    let effectTime = 0;
     function frame(ms) {
         requestAnimationFrame(frame);
         const active = !reduced.matches && zoom > 4 && !dialog.open;
@@ -392,9 +393,12 @@ try {
             el.style.transform =
                 "translate(" + (x - 13) + "px," + (y - 13) + "px)";
         }
+        // A cold shader or texture upload can stall a whole second.
+        // Keep the flash visible and the advancing front continuous.
+        if (active) effectTime += clamp(ms - previous, 0, 100) / 1000;
         previous = ms;
         draw(active, moving, changed, (sites) =>
-            events(ms / 1000, zoom, active, -1, camera, sites, impact)
+            events(effectTime, zoom, active, -1, camera, sites, impact)
         );
     }
     requestAnimationFrame(frame);

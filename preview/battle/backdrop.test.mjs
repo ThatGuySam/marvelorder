@@ -17,16 +17,31 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
     hot[0].setRGB(1, 0.25, 0.1);
     const size = new T.Vector2(780, 1688);
     const calls = [];
-    let target = null;
+    let target = null,
+        alpha = 1;
     const canvas = new EventTarget();
     const renderer = {
         domElement: canvas,
+        capabilities: { maxTextureSize: 4096 },
+        getClearAlpha: () => alpha,
+        setClearAlpha: (value) => {
+            alpha = value;
+        },
         getDrawingBufferSize: (out) => out.copy(size),
         setRenderTarget: (t) => {
             target = t;
         },
         render() {
-            if (target) {
+            if (target && lights.smokePass.value === 1) {
+                assert.equal(alpha, 0);
+                assert.equal(target.depthBuffer, false);
+                assert.ok(target.width * target.height <= 1048576);
+                assert.ok(!globe.visible && effects.visible && !screen.visible);
+                assert.equal(lights.rockDepth.value.image.width, size.x);
+                assert.equal(lights.smokeTexel.value.x, 1 / target.width);
+                assert.equal(lights.smokeTexel.value.y, 1 / target.height);
+                calls.push("smoke");
+            } else if (target) {
                 assert.ok(target.depthTexture);
                 assert.ok(globe.visible && !effects.visible);
                 assert.ok(
@@ -36,7 +51,13 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
             } else {
                 assert.ok(effects.visible);
                 assert.equal(lights.radiance.value, hot);
-                calls.push(globe.visible ? "direct" : "reuse");
+                assert.equal(alpha, 1);
+                if (lights.smokePass.value === 2) {
+                    assert.ok(
+                        screen.visible && screen.material.uniforms.smoke.value
+                    );
+                    calls.push("composite");
+                } else calls.push(globe.visible ? "direct" : "reuse");
             }
         },
     };
@@ -46,6 +67,7 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
         draw(active, moving, changed);
         assert.ok(globe.visible && effects.visible && !screen.visible);
         assert.equal(target, null);
+        assert.equal(lights.smokePass.value, 0);
         assert.deepEqual(calls.splice(0), expected);
     }
     frame(false, false, true, "direct");
@@ -71,7 +93,19 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
     assert.equal(backdropDepth.value.image.width, 412);
     frame(false, false, false, "direct");
     assert.equal(backdropDepth.value, null);
-    size.set(3840, 2160);
+    size.set(4250, 1200);
     frame(true, false, false, "direct");
+    size.set(3840, 2160);
+    frame(true, false, false, "save", "reuse");
+    frame(true, false, false, "reuse");
+    assert.equal(backdropDepth.value.image.width, 3840);
+    assert.equal(backdropDepth.value.image.height, 2160);
+    lights.wave.value[0].x = 0.12;
+    frame(true, false, false, "smoke", "composite");
+    lights.wave.value[0].x = 0;
+    frame(true, false, false, "reuse");
+    size.set(4096, 2160);
+    frame(true, false, false, "direct");
+    assert.equal(screen.material.uniforms.smoke.value, null);
     assert.equal(backdropDepth.value, null);
 });

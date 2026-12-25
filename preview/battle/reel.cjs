@@ -12,8 +12,10 @@ async function capture() {
             contents: `
 import * as T from 'three'
 import {surface} from './surface.js'
+import {backdrop} from './backdrop.js'
+import {chooseSite} from './sites.js'
 import {createEvents,durations as seconds} from './events.js'
-const world=new T.Scene(),camera=new T.OrthographicCamera(-.117,.117,.117,-.117,.01,12)
+const world=new T.Scene(),camera=new T.OrthographicCamera(.558,.792,.077,-.157,.01,12)
 camera.position.z=4
 const render=new T.WebGLRenderer({alpha:true,preserveDrawingBuffer:true})
 render.setSize(576,576)
@@ -27,15 +29,26 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  world.add(planet)
  const fx=new T.Group()
  world.add(fx)
- let seed=87432
- const update=createEvents(fx,u,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- planet.rotation.set(-.16,.23,0)
- fx.rotation.copy(planet.rotation)
+ const draw=backdrop(render,world,camera,planet,fx,u)
+ let last=-1, update
+ const aim={x:.648,y:-.052}
  window.frame=(i,j)=>{
  u.mode.value=i===3 || i===4 ? 1 : i%2
- if(!j)update(i*4,9,true,i)
- update(i*4+j/24*seconds[i]*(i===3||i===4?.999:.77),9,true,i)
- render.render(world,camera)
+ const start=last!==i
+ if(start){
+    update?.dispose()
+    let seed=87432+i
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+    update=createEvents(fx,u,random)
+    last=i
+ }
+ // Use the same visible depth as the live page. A synthetic mark on the
+ // outside of the sphere could put the wave in empty space above a valley.
+ draw(true,false,start,pick=>{
+    const site=()=>[chooseSite(pick(),camera,null,null,aim)]
+    if(start)update(0,9,true,i,camera,site)
+    if(j)update(j/24*seconds[i]*(i===3||i===4?.999:.77),9,true,i,camera,site)
+ })
  c.fillStyle='#12171b';c.fillRect(0,0,576,640)
  c.drawImage(render.domElement,0,0)
  c.fillStyle='#ffdda8';c.font='bold 19px sans-serif';c.fillText('0'+(i+1)+'   '+labels[i],24,615)

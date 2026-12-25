@@ -608,7 +608,10 @@ async function verifyImpact(browser, url, assert) {
             window.elapsed = 0;
             const schedule = window.requestAnimationFrame.bind(window);
             window.requestAnimationFrame = (fn) =>
-                schedule(() => fn(10000 + window.elapsed));
+                schedule(() => {
+                    // Simulate a compilation stall after the ignition frame.
+                    fn(10000 + window.elapsed + (window.elapsed ? 1500 : 0));
+                });
             const gl = WebGL2RenderingContext.prototype;
             const draw = gl.drawElements;
             gl.drawElements = function (...args) {
@@ -632,7 +635,12 @@ async function verifyImpact(browser, url, assert) {
         });
         await page.goto(url + "?view=impact");
         const sample = async (time) => {
-            await page.evaluate((t) => (window.elapsed = t), time);
+            await page.evaluate(async (t) => {
+                while (window.elapsed < t) {
+                    window.elapsed = Math.min(t, window.elapsed + 100);
+                    await new Promise(requestAnimationFrame);
+                }
+            }, time);
             await page.waitForFunction((t) => window.pulse?.time === t, time);
             return page.evaluate(() => window.pulse);
         };
@@ -641,11 +649,16 @@ async function verifyImpact(browser, url, assert) {
             Math.min(...start.light) > 1.3 && start.wave[0] < 0.003,
             "Missing ignition"
         );
+        const next = await sample(100);
+        assert.ok(
+            next.wave[0] > start.wave[0] && next.wave[0] < 0.005,
+            "Skipped the first second during a slow first paint"
+        );
         const early = await sample(2500);
         await page.click("#metal");
         const middle = await sample(6000);
         const late = await sample(10500);
-        for (const frame of [early, middle, late]) {
+        for (const frame of [next, early, middle, late]) {
             assert.deepEqual(frame.center, start.center);
             assert.ok(frame.wave[2] > 0.15 && frame.wave[3] === 0);
         }

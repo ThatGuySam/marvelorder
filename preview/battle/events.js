@@ -57,6 +57,8 @@ export function createEvents(
             volume: lights.volume,
             rockDepth: lights.rockDepth,
             softParticles: lights.softParticles,
+            smokePass: lights.smokePass,
+            smokeTexel: lights.smokeTexel,
         },
         transparent: true,
         depthWrite: false,
@@ -71,7 +73,13 @@ export function createEvents(
       varying vec2 vP;
       varying float vLen,seed,depthRadius;
       uniform bool softParticles;
+      uniform int smokePass;
       void main(){
+        // On large displays only the soft volumes use a smaller target.
+        if(smokePass!=0 && ((smokePass==1)!=(aStyle.z<0.))){
+            gl_Position=vec4(2.,2.,2.,1.);
+            return;
+        }
         vec3 a=(modelViewMatrix*vec4(aStart,1.)).xyz;
         vec3 b=(modelViewMatrix*vec4(aEnd,1.)).xyz;
         vec2 d=b.xy-a.xy;

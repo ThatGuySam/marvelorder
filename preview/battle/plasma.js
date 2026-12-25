@@ -9,6 +9,8 @@ varying vec3 vTint,vStyle;
 varying vec2 vP;
 uniform highp sampler2D rockDepth;
 uniform bool softParticles;
+uniform int smokePass;
+uniform vec2 smokeTexel;
 varying float vLen,depthRadius;
 varying float seed;
 float field(vec3 p){return field3(p)+.5;}
@@ -17,7 +19,8 @@ float field(vec3 p){return field3(p)+.5;}
 // a flat disc at the lobe center when a blast skims a steep slope.
 float surfaceHeight(){
  if(!softParticles || depthRadius<=0.)return -2.;
- float rock=texelFetch(rockDepth,ivec2(gl_FragCoord.xy),0).r;
+ float rock=smokePass==1 ? texture2D(rockDepth,gl_FragCoord.xy*smokeTexel).r :
+                           texelFetch(rockDepth,ivec2(gl_FragCoord.xy),0).r;
  return 1.-(rock-gl_FragCoord.z)/depthRadius;
 }
 vec4 plume(vec2 uv,float age){
@@ -70,6 +73,9 @@ void main(){
    float alpha=mix(.38*halo,core+.51*corona+.105*halo,hot);
    gl_FragColor=vec4(rgb,min(1.,alpha*vStyle.y)*smoothstep(-.68,.68,-surfaceHeight()));
  }
+ // The intermediate smoke texture blends over the existing display
+ // colors. Match the output transfer used by the direct pass.
+ if(smokePass==1)gl_FragColor=sRGBTransferOETF(gl_FragColor);
  #include <colorspace_fragment>
 }`;
 
@@ -84,6 +90,8 @@ export function flashUniforms(T) {
         volume: { value: lattice() },
         rockDepth: { value: null },
         softParticles: { value: false },
+        smokePass: { value: 0 },
+        smokeTexel: { value: new T.Vector2() },
         flash: slots(() => new T.Vector4(0, 0, 0, 0)),
         radiance: slots(() => new T.Color(0)),
         wave: slots(() => new T.Vector4(0, 0, 0, 0)),
