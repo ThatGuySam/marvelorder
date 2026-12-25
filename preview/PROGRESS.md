@@ -989,3 +989,20 @@ ten-page comparison. Both files stay in the private evidence directory.
 Before publishing, check the eight release hashes, the two Battleworld
 routes and the active version 420f2bec-2bef-4cfa-86c5-eb5405946a8c. Then
 verify the new version, live asset bytes, close-ups and phone interaction.
+
+q24157 confirmed the eight hashes and the previous version, then
+uploaded orbit.js alone. Cloudflare version b4037d51-106d-4ddb-9f9c-93a9dfea886e
+serves 100% of the two Battleworld routes. The public guide at 0c80e6d
+shows this build.
+
+q24158 verified the active version, redirect, all eight files byte for
+byte, five opening URLs and ten desktop and mobile captures. All eight
+additional stills also matched the preview. The two moving frames changed
+as expected. The live checks included the interior depth, camera, lamps
+through 12×, texture fallback, touch controls, rotation and context recovery.
+The private results are in .artifacts/battle/globe/review/horizon-live.
+
+For a device check, open https://marvelorder.com/battleworld/?view=core
+in iPhone Safari and drag sideways to see the rim cross the amber light.
+Pinch over the lamps in ?view=lights and turn the phone. Chromium passed
+these checks with mobile emulation. A physical iPhone remains untested.
