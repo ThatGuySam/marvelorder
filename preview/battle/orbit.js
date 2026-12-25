@@ -3,7 +3,7 @@ import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
 import { poses, reframe } from "./framing.js";
-import { refinement } from "./refinement.js";
+import { loadTerrainDetail, refinement } from "./refinement.js";
 import { backdrop } from "./backdrop.js";
 const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
@@ -294,7 +294,7 @@ try {
     };
     window.onresize();
     const loader = new T.TextureLoader();
-    const loadFine = () => loader.loadAsync("plates.png");
+    const loadFine = () => loadTerrainDetail(loader);
     const tex = await loader.loadAsync("base.png").catch(loadFine);
     const refine = refinement(
         tex,
@@ -319,7 +319,10 @@ try {
         uniforms,
         tex
     );
+    const gl = renderer.getContext();
+    let pendingDraw;
     canvas.addEventListener("webglcontextrestored", () => {
+        pendingDraw = null;
         dirty = true;
     });
     reduced.addEventListener("change", () => {
@@ -331,6 +334,19 @@ try {
     let effectTime = 0;
     function frame(ms) {
         requestAnimationFrame(frame);
+        if (gl.isContextLost()) return;
+        // A dense view can take several refresh intervals to shade. Keep
+        // accumulating input, but skip obsolete poses and blend steps until
+        // the previous draw has finished. Never block the browser thread.
+        if (pendingDraw) {
+            if (
+                ms - previous < 250 &&
+                gl.clientWaitSync(pendingDraw, 0, 0) === gl.TIMEOUT_EXPIRED
+            )
+                return;
+            gl.deleteSync(pendingDraw);
+            pendingDraw = null;
+        }
         const active = !reduced.matches && zoom > 4 && !dialog.open;
         const full = Math.min(devicePixelRatio, 2.5);
         const moving = ms < movingUntil || (!!target && !reduced.matches);
@@ -340,7 +356,8 @@ try {
             ? Math.min(
                   full,
                   Math.max(
-                      0.75 * full,
+                      Math.min(1, 0.75 * full),
+                      0.5 * full,
                       Math.sqrt(1000000 / (innerWidth * innerHeight))
                   )
               )
@@ -355,7 +372,6 @@ try {
             ((!active && !remaining) || ms - previous < 33)
         )
             return;
-        if (renderer.getContext().isContextLost()) return;
         const changed = dirty || !!target;
         dirty = false;
         camera.userData.pixelRadius = radius * full;
@@ -421,6 +437,12 @@ try {
         // Very large displays retain the steady glow without forcing a
         // new terrain render on every frame of the pulse.
         if (!cached) remaining = 0;
+        if (
+            moving ||
+            (uniforms.fine.value !== tex && uniforms.refinement.value < 1)
+        ) {
+            pendingDraw = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        }
     }
     requestAnimationFrame(frame);
 } catch (err) {

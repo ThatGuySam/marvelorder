@@ -255,10 +255,31 @@ async function verifyZoom(browser, url, assert) {
         await page.reload();
         await page.waitForFunction(() => window.frameState?.fine === 1);
         assert.ok((await read()).scale > 790);
-        if (process.env.BATTLE_EVIDENCE)
-            await page.screenshot({
-                path: process.env.BATTLE_EVIDENCE + "/core.png",
-            });
+        const detailed = await page.screenshot({
+            path: process.env.BATTLE_EVIDENCE
+                ? process.env.BATTLE_EVIDENCE + "/core.png"
+                : undefined,
+        });
+        // Check all the map channels through the actual shader. A bitmap
+        // flipped twice or premultiplied would move the faults and colors.
+        await page.addInitScript(() => {
+            window.createImageBitmap = async () => {
+                window.rejectedOptions = true;
+                throw new Error("Bitmap options unavailable");
+            };
+        });
+        seen.length = 0;
+        await page.reload();
+        await page.waitForFunction(() => window.frameState?.fine === 1);
+        assert.ok(await page.evaluate(() => window.rejectedOptions));
+        assert.deepEqual(seen, ["base.png", "plates.png"]);
+        assert.ok(
+            detailed.equals(await page.screenshot()),
+            "Bitmap and image have different terrain"
+        );
+        console.log(
+            "PASS identical 4K terrain after decoder fallback with one download"
+        );
         console.log(
             "PASS core angle and focus, 4K, phone reset and desktop resize"
         );

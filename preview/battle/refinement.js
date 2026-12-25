@@ -6,6 +6,37 @@ export function prepare(texture) {
     return texture;
 }
 
+// Decode before uploading the large map. Its alpha stores terrain data,
+// so multiplying RGB by it would move both faults and lights. WebGL ignores
+// unpack flags for bitmaps, including the vertical flip used for images.
+export async function loadTerrainDetail(loader) {
+    const url = "plates.png";
+    if (typeof createImageBitmap !== "function") return loader.loadAsync(url);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Could not load terrain detail");
+    const data = await response.blob();
+    let image;
+    try {
+        image = await createImageBitmap(data, {
+            imageOrientation: "flipY",
+            colorSpaceConversion: "none",
+            premultiplyAlpha: "none",
+        });
+    } catch {
+        // Reuse the same download if the decoder rejects these options.
+        const src = URL.createObjectURL(data);
+        try {
+            return await loader.loadAsync(src);
+        } finally {
+            URL.revokeObjectURL(src);
+        }
+    }
+    const texture = new T.Texture(image);
+    texture.flipY = false;
+    texture.needsUpdate = true;
+    return texture;
+}
+
 // A 1024-wide cylindrical map resolves about 163 pixels per radius at
 // the equator. Keep orbit usable on a slow connection and fetch the finer
 // field once the view needs it. Fine volumetric detail works at either tier.

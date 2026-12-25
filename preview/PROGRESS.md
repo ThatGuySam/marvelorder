@@ -1228,3 +1228,31 @@ chain is zero. q24334 captured the four headings for each finish.
 q24335 passed 31 culling comparisons. Use shell/release5/release.sha256
 to check the eight files before publishing. Next record the references
 and scope immediately before deployment.
+
+### 25 Dec · Texture upload and gesture latency
+
+The first warm-up still stalled. q24339 measured a 218 ms upload and
+a later 681 ms gap on 1440 × 900 at 2× density. q24340 found that
+decoding the existing image early did not help. q24341 cut the upload
+to 67 ms with an unpremultiplied bitmap, but the newly available frames
+queued too many full terrain passes. q24342 and q24343 confirmed that
+a nonblocking GPU fence can skip obsolete blend steps without changing
+the settled frame.
+
+Keep the high-resolution map and original geometry. Apply the same
+backpressure during gestures and keep accumulating input. Return to
+the full pixel ratio when the gesture settles. q24345 found 2,614 ms
+of queued drawing at the end of a rapid desktop zoom and 1,816 ms at
+phone size. q24350 measured 40 ms and 27 ms on the final settings.
+These are GPU readback waits in Chromium on Intel HD 530, not input
+latency measurements on an iPhone.
+
+q24348 passed all checks, including a forced decoder rejection with
+one download and identical 4K pixels. Twelve preview screenshots match
+the previous release candidate. In q24351 the opening blast lasted
+11.95 s and 12.14 s respectively at 390 × 844 and 1440 × 900, each at
+2× density. The median frame interval was 33.3 ms and the worst gaps
+were 133 ms and 234 ms. A short hitch is still possible.
+
+Next check the final build against shell/release6/release.sha256,
+publish the notes and then deploy only Battleworld.
