@@ -14,7 +14,7 @@ For [the night lights at 4×](https://marvelorder.com/battleworld/?view=lights),
 
 The [release log](../../preview/PROGRESS.md) records the source revision and production checks. The [matched views](../../preview/battle/compare.cjs) use all six supplied photos, including two composite screenshots. Keep the originals and the comparison boards private. The images linked here contain only the rendered globe.
 
-- For the upper shelf and the cut panels, compare the [outlines and bevels](../../preview/battle/shards.js) with the [cloud deck, interior and reflected light](../../preview/battle/surface.js). Preserve the [Helios depth check](../../preview/battle/verify.cjs) across finishes.
+- For the upper shelf and the cut panels, compare the [undercut walls](../../preview/battle/cavity.js) and the [outlines and bevels](../../preview/battle/shards.js) with the [cloud deck, interior and reflected light](../../preview/battle/surface.js). Preserve the [Helios depth check](../../preview/battle/verify.cjs) across finishes.
 - For night-side detail, inspect [settlements and embers](../../preview/battle/night.js), then [the material at different scales](../../preview/battle/detail.js). The bright chains follow the reference. Individual points and their connections are estimates.
 - For motion, compare the [fixed sequence](../../preview/battle/reel.cjs) with [live events](../../preview/battle/events.js) and [the light and particle shaders](../../preview/battle/plasma.js). Zoom past 4× with reduced motion off. The seven effects and the interaction at high pixel density still need a physical iPhone Safari check.
 
@@ -55,7 +55,7 @@ The curved rows on the western wall and the rock projecting over the light in ph
 1. [The terrain generator](../../preview/battle/plates.mjs) works on the unit sphere. A fixed seed keeps every fault in place across reloads. Two distances, broad terrain and fine relief occupy the four channels of one map. The two finishes share vertices, projection and rotation. The far side borrows the assembly pattern of the tabletop object. The photographs leave its orientation open.
 2. The first frame uses a 1024 × 512 field. The initial texture is 1.09 MB. Each channel is the mean of a 4 × 4 block in the 4096 × 2048 original, including the alpha channel. [The loader](../../preview/battle/refinement.js) requests the 12.18 MB original once the projected radius exceeds 460 device pixels on a capable GPU. A 320 ms blend reveals surface detail while the geometry keeps its original elevation. Reduced motion skips the fade. A failed download leaves the globe usable.
 3. [The mesh](../../preview/battle/tiles.js) divides the globe into 28 × 14 patches. It skips patches outside the camera and hidden behind the globe. As the radius grows from 282 to 442 device pixels, the mesh goes from 448 × 224 cells to 896 × 448. Between 1,140 and 1,630 pixels, when the surface fills the frame, the visible patches split again for a grid equivalent to 1792 × 896 cells. New vertices start on the parent triangles and blend into their final heights and slopes. The overhanging plates have separate bevels, lower ledges and contact shadows.
-4. [The material](../../preview/battle/detail.js) measures how much of the surface falls under a pixel. As that area shrinks, up to nine bands of three-dimensional noise contribute to the relief, fractures and color. A 1 MiB lattice holds the heights and their slopes. A vein stays on the same rock across a pan, the longitude seam and either pole. The cloud deck sits above the crust and follows the globe.
+4. [The material](../../preview/battle/detail.js) measures how much of the surface falls under a pixel. As that area shrinks, up to nine bands of three-dimensional noise contribute to the relief, fractures and color. A 1 MiB lattice holds the heights and their slopes. A vein stays on the same rock across a pan, the longitude seam and either pole. The ice follows the curved channel west of the opening. Winds pull the clouds above it into a spiral. The clouds and their underlying ridges sit at different heights, so the clouds shift against the ice as you turn the globe.
 5. [Night lighting](../../preview/battle/night.js) resolves in three tiers. A fixed seed places 242 main lights, 3,255 satellites and 10,983 fainter points around the globe. Small branches appear around the brighter groups as you zoom in. The light field spreads a warm reflection across the nearby ridges. Rotation changes which points are in shadow. The back has separate turquoise lamps along the cut metal channel.
 6. Beyond 4×, blue strikes, violet branches and gold braids appear along random paths. Green and orange blasts eject particles. Pressure fronts travel toward a detonation. Low red beams light up the point of impact. Reduced motion suppresses these events. No character or canonical battle site is assigned.
 7. During a gesture on a large display, the drawing buffer can shrink to 75% on each axis. The light clusters, streaming and mesh still follow the full resolution. After 135 ms without movement, the globe returns to native drawing resolution up to 2.5× pixel density. While close-up effects run at a fixed pose, the [renderer](../../preview/battle/backdrop.js) reuses the color and depth of the stationary surface so the moving effects can still pass behind a ridge. This cache is limited to four million pixels.
@@ -64,26 +64,28 @@ The curved rows on the western wall and the rock projecting over the light in ph
 
 The local comparison tool takes an attachment directory and a private output directory. Run `node compare.cjs INPUT OUTPUT` from preview/battle after building with Node 24 or later and making Playwright Core available. It renders four individual photographs and two crops each from photographs 2 and 3. Each pair uses a fitted center and radius from the input, with camera rotation estimated from the visible landmarks. It does not solve for the original lens. Keep the supplied photographs and comparison boards outside the public build.
 
-Set `DETAIL=1` to save twelve fixed close-ups, including both sides of the hollow, the seam, the pole and the dark-side lights. `BENCH=1` adds a 720 × 540 orbit and close-view test. It rotates the model, reads a pixel after each draw and checks that returning to the starting pose restores the exact frame. The same benchmark measures one- and two-pixel pans after compensating for camera movement. It holds the camera still at both subdivision thresholds to compare each grid with the next. `HARDWARE=1` selects the machine’s graphics driver in place of software rendering.
+Set `DETAIL=1` to save fourteen fixed close-ups, including the polar front, the western ice pack, both sides of the hollow, the seam, the pole and the dark-side lights. `BENCH=1` adds a 720 × 540 orbit and close-view test. It rotates the model, reads a pixel after each draw and checks that returning to the starting pose restores the exact frame. The same benchmark measures one- and two-pixel pans after compensating for camera movement. It holds the camera still at both subdivision thresholds to compare each grid with the next. `HARDWARE=1` selects the machine’s graphics driver in place of software rendering.
 
 ### Measuring the differences
 
 For each photo, compare the old and new globe through exactly the same camera. Average RGB values within square cells about one sixteenth of the projected radius across. The score below is the mean absolute channel difference inside 94% of the radius, on a 0–255 scale. Smaller numbers indicate a closer match in broad color and lighting. They do not establish the precise terrain, brightness of an individual light or orientation of the far side. The small insets and the two larger photos repeat the same features.
 
-We varied the lighting and materials over 1,051 renders. A further 1,036 tested small translations, rotations and changes in scale on 26 raised plates. The fit included a penalty for losing local contrast. We checked the chosen fit on the rotating globe as well as at the fitted angles. Another 2,743 trial renders explored the depth, lighting and materials in the central opening. The table uses the same revised camera fits for all three versions. The metal views changed little when we deepened the orbital side.
+We varied the lighting and materials over 1,051 renders. A further 1,036 tested small translations, rotations and changes in scale on 26 raised plates. The fit included a penalty for losing local contrast. We checked the chosen fit on the rotating globe as well as at the fitted angles. Another 2,743 trial renders explored the depth, lighting and materials in the central opening.
 
-| Photo | View | Handoff `6ac7b56` | Lighting `a66b301` | Interior `e0bf29a` |
-|---|---|---:|---:|---:|
-| 1 | White and gold | 25.84 | 14.76 | 14.55 |
-| 5 | Full color | 24.77 | 14.58 | 13.99 |
-| 6 | Tabletop | 35.84 | 15.45 | 15.45 |
-| 2 | Metal inset | 47.05 | 33.11 | 33.12 |
-| 2 | Orbital inset | 30.94 | 23.30 | 22.96 |
-| 3 | Metal crop | 48.48 | 33.71 | 33.71 |
-| 3 | Orbital crop | 29.01 | 20.76 | 19.99 |
-| 4 | Wide orbital crop | 25.94 | 19.09 | 18.47 |
+A final 3,084 renders tested the color and contrast of the ice and the clouds across the four orbital views. Early trials used one large drawing buffer. The small lamps came out too large in the narrower crops, so the final trials used each view’s own dimensions. All the scores in the table use the full, correctly sized views with the same camera settings for each version.
 
-In 21 pan tests, returning to the starting pose restored the original pixels. The mean channel difference at the two mesh transitions was 0.0085 and 0.012 on the same 0–255 scale. In 23 more views, including the oblique walls and the pole at high magnification, drawing only the visible patches gave the same pixels as drawing the entire mesh.
+| Photo | View | Handoff `6ac7b56` | Lighting `a66b301` | Interior `e0bf29a` | Ice and clouds `f537dd9` |
+|---|---|---:|---:|---:|---:|
+| 1 | White and gold | 25.84 | 14.76 | 14.55 | 14.55 |
+| 5 | Full color | 24.77 | 14.58 | 13.99 | 13.08 |
+| 6 | Tabletop | 35.84 | 15.45 | 15.45 | 15.45 |
+| 2 | Metal inset | 47.05 | 33.11 | 33.12 | 33.12 |
+| 2 | Orbital inset | 30.94 | 23.30 | 22.96 | 21.63 |
+| 3 | Metal crop | 48.48 | 33.71 | 33.71 | 33.71 |
+| 3 | Orbital crop | 29.01 | 20.76 | 19.99 | 18.76 |
+| 4 | Wide orbital crop | 25.94 | 19.09 | 18.47 | 17.88 |
+
+In 26 pan tests, returning to the starting pose restored the original pixels. The mean channel difference at the two mesh transitions was 0.0093 and 0.012 on the same 0–255 scale. In 23 more views, including the oblique walls and the pole at high magnification, drawing only the visible patches gave the same pixels as drawing the entire mesh.
 
 ### Visual checks
 
@@ -91,6 +93,7 @@ In 21 pan tests, returning to the starting pose restored the original pixels. Th
 |---|---|---|
 | White artwork | The original opening measured roughly 24–35 px across against 8–18 px in the first render. The grey recess read as gold. | A wider trough, shadowed left plate and chipped outer edge replace the thin seam. The left plate still has more visible fragments than the artwork. |
 | Color screen grabs | The old shelf hugged the sphere. The interior was a radial fan. | Raised wedges expose vertical faces. The central pool is smaller, with ribs confined to sections of the wall. Fracture depth and the underside shapes remain estimates. |
+| Polar front and western ice | The ice looked flat against the dark channel. Several plates shared the same diagonal grain. | The ice now curves along the channel. Thin bright fractures appear as the camera moves closer. The cloud pattern is an interpretation of the visible bands. |
 | Tabletop object | The earlier globe had no overlapping silver panels or hooked channel. | The far side now has a narrow outer rim, teal bed, stepped armor and a double reflection under the silver lip. Placing this view opposite the orbital view is an artistic decision. |
 | Helios toggle | Two different distances displaced the vertices. | The test writes fragment depth into RGB and compares opaque passes, camera matrices and viewport in both finishes at initial scale and 5.96×. The transparent atmosphere is excluded. |
 

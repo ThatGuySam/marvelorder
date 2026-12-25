@@ -978,3 +978,14 @@ The camera and cut are unchanged. The release evidence and manifest
 are in .artifacts/battle/globe/review/horizon. Only the viewer script
 changed. Next refresh the guide and verify the live version before
 publishing to the same two Battleworld routes.
+
+f537dd9 is on origin/main. The guide now shows the five updated renders
+from q24152. White and gold was unchanged. The full-color photo's mean
+channel difference fell from 24.77 at handoff to 13.08. q24153 decoded all
+1,080 frames of the 36-second flyover and checked one frame per second.
+q24156 put those frames in order for visual review. q24154 verified the
+ten-page comparison. Both files stay in the private evidence directory.
+
+Before publishing, check the eight release hashes, the two Battleworld
+routes and the active version 420f2bec-2bef-4cfa-86c5-eb5405946a8c. Then
+verify the new version, live asset bytes, close-ups and phone interaction.
