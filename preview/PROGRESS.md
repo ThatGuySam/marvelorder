@@ -1032,3 +1032,20 @@ Next test viewport coverage and the scale of a single detonation. Then
 compare the registered landmarks, verify open space with a depth probe,
 check all three finishes at the same camera poses and verify mobile
 controls. Publish only Battleworld after the checks pass.
+
+### Viewport and duration check
+
+Select each impact from the latest visible depth, including side walls,
+after a gesture settles. The pressure front moves across terrain in world
+units. A detonation lasts 12 or 13.5 seconds. The ?view=impact link starts
+with a blast near the night lights. Ordinary impacts have no fixed target.
+
+q24200 checked 520 starts in each of six poses. All 3,120 were in frame
+on terrain, including the cropped limb and the uncached large screen.
+An earlier smoke study showed grain and stripes. Reusing the terrain's
+volume texture removed the stripes and kept the smoke coherent. Frames
+are under shell/checks/ember. q24203 passed the unit, shader, corners,
+layout and browser checks after fixing reduced-motion reset resolution.
+
+Next collapse the three overlapping fault traces into one and check the
+camera fit against each source. Production is unchanged.

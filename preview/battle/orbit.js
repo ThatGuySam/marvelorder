@@ -14,11 +14,12 @@ const opening = location.hash ? null : initial.get("view");
 const lights = opening === "lights";
 const tabletop = opening === "tabletop";
 const core = opening === "core";
-const preview = lights || tabletop || core;
+const impact = opening === "impact";
+const preview = lights || tabletop || core || impact;
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
-    zoom = lights ? 4 : core ? 2.72 : 1,
+    zoom = impact ? 7.4 : lights ? 4 : core ? 2.72 : 1,
     yaw = tabletop ? Math.PI : core ? -12 * rad : 0,
     pitch = core ? -5 * rad : 0,
     target = null,
@@ -27,7 +28,11 @@ let previous = 0,
     visible = true,
     radius,
     cy,
-    focus = lights ? { x: 0.733, y: -0.022 } : { x: 0, y: 0 },
+    focus = impact
+        ? { x: 0.675, y: -0.04 }
+        : lights
+        ? { x: 0.733, y: -0.022 }
+        : { x: 0, y: 0 },
     dirty = true;
 if (core) {
     // Look between the upper ledge and the floor. Rotating the target too
@@ -291,7 +296,7 @@ try {
         requestAnimationFrame(frame);
         const active = !reduced.matches && zoom > 4 && !dialog.open;
         const full = Math.min(devicePixelRatio, 2.5);
-        const moving = ms < movingUntil || !!target;
+        const moving = ms < movingUntil || (!!target && !reduced.matches);
         // Scale the live buffer only on large displays during gestures.
         // Keep the original projection, mesh and streaming thresholds.
         const ratio = moving
@@ -356,9 +361,10 @@ try {
             el.style.transform =
                 "translate(" + (x - 13) + "px," + (y - 13) + "px)";
         }
-        events(ms / 1000, zoom, active, -1, focus);
         previous = ms;
-        draw(active, moving, changed);
+        draw(active, moving, changed, (sites) =>
+            events(ms / 1000, zoom, active, -1, camera, sites, impact)
+        );
     }
     requestAnimationFrame(frame);
 } catch (err) {

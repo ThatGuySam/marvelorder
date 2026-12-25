@@ -3,7 +3,7 @@ import { terrain, tileVertex } from "./tiles.js";
 import * as T from "three";
 import { illumination, flashUniforms } from "./plasma.js";
 import { shards, plateShadows } from "./shards.js";
-import { lattice, geology, noise, sunDirection } from "./detail.js";
+import { geology, noise, sunDirection } from "./detail.js";
 import { beacons, lightField, nightLights } from "./night.js";
 import { prepare, sampling } from "./refinement.js";
 
@@ -42,8 +42,8 @@ const vertexShader = fields + tileVertex;
 
 const fragmentShader =
     fields +
-    illumination +
     geology +
+    illumination +
     sampling +
     `
 varying vec2 st;
@@ -260,7 +260,7 @@ void main(){
     if(mode<.5){
         vec3 white=porcelain(P,n,N,p,m,1.-land)*(.951+.049*contact);
         if(innerDepth>.001) white=innerWall(white,localP,p,m,span,innerDepth);
-        gl_FragColor=vec4(spill(normalize(localP),white),1.);
+        gl_FragColor=vec4(spill(localP,white),1.);
         return;
     }
 
@@ -271,7 +271,7 @@ void main(){
     float rear=smoothstep(-.012,.396,-P.z+.031*m.mottling);
     if(rear>=1.){
         vec3 metal=reverseFinish(q,N,n,h,smoothstep(.401,.517,p.g+.026*m.mottling),m);
-        gl_FragColor=vec4(spill(P,metal*(.632+.368*contact)),1.);
+        gl_FragColor=vec4(spill(localP,metal*(.632+.368*contact)),1.);
         return;
     }
     float dry=smoothstep(.26,.57,h);
@@ -478,7 +478,7 @@ void main(){
     float needle=abs(q.x-.557-.083*sin(9.*q.y)-.034*m.mottling);
     color+=vec3(.331,.172,.107)*exp(-73.*needle)*sunset*front*(.716+1.62*m.chips);
     if(innerDepth>.001) color=innerWall(color,localP,p,m,span,innerDepth);
-    gl_FragColor=vec4(spill(normalize(localP),color),1.);
+    gl_FragColor=vec4(spill(localP,color),1.);
 }`;
 
 // The cloud deck has a slightly higher radius than the crust. Wind is fixed
@@ -593,7 +593,6 @@ export function surface(plates, uniforms) {
         fine: { value: plates },
         refinement: { value: 0 },
         ...uniforms,
-        volume: { value: lattice() },
     };
     const lamps = beacons();
     const mesh = terrain(

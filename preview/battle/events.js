@@ -1,5 +1,15 @@
-import { plasma, flashUniforms } from "./plasma.js";
+import { plasma, flashUniforms, eventLimit } from "./plasma.js";
+import { chooseSite } from "./sites.js";
 import * as T from "three";
+
+export const durations = [1.68, 3.25, 2.4, 13.5, 12, 3.75, 1.62];
+const detonation = (kind) => kind === 3 || kind === 4;
+
+// Normalized time controls cooling, but the wave travels in fixed world
+// units. A fast onset gives way to a long, decelerating pressure front.
+export function expansion(t, radius) {
+    return radius * (1 - (1 - Math.min(1, Math.max(0, t))) ** 1.82);
+}
 
 // forcedKind: 0 hammer, 1 storm, 2 cosmic, 3 green blast,
 // 4 orange blast, 5 pressure cone, 6 laser.
@@ -16,10 +26,10 @@ export function createEvents(
     const ease = (x) => 1 - (1 - clamp(x)) ** 3;
     const vec = (x = 0, y = 0, z = 0) => new V(x, y, z);
     const polar = (a, r, z = 0) => vec(Math.cos(a) * r, Math.sin(a) * r, z);
+    const ignitionColor = new T.Color(0xfff5da);
     const colors = [
         0x61aaff, 0x978ced, 0xffbd62, 0x49c559, 0xff691e, 0x95c5db, 0xff2330,
     ].map((c) => new T.Color(c));
-    const durations = [1.24, 2.35, 1.92, 1.55, 1.48, 2.05, 1.12];
     const capacity = 4096,
         geo = new T.InstancedBufferGeometry();
     geo.setAttribute(
@@ -41,8 +51,9 @@ export function createEvents(
     const starts = attribute("aStart", 3),
         ends = attribute("aEnd", 3);
     const tint = attribute("aTint", 3),
-        style = attribute("aStyle", 3);
+        style = attribute("aStyle", 4);
     const mat = new T.ShaderMaterial({
+        uniforms: { volume: lights.volume },
         transparent: true,
         depthWrite: false,
         depthTest: true,
@@ -50,7 +61,8 @@ export function createEvents(
         side: T.DoubleSide,
         forceSinglePass: true,
         vertexShader: `
-      attribute vec3 aStart,aEnd,aTint,aStyle;
+      attribute vec3 aStart,aEnd,aTint;
+      attribute vec4 aStyle;
       varying vec3 vTint,vStyle;
       varying vec2 vP;
       varying float vLen,seed;
@@ -65,9 +77,9 @@ export function createEvents(
         vec3 p=mix(a,b,f);
         p.xy+=(u*position.x+vec2(-u.y,u.x)*position.y)*w*4.;
         vP=vec2(f*l/w+position.x*4.,position.y*4.);
-        seed=dot(aStart,vec3(27.,19.,41.)); vLen=l/w;
+        seed=aStyle.w; vLen=l/w;
         vTint=aTint;
-        vStyle=aStyle;
+        vStyle=aStyle.xyz;
         gl_Position=projectionMatrix*vec4(p,1.);
       }`,
         fragmentShader: plasma,
@@ -88,7 +100,7 @@ export function createEvents(
     let event, color;
     const A = vec(),
         B = vec();
-    function line(a, b, w, opacity = 1, hot = 1) {
+    function line(a, b, w, opacity = 1, hot = 1, seed = event.phase) {
         if (opacity < 0.008 || w <= 0 || count >= capacity) return;
         A.copy(a)
             .multiplyScalar(event.scale)
@@ -101,9 +113,9 @@ export function createEvents(
         starts.setXYZ(count, A.x, A.y, A.z);
         ends.setXYZ(count, B.x, B.y, B.z);
         tint.setXYZ(count, color.r, color.g, color.b);
-        style.setXYZ(count++, w * event.scale, clamp(opacity), hot);
+        style.setXYZW(count++, w * event.scale, clamp(opacity), hot, seed);
     }
-    const dot = (p, w, a, h = 1) => line(p, p, w, a, h);
+    const dot = (p, w, a, h = 1, seed) => line(p, p, w, a, h, seed);
     function fracture(a, b, n, jitter) {
         if (!n) return [a, b];
         const m = a
@@ -114,19 +126,28 @@ export function createEvents(
             .slice(0, -1)
             .concat(fracture(m, b, n - 1, jitter * 0.52));
     }
-    function spawn(kind, time, zoom, solo, focus) {
-        group.updateWorldMatrix(true, false);
+    let previousSite;
+    function spawn(kind, time, view, sites, aim) {
         const inv = group.getWorldQuaternion(new T.Quaternion()).invert();
-        const s = 0.0068 * (9 / T.MathUtils.clamp(zoom, 4, 12)) ** 0.8;
-        const normal = polar(
-            rand() * TAU,
-            s * (solo ? 1.1 : range(1.5, 5.4)),
-            0
-        );
-        normal.x += focus.x / 1.068;
-        normal.y += focus.y / 1.068;
-        normal.z = Math.sqrt(Math.max(0, 1 - normal.lengthSq()));
-        normal.normalize();
+        // The live path samples actual visible depths. Isolated render studies
+        // can provide an exact anchor instead of drawing a second pass.
+        const site = sites
+            ? chooseSite(sites(), view, rand, previousSite, aim)
+            : new V(
+                  view.x || 0,
+                  view.y || 0,
+                  Math.sqrt(
+                      Math.max(
+                          0,
+                          1.044 ** 2 - (view.x || 0) ** 2 - (view.y || 0) ** 2
+                      )
+                  )
+              );
+        if (!site) return false;
+        previousSite = site;
+        const normal = site.clone().normalize();
+        // Looking through the shell, outward from the rock means inward.
+        if (normal.z < 0) normal.negate();
         const q = new T.Quaternion().setFromUnitVectors(vec(0, 0, 1), normal);
         q.multiply(
             new T.Quaternion().setFromAxisAngle(vec(0, 0, 1), rand() * TAU)
@@ -134,9 +155,11 @@ export function createEvents(
         const e = {
             kind,
             time,
-            scale: s,
+            scale: detonation(kind)
+                ? range(0.0108, 0.0144)
+                : range(0.0064, 0.009),
             q,
-            origin: normal.applyQuaternion(inv).multiplyScalar(1.068),
+            origin: site.clone().add(vec(0, 0, 0.0032)).applyQuaternion(inv),
             paths: [],
             particles: [],
             length: range(2.7, 10.5),
@@ -192,6 +215,7 @@ export function createEvents(
             });
         }
         active.push(e);
+        return true;
     }
     function blast(p, t, power = 1) {
         if (t <= 0 || t >= 1) return;
@@ -222,6 +246,84 @@ export function createEvents(
             );
         }
     }
+    // A persistent rising column, a rolling cap and ground condensate.
+    // The cloud evolves in world space while its individual lobes cool.
+    function eruption(t) {
+        const seconds = t * durations[event.kind];
+        const ignition = Math.exp(-seconds * 3.35);
+        const lift = (1 - Math.exp(-t * 3.12)) * 4.7;
+        const radius = 0.31 + 2.46 * (1 - Math.exp(-t * 5.25));
+        const opacity = smooth((1 - t) * 2.29);
+        const upper = vec(0.41 * t, -0.3 * t, 0.34 + lift);
+        dot(vec(), 6.2 + 2.1 * t, ignition, 0.11);
+        dot(vec(), 2.7, Math.exp(-seconds * 1.72), 0.91);
+        let lobe = 0;
+        const smoke = (pt, w, strength, age) =>
+            dot(
+                pt,
+                w * 0.49,
+                opacity * strength,
+                -Math.max(0.003, Math.min(0.999, age)),
+                event.phase + 9.41 * lobe++
+            );
+        // Expansion displaces a low layer that stays close to the ground.
+        const apron = 1.1 + 5.8 * (1 - Math.exp(-t * 4));
+        for (let i = 0; i < 13; i++) {
+            const p = event.particles[i];
+            const a = event.phase + (i * TAU) / 13;
+            const r = apron * (0.78 + 0.047 * p.r);
+            smoke(
+                polar(a, r, 0.18 + 0.36 * p.life),
+                (0.37 + p.life) * (0.5 + radius * 0.53),
+                0.8 * smooth(t * 12) * (1 - t),
+                0.54 + t
+            );
+        }
+        for (let i = 0; i < 5; i++) {
+            const u = i * 0.2;
+            smoke(
+                upper.clone().multiplyScalar(u),
+                radius * (0.62 + 0.25 * Math.cos(7 * u)),
+                0.9,
+                t * 1.49 + 0.086 * (1 - u)
+            );
+        }
+        smoke(upper, radius * 1.58, 1, t * 1.24);
+        for (let i = 0; i < 14; i++) {
+            const p = event.particles[i + 14];
+            const a = event.phase + (i * TAU) / 14 + 0.13 * t;
+            const curl = t * 4 + p.life;
+            const r = radius * (0.68 + 0.071 * p.r + 0.22 * Math.sin(curl));
+            const h = radius * (0.18 - 0.22 * Math.cos(curl) + 0.052 * p.r);
+            smoke(
+                polar(a, r, h).add(upper),
+                radius * (0.39 + 0.47 * p.life),
+                0.94,
+                t * 1.22 + 0.023 * p.r
+            );
+        }
+        // A few very fine trails give the head a sense of scale.
+        for (let i = 28; i < event.particles.length; i++) {
+            const p = event.particles[i];
+            const u = (seconds - p.delay * 2) / (2.6 + 3.5 * p.life);
+            if (u <= 0 || u >= 1) continue;
+            const at = (v) =>
+                polar(
+                    p.a,
+                    p.r * 1.84 * ease(v * 0.78),
+                    (3 + p.v.z * 3.44) * v * (1 - v) + 0.09
+                );
+            line(
+                at(Math.max(0, u - 0.051)),
+                at(u),
+                p.size * 0.74,
+                (1 - u) ** 1.6,
+                0.78
+            );
+        }
+        dot(upper, radius * 1.88, 0.71 * Math.exp(-t * 5.46), 0);
+        dot(upper, 0.76 + radius, Math.exp(-seconds * 2.65), 1);
+    }
     function draw(e, t, slot) {
         event = e;
         color = colors[e.kind];
@@ -247,13 +349,37 @@ export function createEvents(
         const center = e.origin.clone();
         if (k === 5)
             center.addScaledVector(
-                vec(7.15, 1.07, 0).applyQuaternion(e.q),
-                e.scale * Math.min(1, t / 0.69)
+                vec(1, 0.15, 0.48)
+                    .normalize()
+                    .multiplyScalar(8 * Math.min(1, t / 0.69))
+                    .add(vec(-3.7, 0, 0.15))
+                    .applyQuaternion(e.q),
+                e.scale
             );
-        lights.flash.value[slot]
-            .copy(center.normalize())
-            .setW(1 / (e.scale * 4) ** 2);
+        lights.flash.value[slot].copy(center).setW(1 / (e.scale * 4) ** 2);
         lights.radiance.value[slot].copy(color).multiplyScalar(energy * f);
+        if (detonation(k)) {
+            const seconds = t * durations[k];
+            const radius = expansion(t, e.scale * 13.4);
+            const intensity =
+                (3.48 * Math.exp(-seconds * 3.6) +
+                    0.64 * Math.exp(-seconds * 0.52)) *
+                smooth((1 - t) * 3);
+            const rgb = lights.radiance.value[slot];
+            rgb.copy(color)
+                .lerp(ignitionColor, 0.83 * Math.exp(-seconds * 3.9))
+                .multiplyScalar(intensity);
+            lights.flash.value[slot].w =
+                1 / (e.scale * (4.2 + 4.6 * Math.exp(-seconds * 1.54))) ** 2;
+            lights.wave.value[slot].set(
+                radius,
+                0.00133 + radius * 0.033,
+                smooth(seconds * 3.5) * smooth((1 - t) * 2.7),
+                k === 3 ? 1 : 0
+            );
+            eruption(t);
+            return;
+        }
         if (k < 2) {
             if (k === 1)
                 for (const p of e.particles.slice(0, 18))
@@ -305,8 +431,7 @@ export function createEvents(
                 }
             }
             dot(e.spine[Math.floor(ease(t) * 32)], 0.24, f);
-        } else if (k < 5) blast(zero, t);
-        else if (k === 5) {
+        } else if (k === 5) {
             const axis = vec(1, 0.15, 0.48).normalize(),
                 base = vec(-3.7, 0, 0.15);
             // Oriented quads carry broken, turbulent compression fronts.
@@ -358,12 +483,29 @@ export function createEvents(
     function rangeFixed(phase) {
         return Math.sin(phase) * 1.8;
     }
+    let first = true;
+    const worldRotation = new T.Quaternion(),
+        projected = vec();
+    function inView(e, camera) {
+        if (camera.right === undefined) return true;
+        const p = projected.copy(e.origin).applyQuaternion(worldRotation);
+        const distance = (detonation(e.kind) ? 15 : 11) * e.scale;
+        return (
+            p.x >= camera.left - distance &&
+            p.x <= camera.right + distance &&
+            p.y >= camera.bottom - distance &&
+            p.y <= camera.top + distance &&
+            (p.z >= -distance || p.lengthSq() < 0.55)
+        );
+    }
     function update(
         seconds,
         zoom = 9,
         enabled = true,
         forcedKind = -1,
-        focus = { x: 0, y: 0 }
+        view = { x: 0, y: 0 },
+        sites,
+        showcase = false
     ) {
         if (dead) return;
         const m =
@@ -373,28 +515,57 @@ export function createEvents(
         if (!enabled || m !== mode || seconds < last) {
             active = [];
             next = -Infinity;
+            previousSite = null;
         }
         mode = m;
         last = seconds;
         mesh.visible = !!enabled;
         for (const light of lights.radiance.value) light.setScalar(0);
+        for (const front of lights.wave.value) front.set(0, 0, 0, 0);
         if (!enabled) {
             geo.instanceCount = 0;
             return;
         }
-        active = active.filter((e) => seconds - e.time < durations[e.kind]);
-        if (seconds >= next && active.length < (m < 0 ? 2 : 1)) {
-            const k =
-                m < 0 ? (previousKind + 1 + Math.floor(rand() * 6)) % 7 : m;
-            previousKind = k;
-            spawn(
-                k,
-                seconds - (m < 0 ? 0.06 : 0.22) * durations[k],
-                zoom,
-                m >= 0,
-                focus
-            );
-            next = seconds + (m < 0 ? range(0.95, 1.85) : durations[k] * 0.78);
+        group.getWorldQuaternion(worldRotation);
+        active = active.filter(
+            (e) => seconds - e.time < durations[e.kind] && inView(e, view)
+        );
+        // While the camera moves, let existing events stay on their rocks.
+        // New ones wait for a current depth buffer. Never pick from stale data.
+        if (
+            sites !== null &&
+            (seconds >= next || !active.length) &&
+            active.length < (m < 0 ? eventLimit : 1)
+        ) {
+            const demo = showcase && first;
+            let k = m < 0 ? (previousKind + 1 + Math.floor(rand() * 6)) % 7 : m;
+            if (demo) k = 4;
+            else if (
+                m < 0 &&
+                detonation(k) &&
+                active.some((e) => detonation(e.kind))
+            )
+                k = rand() < 0.5 ? 1 : 5;
+            const aim = demo
+                ? {
+                      x: 0.6 * view.left + 0.4 * view.right,
+                      y: 0.45 * view.top + 0.55 * view.bottom,
+                  }
+                : null;
+            const advance = detonation(k)
+                ? 0.037
+                : (m < 0 ? 0.06 : 0.22) * durations[k];
+            if (spawn(k, seconds - advance, view, sites, aim)) {
+                previousKind = k;
+                first = false;
+                next =
+                    seconds +
+                    (demo
+                        ? 5.2
+                        : m < 0
+                        ? range(1.12, 2.31)
+                        : durations[k] * 0.78);
+            }
         }
         count = 0;
         active.forEach((e, i) =>
@@ -406,6 +577,7 @@ export function createEvents(
     update.dispose = () => {
         dead = true;
         for (const light of lights.radiance.value) light.setScalar(0);
+        for (const front of lights.wave.value) front.set(0, 0, 0, 0);
         active = [];
         mesh.removeFromParent();
         geo.dispose();

@@ -24,11 +24,20 @@ test("zoom stays on the disc and local events follow an offset camera", () => {
     const group = new T.Group();
     group.rotation.set(0.4, -1.3, 0);
     const fire = createEvents(group, lights, () => 0.46);
-    fire(0.1, 12, true, 4, focus);
+    const view = new T.OrthographicCamera(
+        focus.x - 0.09,
+        focus.x + 0.09,
+        focus.y + 0.19,
+        focus.y - 0.19,
+        0.01,
+        12
+    );
+    const contact = new T.Vector3(focus.x + 0.071, focus.y + 0.144, 0.486);
+    fire(0.1, 12, true, 4, view, () => [contact]);
     const center = new T.Vector3()
         .copy(lights.flash.value[0])
-        .multiplyScalar(1.068)
         .applyQuaternion(group.quaternion);
-    assert.ok(Math.hypot(center.x - focus.x, center.y - focus.y) < 0.01);
+    assert.ok(center.distanceTo(contact) < 0.0033);
+    assert.ok(Math.hypot(center.x - focus.x, center.y - focus.y) > 0.15);
     fire.dispose();
 });

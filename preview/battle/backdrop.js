@@ -1,3 +1,5 @@
+import { noise } from "./detail.js";
+import { sitePicker } from "./sites.js";
 import * as T from "three";
 import { illumination } from "./plasma.js";
 
@@ -5,12 +7,15 @@ import { illumination } from "./plasma.js";
 // at full resolution, and reuse their depth for occlusion on each new frame.
 export function backdrop(renderer, scene, camera, globe, effects, lights) {
     const size = new T.Vector2();
-    const dark = [new T.Color(0), new T.Color(0)];
+    const dark = lights.radiance.value.map(() => new T.Color(0));
+    const still = lights.wave.value.map(() => new T.Vector4());
     const inverse = new T.Matrix4();
     const material = new T.ShaderMaterial({
         uniforms: {
+            volume: lights.volume,
             flash: lights.flash,
             radiance: lights.radiance,
+            wave: lights.wave,
             inverseView: { value: inverse },
             backdropColor: { value: null },
             backdropDepth: { value: null },
@@ -22,6 +27,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
                 gl_Position=vec4(position.xy,0.,1.);
             }`,
         fragmentShader:
+            noise +
             illumination +
             `
             uniform mat4 inverseView;
@@ -33,7 +39,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
                 vec4 color=texture2D(backdropColor,tex);
                 if(z<1.){
                     vec4 local=inverseView*vec4(vec3(tex,z)*2.-1.,1.);
-                    color.rgb=spill(normalize(local.xyz),color.rgb);
+                    color.rgb=spill(local.xyz,color.rgb);
                 }
                 gl_FragDepth=z;
                 gl_FragColor=color;
@@ -44,17 +50,47 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
     quad.frustumCulled = false;
     quad.visible = false;
     scene.add(quad);
-    let cached;
+    let cached, sites, readSites, small;
     let current = false;
     function clear() {
         cached?.dispose();
         cached = undefined;
+        sites = undefined;
         current = false;
         material.uniforms.backdropColor.value = null;
         material.uniforms.backdropDepth.value = null;
     }
     renderer.domElement.addEventListener("webglcontextrestored", clear);
-    return (active, moving, changed) => {
+    // Very large displays skip the full-resolution cache. A small depth
+    // pass still gives strikes a surface to land on, once per settled pose.
+    function capture(target) {
+        const radiance = lights.radiance.value;
+        const wave = lights.wave.value;
+        lights.radiance.value = dark;
+        lights.wave.value = still;
+        effects.visible = false;
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        effects.visible = true;
+        lights.radiance.value = radiance;
+        lights.wave.value = wave;
+    }
+    function samples() {
+        if (!sites) {
+            readSites ??= sitePicker(renderer, camera);
+            if (!current) {
+                small ??= new T.WebGLRenderTarget(192, 192, {
+                    depthTexture: new T.DepthTexture(192, 192),
+                });
+                capture(small);
+            }
+            sites = readSites((current ? cached : small).depthTexture);
+        }
+        return sites;
+    }
+    return (active, moving, changed, update) => {
+        if (changed || moving || !active) sites = undefined;
         renderer.getDrawingBufferSize(size);
         if (
             cached &&
@@ -63,6 +99,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             clear();
         if (!active || moving || size.x * size.y > 4000000) {
             current = false;
+            update?.(active && !moving ? samples : null);
             renderer.render(scene, camera);
             return;
         }
@@ -76,14 +113,8 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             material.uniforms.backdropDepth.value = cached.depthTexture;
         }
         if (!current || changed) {
-            const radiance = lights.radiance.value;
-            lights.radiance.value = dark;
-            effects.visible = false;
-            renderer.setRenderTarget(cached);
-            renderer.render(scene, camera);
-            renderer.setRenderTarget(null);
-            effects.visible = true;
-            lights.radiance.value = radiance;
+            sites = undefined;
+            capture(cached);
             inverse
                 .copy(globe.matrixWorld)
                 .invert()
@@ -91,6 +122,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
                 .multiply(camera.projectionMatrixInverse);
             current = true;
         }
+        update?.(samples);
         quad.visible = true;
         globe.visible = false;
         renderer.render(scene, camera);

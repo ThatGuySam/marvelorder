@@ -1,38 +1,34 @@
+import { lattice, noise } from "./detail.js";
+
 // Local event volumes. Only fragments inside a blast quad march through smoke.
 // Style z encodes either strand heat (0..1) or negative normalized blast age. Values above 1 are pressure fronts.
-export const plasma = `
+export const plasma =
+    noise +
+    `
 varying vec3 vTint,vStyle;
 varying vec2 vP;
 varying float vLen;
 varying float seed;
-float hash3(vec3 p){
- p=fract(p*vec3(.1031,.11369,.13787));
- p+=dot(p,p.yxz+19.19);
- return fract((p.x+p.y)*p.z);
-}
-float field(vec3 p){
- vec3 i=floor(p),f=fract(p);
- f=f*f*(3.-2.*f);
- vec3 x=vec3(1,0,0),y=x.yxz,z=x.yzx;
- return mix(mix(mix(hash3(i),hash3(i+x),f.x),mix(hash3(i+y),hash3(i+x+y),f.x),f.y),
-            mix(mix(hash3(i+z),hash3(i+x+z),f.x),mix(hash3(i+y+z),hash3(i+1.),f.x),f.y),f.z);
-}
+float field(vec3 p){return field3(p)+.5;}
 vec4 plume(vec2 uv,float age){
  if(dot(uv,uv)>1.)discard;
  vec3 sum=vec3(0.);
  float trans=1.;
- float jitter=hash3(vec3(floor(gl_FragCoord.xy),seed))-.5;
- for(int i=0;i<13;i++){
-   vec3 p=vec3(uv,(6.-float(i)+jitter*.55)*.15);
-   vec3 q=3.4*p+vec3(seed,-age*1.65,age);
-   float curl=field(q);
-   float folds=field(q*2.27+curl*1.8);
-   float density=.54*curl+.29*folds+.17*field(q*5.7+folds);
-   float depth=.56-length(p)+1.02*(density-.5);
-   float scatter=smoothstep(-.055,.18,depth)*.5;
-   float heat=smoothstep(.01,.47,depth+.38*density-.68*age);
-   vec3 ash=vec3(.105,.092,.085)*(.48+folds+.38*p.z);
-   vec3 fire=vTint*(.46+heat*1.8)+vec3(1.,.90,.66)*pow(heat,4.);
+ vec3 light=normalize(vec3(-.54,.78,.31));
+ // Fixed slices in each lobe keep small eddies coherent as the cap rolls.
+ for(int i=0;i<10;i++){
+   vec3 p=vec3(uv,(4.5-float(i))*.184);
+   vec3 q=p*3.46+vec3(seed,-age*1.65,age);
+   vec4 cell=textureLod(volume,(q+.5)/64.,0.)-.5;
+   float folds=field3(basis*q*2.31+cell.x*1.8);
+   float fleck=field3(q*5.57+folds);
+   float density=.57*cell.x+.29*folds+.14*fleck;
+   float depth=.56-length(p)+density;
+   float scatter=smoothstep(-.085,.22,depth)*.59;
+   float heat=smoothstep(.01,.47,depth+.35*density+.195-.79*age);
+   float sun=clamp(.38+dot(light,p-.93*cell.gba)+.47*folds,0.,1.);
+   vec3 ash=mix(vec3(.019,.016,.019),vec3(.222,.201,.189),sun*sun);
+   vec3 fire=vTint*(.38+heat*1.74)+vec3(1.,.90,.66)*pow(heat,4.);
    sum+=trans*scatter*mix(ash,fire,heat);
    trans*=1.-scatter;
  }
@@ -64,21 +60,55 @@ void main(){
  #include <colorspace_fragment>
 }`;
 
-// Object-space lights stay anchored while the camera orbits.
+// The wave crosses the actual mesh, including the exposed walls. Its
+// position is the same in the direct and the cached depth pass.
+export const eventLimit = 3;
 export function flashUniforms(T) {
+    const slots = (make) => ({
+        value: Array.from({ length: eventLimit }, make),
+    });
     return {
-        flash: { value: [new T.Vector4(), new T.Vector4()] },
-        radiance: { value: [new T.Color(0), new T.Color(0)] },
+        volume: { value: lattice() },
+        flash: slots(() => new T.Vector4(0, 0, 0, 0)),
+        radiance: slots(() => new T.Color(0)),
+        wave: slots(() => new T.Vector4(0, 0, 0, 0)),
     };
 }
+
 export const illumination = `
-uniform vec4 flash[2];
-uniform vec3 radiance[2];
+uniform vec4 flash[${eventLimit}],wave[${eventLimit}];
+uniform vec3 radiance[${eventLimit}];
+vec3 pressure(vec3 color, vec3 offset, float d, vec4 pulse){
+    float radius=pulse.x;
+    float width=pulse.y;
+    float delta=d-radius;
+    // The leading edge is thin and cold. A broad bank of dust and a
+    // weaker second front expand behind it. Both break up over relief.
+    float aa=max(.04,fwidth(d)/width);
+    if(abs(delta+2.1*width)>7.5*width)return color;
+    vec3 p=offset*142.;
+    float a=field3(p);
+    float b=field3(basis*p*2.27+a);
+    float c=field3(p*6.24+b);
+    float r=delta/width+1.37*a+.61*b+.31*c;
+    float detail=clamp(.81+.55*a+.57*b+.73*c,.19,1.31);
+    float front=exp(-r*r/(.112+.31*aa*aa))/max(1.,aa*1.28);
+    float curtain=exp(-.412*(r+.92)*(r+.92));
+    float rear=exp(-4.*(r+2.19)*(r+2.19));
+    float wake=exp(-.191*(r+3.26)*(r+3.26));
+    vec3 dust=mix(vec3(.678,.418,.238),vec3(.276,.646,.479),pulse.w);
+    float light=pulse.z*detail;
+    color*=1.-.29*light*exp(-1.78*(r-.72)*(r-.72));
+    color=mix(color,dust,light*(.12*wake+.21*curtain));
+    color+=light*(vec3(.868,.922,.911)*(.622*front+.139*rear)+dust*.233*curtain);
+    return color;
+}
 vec3 spill(vec3 p,vec3 albedo){
- for(int i=0;i<2;i++){
+ for(int i=0;i<${eventLimit};i++){
    vec3 delta=p-flash[i].xyz;
    float atten=1./(1.+dot(delta,delta)*flash[i].w);
    albedo+=radiance[i]*atten*atten*(.36+.64*albedo);
+   if(wave[i].z>.001)albedo=pressure(albedo,delta,length(delta),wave[i]);
  }
  return albedo;
 }`;

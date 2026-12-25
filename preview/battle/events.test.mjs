@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
-import { createEvents } from "./events.js";
+import { surfaceSites, chooseSite } from "./sites.js";
+import { flashUniforms } from "./plasma.js";
+import { createEvents, expansion, durations } from "./events.js";
 
 test("all seven generated effects have distinct paths with finite 3D depth", () => {
     const group = new T.Group();
@@ -34,7 +36,6 @@ test("all seven generated effects have distinct paths with finite 3D depth", () 
 });
 
 test("the blast illuminates local terrain and fades completely when motion stops", async () => {
-    const { flashUniforms } = await import("./plasma.js");
     const lights = flashUniforms(T);
     const group = new T.Group();
     const update = createEvents(group, lights, () => 0.48);
@@ -42,11 +43,95 @@ test("the blast illuminates local terrain and fades completely when motion stops
     const a = lights.radiance.value[0].r;
     assert.ok(a > 0);
     const point = lights.flash.value[0];
-    assert.ok(Math.abs(Math.hypot(point.x, point.y, point.z) - 1) < 1e-6);
+    assert.ok(Math.abs(Math.hypot(point.x, point.y, point.z) - 1.0472) < 1e-6);
     assert.ok(point.w > 0);
     update(0.7, 9, true, 4);
     assert.ok(lights.radiance.value[0].r < a);
     update(0.8, 9, false);
     assert.ok(lights.radiance.value.every((c) => c.getHex() === 0));
     update.dispose();
+});
+
+test("a cropped limb samples visible depth across the phone and desktop, including corners", () => {
+    let seed = 11;
+    const rand = () =>
+        (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (const [w, h] of [
+        [0.4, 0.85],
+        [0.72, 0.39],
+    ]) {
+        const camera = new T.OrthographicCamera(
+            0.8 - w / 2,
+            0.8 + w / 2,
+            h / 2,
+            -h / 2,
+            0.01,
+            12
+        );
+        camera.position.z = 4;
+        camera.updateMatrixWorld();
+        const bytes = new Uint8Array(64 * 64 * 4).fill(255);
+        for (let i = 0; i < bytes.length; i += 4) {
+            const u = (((i / 4) % 64) + 0.5) / 64,
+                v = (Math.floor(i / 4 / 64) + 0.5) / 64;
+            const x = camera.left + w * u,
+                y = camera.bottom + h * v;
+            const z2 = 1 - x * x - y * y;
+            if (z2 < 0) continue;
+            const d = Math.round(
+                (65535 * (4 - Math.sqrt(z2) - camera.near)) /
+                    (camera.far - camera.near)
+            );
+            bytes[i] = d >> 8;
+            bytes[i + 1] = d & 255;
+        }
+        const sites = surfaceSites(camera, bytes);
+        assert.ok(sites.length > 2000 && sites.length < 4096);
+        assert.ok(sites.every((p) => Math.abs(p.length() - 1) < 0.0001));
+        const hit = new Set();
+        let middle = 0,
+            p;
+        for (let i = 0; i < 900; i++) {
+            p = chooseSite(sites, camera, rand, p);
+            const u = (p.x - camera.left) / w,
+                v = (p.y - camera.bottom) / h;
+            if (Math.abs(u - 0.5) < 0.2 && Math.abs(v - 0.5) < 0.2) middle++;
+            hit.add([Math.floor(u * 4), Math.floor(v * 4)].join());
+        }
+        assert.ok(hit.size >= 12 && middle < 255);
+        assert.equal(chooseSite([], camera, rand), null);
+    }
+});
+
+test("an impact starts on the visible rock, stays with it through rotation and lasts past 10 seconds", () => {
+    const fx = new T.Group(),
+        lights = flashUniforms(T);
+    const play = createEvents(fx, lights, () => 0.45);
+    const view = { left: -0.5, right: 0.5, top: 0.4, bottom: -0.4 };
+    const point = new T.Vector3(0.385, -0.303, 0.713);
+    const pick = () => [point];
+    play(0, 9, true, 4, view, null);
+    assert.equal(fx.children[0].geometry.instanceCount, 0);
+    fx.rotation.y = 0.16;
+    play(0.1, 9, true, 4, view, pick);
+    const origin = lights.flash.value[0].clone();
+    const contact = new T.Vector3().copy(origin).applyQuaternion(fx.quaternion);
+    assert.ok(contact.distanceTo(point) < 0.0033);
+    const peak = lights.radiance.value[0].r;
+    fx.rotation.y = 0.05;
+    let wave = 0;
+    for (const t of [1, 2, 4, 7, 10]) {
+        play(t, 11, true, 4, view, pick);
+        assert.equal(lights.flash.value[0].x, origin.x);
+        assert.ok(lights.radiance.value[0].r < peak * 0.25);
+        const now = lights.wave.value[0];
+        assert.ok(now.z > 0 && now.x > wave);
+        wave = now.x;
+    }
+    assert.ok(wave > 0.13);
+    assert.ok(durations[3] >= 12 && durations[4] >= 12);
+    assert.ok(expansion(0.25, 1) > expansion(1, 1) - expansion(0.75, 1));
+    play(10.5, 11, false);
+    assert.ok(lights.wave.value.every((p) => p.z === 0));
+    play.dispose();
 });

@@ -12,7 +12,7 @@ async function capture() {
             contents: `
 import * as T from 'three'
 import {surface} from './surface.js'
-import {createEvents} from './events.js'
+import {createEvents,durations as seconds} from './events.js'
 const world=new T.Scene(),camera=new T.OrthographicCamera(-.117,.117,.117,-.117,.01,12)
 camera.position.z=4
 const render=new T.WebGLRenderer({alpha:true,preserveDrawingBuffer:true})
@@ -22,7 +22,6 @@ out.width=576;out.height=640
 const c=out.getContext('2d')
 const u={mode:{value:0},time:{value:0},closeUp:{value:1}}
 const labels=['Blue strike','Violet storm','Golden braid','Green shockwave','Fireball','Sonic pressure','Optic beam']
-const seconds=[1.24,2.35,1.92,1.55,1.48,2.05,1.12]
 window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  const planet=surface(tex,u)
  world.add(planet)
@@ -33,9 +32,9 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  planet.rotation.set(-.16,.23,0)
  fx.rotation.copy(planet.rotation)
  window.frame=(i,j)=>{
- u.mode.value=i%2
+ u.mode.value=i===3 || i===4 ? 1 : i%2
  if(!j)update(i*4,9,true,i)
- update(i*4+j/24*seconds[i]*.77,9,true,i)
+ update(i*4+j/24*seconds[i]*(i===3||i===4?.999:.77),9,true,i)
  render.render(world,camera)
  c.fillStyle='#12171b';c.fillRect(0,0,576,640)
  c.drawImage(render.domElement,0,0)
@@ -52,8 +51,9 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
         executablePath: "/usr/bin/chromium",
         args: [
             "--no-sandbox",
-            "--use-angle=swiftshader",
-            "--enable-unsafe-swiftshader",
+            ...(process.env.HARDWARE
+                ? ["--use-angle=gl-egl", "--enable-gpu"]
+                : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
         ],
     });
     try {

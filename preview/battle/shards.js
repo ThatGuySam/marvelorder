@@ -497,8 +497,8 @@ export function shards(plates, uniforms) {
             fragmentShader: `
  uniform sampler2D plates;
  uniform float mode;
- ${illumination}
  ${geology}
+ ${illumination}
  ${sampling}
  varying vec3 part,N,P,localP,faceN;
  varying vec2 st;
@@ -526,7 +526,7 @@ export function shards(plates, uniforms) {
     float side=1.-part.y;
     if(mode<.5){
         vec3 ivory=porcelain(point,n,radial,p,m,side);
-        gl_FragColor=vec4(spill(point,ivory*(1.-.039*bevel)),1.);
+        gl_FragColor=vec4(spill(localP,ivory*(1.-.039*bevel)),1.);
         return;
     }
 
@@ -866,7 +866,7 @@ export function shards(plates, uniforms) {
     top*=1.-(1.-alloy)*.186*bevel*(1.-face);
     ledge+=vec3(.83,.7,.49)*smoothstep(.36,.66,part.y)*(.28+.49*alloy);
     vec3 finish=mix(ledge,top,part.y);
-    gl_FragColor=vec4(spill(point,finish),1.);
+    gl_FragColor=vec4(spill(localP,finish),1.);
  }`,
         })
     );
