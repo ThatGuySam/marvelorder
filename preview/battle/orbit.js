@@ -51,11 +51,7 @@ const scene = new T.Scene(),
 camera.position.z = 4;
 const group = new T.Group();
 scene.add(group);
-const uniforms = {
-    mode: { value: 0 },
-    time: { value: 0 },
-    closeUp: { value: 0 },
-};
+const uniforms = { mode: { value: 0 } };
 const canvas = document.createElement("canvas");
 stage.append(canvas);
 const pins = points.map((p) => {
@@ -153,7 +149,12 @@ $("#markers").onclick = () => {
     updateLink();
     dirty = true;
 };
+// One pass of light when revealing the color finish. Leave the
+// settled globe idle until the next gesture or a close-up event.
+const surgeDuration = 4.8;
+let remaining = 0;
 function mode(v) {
+    remaining = v === 1 && zoom < 4 && !reduced.matches ? surgeDuration : 0;
     color = v;
     document.body.classList.toggle("dark", !!v);
     document.body.classList.toggle("metal", v === 2);
@@ -309,7 +310,15 @@ try {
         effects = new T.Group();
     group.add(globe, effects);
     const events = createEvents(effects, uniforms);
-    const draw = backdrop(renderer, scene, camera, globe, effects, uniforms);
+    const draw = backdrop(
+        renderer,
+        scene,
+        camera,
+        globe,
+        effects,
+        uniforms,
+        tex
+    );
     canvas.addEventListener("webglcontextrestored", () => {
         dirty = true;
     });
@@ -340,7 +349,12 @@ try {
             renderer.setPixelRatio(ratio);
             dirty = true;
         }
-        if (!dirty && !target && (!active || ms - previous < 33)) return;
+        if (
+            !dirty &&
+            !target &&
+            ((!active && !remaining) || ms - previous < 33)
+        )
+            return;
         if (renderer.getContext().isContextLost()) return;
         const changed = dirty || !!target;
         dirty = false;
@@ -373,10 +387,6 @@ try {
         }
         group.rotation.set(pitch, yaw, roll, "ZXY");
         uniforms.mode.value = color;
-        uniforms.time.value = reduced.matches ? 0 : ms * 0.001;
-        uniforms.closeUp.value = reduced.matches
-            ? 0
-            : clamp((zoom - 4) / 3, 0, 1);
         for (const { p, el, pos } of pins) {
             v.copy(pos).applyQuaternion(group.quaternion);
             const x = innerWidth / 2 + radius * (v.x - focus.x),
@@ -395,11 +405,22 @@ try {
         }
         // A cold shader or texture upload can stall a whole second.
         // Keep the flash visible and the advancing front continuous.
-        if (active) effectTime += clamp(ms - previous, 0, 100) / 1000;
+        const dt = clamp(ms - previous, 0, 100) / 1000;
         previous = ms;
-        draw(active, moving, changed, (sites) =>
-            events(effectTime, zoom, active, -1, camera, sites, impact)
+        if (active) effectTime += dt;
+        remaining =
+            reduced.matches || dialog.open ? 0 : Math.max(0, remaining - dt);
+        const cached = draw(
+            active,
+            moving,
+            changed,
+            (sites) =>
+                events(effectTime, zoom, active, -1, camera, sites, impact),
+            remaining ? 1 - remaining / surgeDuration : 0
         );
+        // Very large displays retain the steady glow without forcing a
+        // new terrain render on every frame of the pulse.
+        if (!cached) remaining = 0;
     }
     requestAnimationFrame(frame);
 } catch (err) {

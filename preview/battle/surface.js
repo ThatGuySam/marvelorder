@@ -418,17 +418,18 @@ function atmosphere(uniforms) {
 export function surface(plates, uniforms) {
     if (!uniforms.flash) Object.assign(uniforms, flashUniforms(T));
     prepare(plates);
+    const lamps = beacons();
     const shared = {
+        emission: { value: lightField(lamps) },
         fine: { value: plates },
         refinement: { value: 0 },
         ...uniforms,
     };
-    const lamps = beacons();
+    const raised = shards(plates, shared);
     const mesh = terrain(
         new T.ShaderMaterial({
             uniforms: {
                 shadowAtlas: { value: plateShadows() },
-                emission: { value: lightField(lamps) },
                 plates: { value: plates },
                 ...shared,
             },
@@ -441,8 +442,8 @@ export function surface(plates, uniforms) {
         vault(shared),
         gallery(shared),
         halo(shared),
-        shards(plates, shared),
-        nightLights(plates, shared, fields, lamps),
+        raised,
+        nightLights(plates, shared, fields, lamps, raised.geometry),
         atmosphere(shared)
     );
     return mesh;

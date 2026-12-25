@@ -252,26 +252,30 @@ export const outlines = [
         0.026,
         5,
         [
-            [0.228, -0.019],
-            [0.302, -0.044],
-            [0.415, -0.068],
-            [0.509, -0.04],
-            [0.498, -0.107],
-            [0.421, -0.192],
-            [0.354, -0.177],
-            [0.298, -0.146],
-            [0.255, -0.143],
+            [0.323, -0.04],
+            [0.42, -0.059],
+            [0.538, -0.022],
+            [0.613, -0.012],
+            [0.678, -0.029],
+            [0.704, -0.103],
+            [0.715, -0.166],
+            [0.65, -0.216],
+            [0.597, -0.252],
+            [0.423, -0.203],
+            [0.366, -0.183],
         ],
     ],
     [
         0.025,
         5,
         [
-            [0.605, -0.259],
-            [0.686, -0.203],
-            [0.768, -0.168],
-            [0.813, -0.092],
-            [0.932, -0.048],
+            [0.649, -0.254],
+            [0.71, -0.19],
+            [0.692, -0.083],
+            [0.699, -0.036],
+            [0.777, -0.028],
+            [0.841, -0.098],
+            [0.932, -0.064],
             [0.921, -0.148],
             [0.877, -0.203],
             [0.804, -0.214],
@@ -289,12 +293,13 @@ export const outlines = [
             [0.461, 0.327],
             [0.528, 0.18],
             [0.606, 0.175],
-            [0.626, 0.127],
-            [0.572, 0.064],
-            [0.491, -0.006],
+            [0.662, 0.13],
+            [0.735, 0.06],
+            [0.67, 0.008],
+            [0.53, -0.014],
             [0.422, -0.053],
-            [0.316, -0.041],
-            [0.249, -0.018],
+            [0.307, -0.036],
+            [0.165, 0.014],
         ],
     ],
     [
@@ -398,6 +403,7 @@ export function shards(plates, uniforms) {
             fragmentShader: `
  uniform sampler2D plates;
  uniform float mode;
+ uniform sampler2D emission;
  ${geology}
  ${illumination}
  ${finishes}
@@ -428,7 +434,11 @@ export function shards(plates, uniforms) {
     float light=clamp(dot(n,key),0.,1.);
     float side=1.-part.y;
     if(mode<.5){
-        vec3 ivory=porcelain(point,n,radial,p,m,side,.8-.24*bevel);
+        // The southern fracture carries its gilding onto the plates
+        // bridging it. All three finishes use the same piece outlines.
+        float join=east*smoothstep(.021,.24,point.x)*(1.-smoothstep(.116,.301,point.y));
+        float incision=mix(.8-.24*bevel,p.g,join);
+        vec3 ivory=porcelain(point,n,radial,p,m,side,incision);
         ivory+=vec3(.123,.098,.059)*lip*(.413+.897*gleam);
         gl_FragColor=vec4(spill(localP,ivory*(1.-.047*bevel)),1.);
         return;
@@ -639,6 +649,23 @@ export function shards(plates, uniforms) {
             float foam=1.-smoothstep(.016,.143,abs(point.x+.659+.271*point.y));
             top+=vec3(.48,.57,.534)*foam*(1.-smoothstep(-.142,.051,point.y))*(.04+.474*chip);
             top+=vec3(.457,.212,.077)*.093*smoothstep(-.632,-.534,point.x)*(1.-smoothstep(.083,.26,point.y))*lit;
+            // Blue ice sweeps into the hollow. Hoarfrost follows the
+            // curve of the ridge. Iron-rich rock shows through at its foot.
+            float turn=point.y-.191;
+            float bend=point.x+.529-.82*turn*turn+.013*m.mottling+.009*stroke;
+            float fold=field3(vec3(71.*bend,11.*point.y,7.*point.z));
+            float flute=field3(vec3(269.*bend,45.*point.y,13.*point.z)+.683*fold);
+            float grain=field3(vec3(732.*bend,88.*point.y,31.*point.z)+.729*flute);
+            float gust=fold+.764*flute*(1.-smoothstep(.0013,.0037,span))
+                       +.31*grain*(1.-smoothstep(.00048,.00154,span));
+            float ridge=smoothstep(-.182,.152,gust+.261*chip+.712*m.chips);
+            float foot=1.-smoothstep(.106,.294,point.y+.044*fold+.402*bend);
+            float fall=exp(-219.*abs(bend-.052+.012*fold));
+            vec3 glacier=mix(vec3(.234,.415,.402),vec3(.944,.987,1.),ridge);
+            glacier=mix(glacier,vec3(.922,.508,.226),foot*(1.-ridge));
+            glacier+=vec3(.327,.308,.231)*fall+.128*glints;
+            float snowcap=smoothstep(.013,.12,point.y)*(1.-smoothstep(.365,.504,point.y));
+            top=mix(top,glacier*(.843+.204*gleam+.389*gust),.693*snowcap*bank);
         }else if(id<2.5){
             float crown=1.-smoothstep(.509,.76,point.y);
             float rake=greenCape?point.y+.214*point.x+.196*point.x*point.x+.016*m.mottling
@@ -714,6 +741,13 @@ export function shards(plates, uniforms) {
         vec3 night=vec3(.058,.068,.053)*(.53+wear*.691+.281*stroke+.34*m.chips);
         float erosion=field3(point*vec3(93.,154.,86.)+.752*m.mottling);
         float dust=smoothstep(.21,.57,.52*ridge+erosion+.532*grain);
+        // The settlement paths are traced on the front disc before the
+        // shelves are lifted. Project their reflected light the same way.
+        vec2 coord=localP.xy;
+        float z=sqrt(max(.001,1.-dot(coord,coord)));
+        vec2 uv=vec2(.5+atan(coord.x,z)/6.283185,.5+asin(coord.y)/3.141593);
+        vec2 city=textureLod(emission,uv,0.).rg;
+        night+=(vec3(.21,.10,.045)*city.g+vec3(.198,.063,.024)*city.r)*(.42+.7*ridge+.384*dust+.41*m.vein);
         float reflection=1.-smoothstep(.074,.776,length(point.xy-vec2(.213,.118)));
         night+=vec3(.05,.034,.026)*reflection*(.742+.713*erosion+.543*stroke);
         night+=vec3(.037,.04,.049)*dust*(1.-smoothstep(.00072,.00273,span));

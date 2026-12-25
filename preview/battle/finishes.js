@@ -43,6 +43,11 @@ vec3 porcelain(vec3 p,vec3 n,vec3 radial,vec4 map,Mineral m,float wall,float ope
     // The wall to the west has a thin line of gilt in worn chalk.
     float westRim=smoothstep(.127,.312,-p.x)*smoothstep(-.32,-.051,p.y);
     gold=mix(gold,mix(vec3(.181,.151,.126),gold,polish),.53*westRim);
+    // Most of the yellow metal sits in the two broad cuts. The little
+    // western fractures reveal battered white stone with fine gilt edges.
+    float wear=smoothstep(.303,.56,-p.x-.216*p.y)*(1.-smoothstep(.381,.693,p.y));
+    vec3 chalk=bone*(.877+.203*chip+.268*m.chips);
+    gold=mix(gold,chalk,wear*(.959-.32*polish*polish));
     vec3 metal=mix(gold,bronze,deep);
     metal+=vec3(.094,.073,.056)*grit;
     bone*=1.-.149*wall;
@@ -77,7 +82,7 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
     float bronze=max(copper,cap*smoothstep(.11,.583,.478+.29*m.mottling-.11*p.x+.337*stain));
     float tarnish=smoothstep(.28,.62,stain+.289*m.chips+.237*m.mottling+.31*dent);
     vec3 steel=mix(vec3(.32,.412,.519),vec3(.683,.692,.645),.114+.382*fill+.08*stain);
-    vec3 brass=mix(vec3(.695,.501,.407),vec3(.843,.739,.514),cap);
+    vec3 brass=mix(vec3(.684,.501,.407),vec3(.843,.739,.514),cap);
     vec3 pigment=mix(steel,brass,bronze);
     pigment=mix(pigment,vec3(.143,.293,.278),.178*tarnish);
     float patina=.042*m.mottling+.174*(map.b-.56);
@@ -89,7 +94,7 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
     float band=exp(-27.*abs(R.y-.718-.158*R.x+.058*rough));
     float strip=exp(-38.*abs(R.x+.686-.164*R.y+.113*rough));
     float soft=pow(max(0.,dot(R,normalize(vec3(.612,.28,.82)))),11.);
-    vec3 light=vec3(1.,.886,.637)*(.488*skylight+.449*window+.13*band+.099*strip);
+    vec3 light=vec3(1.,.886,.637)*(.434*skylight+.254*window+.13*band+.099*strip);
     light+=vec3(.596,.897,.872)*(.188*soft+.17*grazing+.067*smoothstep(.433,.781,R.x));
     float roof=smoothstep(.186,.344,R.y)-smoothstep(.348,.421,R.y);
     float lamp=smoothstep(.886,.996,dot(R,normalize(vec3(-.887,.034,-.327)))+.083*rough);
@@ -126,7 +131,7 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
     trench+=vec3(.071,.153,.139)*max(.0,dent+tooth-.064);
     // Variation in oxide remains on the same plate at every angle.
     float shadow=1.-smoothstep(-.19,.16,normalV.y-.081*normalV.x+.066*stain);
-    body*=1.-.578*shadow;
+    body*=1.-.313*shadow;
     body+=vec3(.025,.049,.087)*shadow;
     body+=vec3(.069,.048,.014)*max(.0,normalV.y);
     float spillway=smoothstep(.236,.55,p.x)*smoothstep(.077,.184,p.y)*(1.-smoothstep(.461,.579,p.y))*
@@ -160,6 +165,46 @@ vec3 casting(vec3 p,vec3 normalV,vec3 n,vec4 map,Mineral m,float span,
         body*=1.-stripArea*under*.64;
         body+=vec3(.902,.808,.667)*line*stripArea*(1.13+rough);
     }
+    // The overhead reflection moves across dents in the cast crown.
+    float crownRough=.122*dent+.09*tooth+.178*stain;
+    float skylightY=R.z+.302+crownRough;
+    float skylightX=abs(R.x+.203+crownRough);
+    float windowEdge=max(skylightX-.415,abs(skylightY)-.094);
+    float bright=1.-smoothstep(-.066,.083,windowEdge);
+    float facets=smoothstep(-.193,.293,stain+.89*dent+.349*tooth);
+    float arch=smoothstep(.369,.561,p.y)*smoothstep(.29,.59,p.z);
+    float reflection=bright*smoothstep(.61,.883,R.y);
+    float incut=exp(-29.*abs(p.y-.56+.164*p.x-.084*stain-.039*dent));
+    body*=1.-arch*(.011+.276*incut)*(1.-facets);
+    body+=vec3(.829,.689,.412)*arch*facets*(.136+.505*incut);
+    body+=vec3(.784,.803,.687)*reflection*(.703+.302*facets);
+    // The western undercut reflects the blue interior. The edge of
+    // the opposite slab catches a narrow amber reflection.
+    float inner=smoothstep(.301,.549,p.z)*(1.-smoothstep(.539,.779,p.y));
+    float hollow=inner*smoothstep(-.632,-.381,p.x)*(1.-smoothstep(-.28,-.132,p.x));
+    float rimShade=hollow*smoothstep(-.026,.096,p.y+.046*dent);
+    vec3 shade=vec3(.049,.111,.138)+vec3(.093,.129,.189)*facets;
+    body=mix(body,shade,rimShade*(1.-.219*bevel));
+    float upright=exp(-16.*abs(R.x+.533+.049*stain+.022*dent));
+    float uprightMask=smoothstep(-.497,-.21,p.x)*(1.-smoothstep(.054,.321,p.x));
+    float glimmer=inner*uprightMask*upright*smoothstep(.247,.31,p.y)*(1.-smoothstep(.387,.493,p.y));
+    body+=vec3(.889,.621,.324)*glimmer*(.785+.241*dent);
+    // Reflected light from the open channel fades below the stepped
+    // panel and turns to a narrow edge at the foot of the copper plate.
+    float apron=smoothstep(.192,.394,p.z)*smoothstep(.191,.379,p.x);
+    float stepY=p.y+.142*p.x+.022*stain+.008*dent;
+    float lower=apron*(1.-smoothstep(.054,.188,stepY))*smoothstep(-.17,-.069,stepY);
+    vec3 skirt=vec3(.439,.549,.568)*(.909+.107*dent+.147*stain);
+    body=mix(body,skirt,.922*lower*(1.-.511*bevel)*(1.-copper));
+    trench=mix(trench,skirt,.377*lower);
+    float dusk=apron*smoothstep(-.265,-.134,p.y)*(1.-smoothstep(-.118,.033,p.y));
+    float stripRim=smoothstep(.278,.515,p.x)*smoothstep(-.213,-.039,p.y);
+    body+=vec3(.124,.167,.129)*dusk*(.267+.463*facets);
+    body+=vec3(.989,.946,.811)*stripRim*glint*.31;
+    float west=smoothstep(.306,.614,p.z)*(1.-smoothstep(-.638,-.553,p.x+.072*dent))*smoothstep(-.803,-.697,p.x);
+    body+=vec3(.277,.417,.227)*west*smoothstep(-.189,.211,p.y)*(1.023-.324*tooth);
+    float bottom=smoothstep(.416,.791,p.z)*(1.-smoothstep(-.307,-.153,p.y));
+    body=mix(body,vec3(.058,.069,.148)+vec3(.094,.11,.108)*facets,.673*bottom);
     // Roll bright reflections off gradually without losing the silver.
     float edgeLight=exp(-86.*abs(mold-.532))*smoothstep(.095,.461,map.r);
     body+=vec3(.751,.892,.921)*rear*edgeLight*(.16+.25*fill+.36*rough);

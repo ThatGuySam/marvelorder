@@ -594,6 +594,96 @@ async function verifyClose(browser, url, assert) {
     }
 }
 
+// Check visible pixels at orbital zoom, where there are no battle effects.
+// The glow should travel from the opening to the night side, then settle.
+async function verifySurge(browser, url, assert) {
+    const page = await browser.newPage({
+        viewport: { width: 560, height: 580 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    try {
+        await observeTerrain(page);
+        await page.addInitScript(() => {
+            const gl = WebGL2RenderingContext.prototype;
+            const draw = gl.drawElements;
+            const schedule = window.requestAnimationFrame.bind(window);
+            let clock = 0;
+            window.requestAnimationFrame = (fn) =>
+                schedule(() => fn(10000 + clock));
+            window.advance = async (ms) => {
+                while (clock < ms) {
+                    clock += 100;
+                    await new Promise(requestAnimationFrame);
+                }
+            };
+            window.highlights = [];
+            let base;
+            gl.drawElements = function (...args) {
+                draw.apply(this, args);
+                const loc = this.getUniformLocation(
+                    this.getParameter(this.CURRENT_PROGRAM),
+                    "surge"
+                );
+                if (!loc) return;
+                const t = this.getUniform(
+                    this.getParameter(this.CURRENT_PROGRAM),
+                    loc
+                );
+                if (
+                    base &&
+                    Math.abs(t - 0.3) > 0.011 &&
+                    Math.abs(t - 0.68) > 0.011
+                )
+                    return;
+                const w = this.drawingBufferWidth,
+                    h = this.drawingBufferHeight;
+                const px = new Uint8Array(w * h * 4);
+                this.readPixels(0, 0, w, h, this.RGBA, this.UNSIGNED_BYTE, px);
+                if (!base) {
+                    base = px;
+                    return;
+                }
+                let x = 0,
+                    count = 0;
+                for (let i = 0; i < px.length; i += 4) {
+                    if (px[i + 1] - base[i + 1] < 19) continue;
+                    count++;
+                    x += (i / 4) % w;
+                }
+                window.highlights.push({ x: x / count / w, count });
+            };
+        });
+        await page.goto(url + "?color=1&pins=0");
+        await page.waitForFunction(() => window.activity.cached > 0);
+        const [early, late] = await page.evaluate(async () => {
+            await window.advance(5200);
+            return window.highlights;
+        });
+        assert.ok(early.count > 150 && late.count > 150);
+        assert.ok(early.x + 0.2 < late.x);
+        const after = await page.evaluate(() => window.activity);
+        await page.evaluate(() => window.advance(5900));
+        assert.deepEqual(await page.evaluate(() => window.activity), after);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.click("#metal");
+        await page.click("#color");
+        await page.evaluate(() => window.advance(6600));
+        assert.equal(
+            await page.evaluate(() => window.activity.cached),
+            after.cached
+        );
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS green light travels across the shell, settles and respects reduced motion",
+            early,
+            late
+        );
+    } finally {
+        await page.close();
+    }
+}
+
 // Advance the page's animation clock in steps. Probe the actual uniforms
 // submitted to the depth composite so a change in the startup view, event
 // scheduler or material controls cannot silently cancel the first shock.
@@ -904,6 +994,7 @@ server.listen(0, "127.0.0.1", async () => {
         await verifyLights(browser, origin, assert);
         await verifyPhone(browser, origin, assert);
         await verifyClose(browser, origin, assert);
+        await verifySurge(browser, origin, assert);
         await verifyImpact(browser, origin, assert);
         const page = await browser.newPage({
             viewport: { width: 1150, height: 850 },

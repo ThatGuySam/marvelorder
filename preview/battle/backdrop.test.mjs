@@ -70,6 +70,18 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
         assert.equal(lights.smokePass.value, 0);
         assert.deepEqual(calls.splice(0), expected);
     }
+    // A single surge can use cached depth at orbital zoom, even on
+    // a drag. End the pulse without retaining the offscreen textures.
+    assert.equal(draw(false, false, true, null, 0.2), true);
+    assert.deepEqual(calls.splice(0), ["save", "reuse"]);
+    assert.equal(draw(false, false, false, null, 0.4), true);
+    assert.deepEqual(calls.splice(0), ["reuse"]);
+    assert.equal(draw(false, true, true, null, 0.6), true);
+    assert.deepEqual(calls.splice(0), ["save", "reuse"]);
+    assert.equal(screen.material.uniforms.surge.value, 0.6);
+    frame(false, false, false, "direct");
+    assert.equal(screen.material.uniforms.surge.value, 0);
+    assert.equal(screen.material.uniforms.backdropDepth.value, null);
     frame(false, false, true, "direct");
     frame(true, true, true, "direct");
     frame(true, false, false, "save", "reuse");
@@ -106,6 +118,8 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
     frame(true, false, false, "reuse");
     size.set(4096, 2160);
     frame(true, false, false, "direct");
+    assert.equal(draw(false, false, false, null, 0.3), false);
+    assert.deepEqual(calls.splice(0), ["direct"]);
     assert.equal(screen.material.uniforms.smoke.value, null);
     assert.equal(backdropDepth.value, null);
 });

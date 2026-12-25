@@ -3,7 +3,7 @@
 // are yaw, pitch and roll in degrees, applied in that order.
 export const poses = {
     tabletop: [-20.5, -3.5, 3.5],
-    ivory: [13.5, 19.5, -21.5],
+    ivory: [11, 22, -23],
     core: [-12, -5, 0],
 };
 

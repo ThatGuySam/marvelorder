@@ -1178,3 +1178,33 @@ Short stalls during texture upload remain possible.
 
 Check the western plate and reflected metal at the reference angles
 before publishing. The deployed version is unchanged.
+
+### 25 Dec · Eastern terraces, green light and lamp depth
+
+Use the same front for the three finishes. The dedicated photo links
+rotate it. q24305 tried the new shelves across 618 renders. q24307
+tested 855 poses. Keep yaw, pitch and roll of 11°, 22°, −23° for the
+ivory photo and −20.5°, −3.5°, 3.5° for the tabletop. The latter holds
+both reflected bands on the central plate. The far side is inferred.
+
+q24311 exposed a chain of lamps underneath the new eastern shelf.
+Project the traced chains onto the upper triangles at load time. Match
+their displacement during rendering and spread their warmth over the
+rock. The main amber group now follows the exposed edge. q24316 checked
+heights against independent ray intersections. q24317 measured 823
+illuminated pixels at 4× and 1,308 at 12× in the fallback view. All
+31 tests, shader links, full build, 1K and 4K channel comparison, two
+corner passes, ui-check, 19 layout sizes and browser checks passed.
+
+q24318 landed 4,160 impacts on visible terrain. In the night view, 390
+of 520 landed outside the middle quarter. q24319 measured 19.72, 17.21
+and 27.29 on photos 1, 5 and 6. The worst compensated pan error among
+19 close-ups was 0.219 per channel. q24321 and q24322 captured the
+quarter turns and 4.8 s green pulse. The pulse follows the channels on
+entry to full color below 4× and then stops. Reduced motion and screens
+over the cache limit retain the steady light. q24323 verified culling
+against all 392 patches in 31 views. Evidence is in shell/release4 and
+shell/checks/release{Fire,Turns,Green,Cull}.
+
+Next update the matched-view notes and verify the scoped release.
+The previous Battleworld version remains live.

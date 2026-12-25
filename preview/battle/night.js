@@ -12,7 +12,7 @@ const paths = [
     [0, [-0.38, -0.712], [-0.345, -0.73], [-0.304, -0.738]],
     [0, [0.304, -0.747], [0.365, -0.713], [0.416, -0.708]],
     [0, [0.662, -0.604], [0.707, -0.524], [0.77, -0.469], [0.825, -0.398]],
-    [1, [0.722, -0.054], [0.756, -0.018], [0.77, 0.021], [0.812, 0.049]],
+    [1, [0.627, -0.044], [0.661, -0.008], [0.675, 0.031], [0.717, 0.059]],
     [2, [0.627, 0.027], [0.68, 0.078], [0.726, 0.068], [0.805, 0.077]],
     [1, [0.746, -0.137], [0.754, -0.096], [0.774, -0.082]],
     [2, [0.91, -0.02], [0.917, 0.025], [0.897, 0.09]],
@@ -227,13 +227,74 @@ export function lightField({ position, data }) {
     field.needsUpdate = true;
     return field;
 }
-export function nightLights(plates, uniforms, fields, { position, data }) {
+// Find the highest plate at each photographed (x, y). Bucket only the
+// lamps once, so a triangle tests the points immediately under it. The
+// underside, the reverse of the globe and the lamps on the ribs stay put.
+export function plateHeights({ position, data }, plates) {
+    const count = position.length / 3;
+    const mounts = new Float32Array(2 * count);
+    const heads = new Int32Array(128 * 128).fill(-1);
+    const next = new Int32Array(count);
+    const bin = (v) => Math.max(0, Math.min(127, Math.floor((1 + v) * 64)));
+    for (let i = 0; i < count; i++) {
+        if (position[3 * i + 2] <= 0 || data[3 * i] === 3) continue;
+        const cell = bin(position[3 * i]) + 128 * bin(position[3 * i + 1]);
+        next[i] = heads[cell];
+        heads[cell] = i;
+    }
+    const { index, attributes } = plates;
+    const { position: p, detail } = attributes;
+    for (let i = 0; i < index.count; i += 3) {
+        const a = index.getX(i),
+            b = index.getX(i + 1),
+            c = index.getX(i + 2);
+        if (detail.getY(a) < 1 || detail.getY(b) < 1 || detail.getY(c) < 1)
+            continue;
+        const x = p.getX(a),
+            y = p.getY(a);
+        const bx = p.getX(b) - x,
+            by = p.getY(b) - y,
+            cx = p.getX(c) - x,
+            cy = p.getY(c) - y;
+        const area = bx * cy - cx * by;
+        if (Math.abs(area) < 1e-12) continue;
+        const right = bin(x + Math.max(0, bx, cx)),
+            top = bin(y + Math.max(0, by, cy));
+        const left = bin(x + Math.min(0, bx, cx)),
+            bottom = bin(y + Math.min(0, by, cy));
+        for (let row = bottom; row <= top; row++)
+            for (let col = left; col <= right; col++) {
+                for (let k = heads[128 * row + col]; k >= 0; k = next[k]) {
+                    const dx = position[3 * k] - x,
+                        dy = position[3 * k + 1] - y;
+                    const u = (dx * cy - dy * cx) / area,
+                        v = (bx * dy - by * dx) / area;
+                    if (u < 0 || v < 0 || u + v > 1) continue;
+                    const z =
+                        (1 - u - v) * p.getZ(a) + u * p.getZ(b) + v * p.getZ(c);
+                    if (z > mounts[2 * k]) {
+                        mounts[2 * k] = z;
+                        mounts[2 * k + 1] =
+                            detail.getX(a) < 4.5 ? 0.015 : 0.004;
+                    }
+                }
+            }
+    }
+    return mounts;
+}
+
+export function nightLights(plates, uniforms, fields, lamps, raised) {
+    const { position, data } = lamps;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
         "position",
         new T.Float32BufferAttribute(position, 3)
     );
     geometry.setAttribute("lamp", new T.Float32BufferAttribute(data, 3));
+    geometry.setAttribute(
+        "mount",
+        new T.BufferAttribute(plateHeights(lamps, raised), 2)
+    );
     const pixels = { value: 1 },
         targetRadius = { value: 1 };
     const lights = new T.Points(
@@ -253,6 +314,7 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 fields +
                 `
             attribute vec3 lamp;
+            attribute vec2 mount;
             uniform float pixels, targetRadius;
             varying vec3 tint;
             varying float power, widthPx, beacon;
@@ -271,12 +333,21 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 vec2 uvLamp=vec2(.5+atan(position.x,position.z)/6.2831853,.5+asin(position.y)/3.1415927);
                 // Follow the exact geometric mip used by the crust.
                 vec4 rock=crust(uvLamp,position);
-                if(rock.w>=${openingDepth}){
+                if(rock.w>=${openingDepth} && mount.x==0.){
                     gl_Position=vec4(2.,2.,2.,1.);
                     gl_PointSize=1.;
                     return;
                 }
                 vec3 anchor=rock.xyz+position*.0035;
+                if(mount.x>0.){
+                    // Match the plate vertex shader's displacement mip.
+                    vec3 ledge=vec3(position.xy,mount.x);
+                    vec3 P=normalize(ledge);
+                    vec2 uv=vec2(.5+atan(P.x,P.z)/6.283185,.5+asin(P.y)/3.141593);
+                    float mip=log2(float(textureSize(plates,0).x)/1024.);
+                    float grain=textureLod(plates,uv,mip).a;
+                    anchor=ledge+P*(.0035+(grain-.5)*mount.y);
+                }
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(anchor,1.);
                 beacon=teal && lamp.y<.5?1.:0.;
                 float width=beacon>.5?.044:lamp.y<.5?.009:lamp.y<1.5?.00345:.00149;

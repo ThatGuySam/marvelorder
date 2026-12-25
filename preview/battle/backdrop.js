@@ -8,9 +8,17 @@ import { illumination } from "./plasma.js";
 // small depth pass for siting and draw the terrain directly.
 const cachePixels = (64 * 1024 * 1024) / 8;
 
-// At a stationary close-up only the strikes move. Keep the rocks and weather
+// Only the strikes and green light move at rest. Keep the rocks and weather
 // at full resolution, and reuse their depth for occlusion on each new frame.
-export function backdrop(renderer, scene, camera, globe, effects, lights) {
+export function backdrop(
+    renderer,
+    scene,
+    camera,
+    globe,
+    effects,
+    lights,
+    channels
+) {
     const size = new T.Vector2();
     const textureLimit = renderer.capabilities.maxTextureSize;
     const dark = lights.radiance.value.map(() => new T.Color(0));
@@ -22,6 +30,8 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             flash: lights.flash,
             radiance: lights.radiance,
             wave: lights.wave,
+            surge: { value: 0 },
+            channels: { value: channels ?? null },
             smokePass: lights.smokePass,
             smoke: { value: null },
             inverseView: { value: inverse },
@@ -44,11 +54,45 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             uniform sampler2D backdropColor;
             uniform highp sampler2D backdropDepth;
             varying vec2 tex;
+            uniform float surge;
+            uniform sampler2D channels;
+            // Energy follows the same channels as the steady green glow.
+            // Reconstruct each point on the shell from depth so the light
+            // stays on the edges under a drag and runs behind the columns.
+            vec3 kindle(vec3 p,vec3 color){
+                float radius=length(p);
+                vec3 n=p/max(.001,radius);
+                vec2 uv=vec2(.5+atan(n.x,n.z+.000001)/6.283185,
+                             .5+asin(clamp(n.y,-1.,1.))/3.141593);
+                float line=textureLod(channels,uv,0.).r;
+                float lining=1.-smoothstep(.465,.568,radius);
+                float path=mix(line,1.,lining);
+                if(path<.052)return color;
+
+                float veil=field3(basis*p*18.1+vec3(.0,surge*2.4,0.));
+                float dust=field3(p*47.+.74*veil);
+                float burn=path+.157*veil+.084*dust;
+                float hot=smoothstep(.439,.928,burn);
+                float arc=smoothstep(.746,1.064,burn);
+                // A brief surge spills from the high western lip, follows
+                // the ribs south and forks into the fissures on the night side.
+                float course=.59*p.x-.77*p.y+.17*abs(p.x)+.09*veil+.036*dust;
+                float delta=course-(2.7*surge-1.18);
+                float crest=exp(-51.*delta*delta);
+                float tail=exp(-8.*(delta+.28)*(delta+.28));
+                float fade=smoothstep(.0,.14,surge)*(1.-smoothstep(.78,1.,surge));
+                float raised=smoothstep(1.,1.037,radius);
+                float light=(crest+.5*tail)*fade*(1.-.641*raised);
+                vec3 glow=vec3(.068,.623,.114)*(.223*path+.441*hot);
+                glow+=vec3(.388,.911,.128)*arc*(.281+.468*veil+.33*dust);
+                return color+glow*light*(.39+.61*(1.-lining))*(1.-.89*color);
+            }
             void main(){
                 float z=texture2D(backdropDepth,tex).x;
                 vec4 color=texture2D(backdropColor,tex);
                 if(z<1.){
                     vec4 local=inverseView*vec4(vec3(tex,z)*2.-1.,1.);
+                    if(surge>0.)color.rgb=kindle(local.xyz,color.rgb);
                     color.rgb=spill(local.xyz,color.rgb);
                 }
                 if(smokePass==2){
@@ -129,17 +173,19 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
         renderer.setClearAlpha(alpha);
         lights.smokePass.value = 2;
     }
-    return (active, moving, changed, update) => {
+    return (active, moving, changed, update, surge = 0) => {
+        material.uniforms.surge.value = surge;
+        const composite = active || surge > 0;
         if (changed || moving || !active) sites = undefined;
         renderer.getDrawingBufferSize(size);
         if (
             cached &&
-            (!active || cached.width !== size.x || cached.height !== size.y)
+            (!composite || cached.width !== size.x || cached.height !== size.y)
         )
             clear();
         if (
-            !active ||
-            moving ||
+            !composite ||
+            (moving && !surge) ||
             size.x * size.y > cachePixels ||
             size.x > textureLimit ||
             size.y > textureLimit
@@ -147,7 +193,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             current = false;
             update?.(active && !moving ? samples : null);
             renderer.render(scene, camera);
-            return;
+            return false;
         }
         if (!cached) {
             cached = new T.WebGLRenderTarget(size.x, size.y, {
@@ -158,7 +204,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
             material.uniforms.backdropColor.value = cached.texture;
             material.uniforms.backdropDepth.value = cached.depthTexture;
         }
-        if (!current || changed) {
+        if (!current || changed || moving) {
             sites = undefined;
             capture(cached);
             inverse
@@ -168,7 +214,7 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
                 .multiply(camera.projectionMatrixInverse);
             current = true;
         }
-        update?.(samples);
+        update?.(moving ? null : samples);
         globe.visible = false;
         lights.softParticles.value = true;
         if (
@@ -182,5 +228,6 @@ export function backdrop(renderer, scene, camera, globe, effects, lights) {
         lights.softParticles.value = false;
         globe.visible = true;
         quad.visible = false;
+        return true;
     };
 }
