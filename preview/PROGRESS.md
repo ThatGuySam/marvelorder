@@ -833,3 +833,20 @@ color views. Compare the rebuilt shadows and bevels at several strengths,
 review the cliff lighting at oblique angles and check the fainter branches
 around night lights. Keep the photos out of the public build. Production
 still has version 637c5c3a-4dbe-40e3-9092-e77807a5dc02.
+
+q22679 compared the fitted outlines and bevels, q22824 checked cliff
+lighting and light spill, and q22885 tested 371 more material settings.
+The final fit improves all eight measured views over 6ac7b56. Mean RGB
+difference fell from 25.84 to 14.76 on the white globe, 24.77 to 14.58 in
+orbit and 35.84 to 15.45 on the tabletop. Angles on the far side and the
+individual small lights remain interpretations of the photographs.
+
+q23006 passed 21 tests, all four shader links, two continuous corner scans,
+the rebuilt texture checks, phone and desktop UI checks and the full browser
+review. With 4K withheld, night lights grew from 1,054 bright pixels at 4×
+to 2,159 at 12×. All 17 motion checks returned to identical pixels. The
+worst aligned one-pixel pan differed by 0.27 per channel. The release
+manifest and a checked 24-second flyover are in the ignored review folder.
+q23012 rendered the eight-page private review. All eight pages were checked.
+Next update the public guide with viewer-only images and recheck the release
+manifest and scope before publishing the Battleworld Worker.

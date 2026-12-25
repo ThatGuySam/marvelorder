@@ -2,7 +2,7 @@ import { terrain, tileVertex } from "./tiles.js";
 import * as T from "three";
 import { illumination, flashUniforms } from "./plasma.js";
 import { shards, plateShadows } from "./shards.js";
-import { lattice, geology, noise } from "./detail.js";
+import { lattice, geology, noise, sunDirection } from "./detail.js";
 import { beacons, lightField, nightLights } from "./night.js";
 import { prepare, sampling } from "./refinement.js";
 
@@ -53,7 +53,7 @@ vec3 ribbedWall(vec2 q, Mineral m, float span, vec3 base, float face){
     vec2 delta=q-vec2(.068,.258);
     float arc=atan(-delta.y,-delta.x+1.e-6);
     if(arc<-.31||arc>1.51||face<=0.||abs(length(delta)-.526)>.136)return base;
-    float r=length(delta)+.032*(1.-smoothstep(.19,1.19,arc));
+    float r=length(delta)+.048*(1.-smoothstep(.19,1.19,arc));
     r+=.006*m.mottling+.004*m.chips+.004*sin(arc*34.);
     float phase=arc*31.+.226*sin(arc*21.)+.08*m.chips;
     phase+=(r-.54)*7.*sin(arc*7.);
@@ -68,20 +68,22 @@ vec3 ribbedWall(vec2 q, Mineral m, float span, vec3 base, float face){
     float gaps=smoothstep(.34,.43,arc)*(1.-smoothstep(.75,.86,arc));
     float divisions=1.-smoothstep(.0005,.0028,abs(r-.564));
     float faceLight=smoothstep(.482,.528,r)*(1.-smoothstep(.554,.575,r));
-    float patina=.083+panel*(.063+.065*faceLight)+edge*.21+.192*rail+.064*m.mottling+.091*m.chips;
-    float mirror=smoothstep(.017,.39,bay);
+    float patina=.083+panel*(.068+.065*faceLight)+edge*.21+.192*rail+.064*m.mottling+.091*m.chips;
+    float mirror=smoothstep(.074,.341,bay);
     patina+=mirror*(panel*.19+edge*.34)*faceLight+.25*rail*mirror;
     float breakLine=smoothstep(.196,.271,cell)*(1.-smoothstep(.413,.526,cell));
     float etch=cos(1391.*r+9.*bay+1.5*m.chips)*(1.-smoothstep(.0009,.0026,span));
     patina+=breakLine*faceLight*(.101*etch-.052);
-    vec3 ribs=vec3(.82,.86,.787)*patina*(1.-.52*divisions);
+    patina*=.827+.189*m.mottling+.36*field3(vec3(phase*.86,r*17.,7.89));
+    patina+=.036;
+    vec3 ribs=vec3(.823,.886,.808)*patina*(1.-.47*divisions);
     ribs+=vec3(.281,.187,.113)*mirror*rail;
     return mix(base,ribs,face*cover*(.98-.42*gaps));
 }
 
 vec3 interior(vec2 q, Mineral m, float h) {
     float jitter=.034*m.mottling+.026*m.chips;
-    float warm=1.-smoothstep(-.118,.416,q.y+.06*sin(q.x*14.)+jitter);
+    float warm=1.-smoothstep(-.132,.416,q.y+.06*sin(q.x*14.)+jitter);
     vec3 floorColor=mix(vec3(.049,.185,.201),vec3(.833,.493,.341),warm);
     float shore=smoothstep(-.411,-.247,q.x+jitter);
     floorColor=mix(vec3(.021,.065,.079),floorColor,shore);
@@ -100,7 +102,7 @@ vec3 interior(vec2 q, Mineral m, float h) {
     floorColor+=vec3(.063,.038,.021);
     floorColor+=vec3(.219,.201,.177)*smoothstep(.156,.447,m.chips+.504*relief)*ledge;
     float pool=length((q-vec2(-.268,.161))*vec2(1.23,.94));
-    floorColor+=vec3(1.,.854,.489)*exp(-18.*pool)*(.837+.67*m.chips+.571*folds);
+    floorColor+=vec3(1.,.854,.489)*exp(-18.*pool)*(.685+.67*m.chips+.571*folds);
     floorColor+=vec3(.183,.136,.07)*exp(-9.*length(q-vec2(.024,-.128)));
     float rim=1.-smoothstep(.013,.086,abs(q.x-.164*q.y-.104+jitter));
     floorColor+=rim*vec3(.15,.054,.027);
@@ -120,30 +122,34 @@ vec3 reverseFinish(vec2 q, vec3 N, vec3 n, float h, float land, Mineral m) {
     float window=pow(max(dot(R,normalize(vec3(-.208,.899,-.389))),0.),26.);
     float sun=pow(max(dot(R,normalize(vec3(-.335,.935,.19))),0.),5.);
     float veins=.074*m.mottling+.093*m.chips;
-    steel*=.79+.289*h+veins-.075*(1.-land);
+    steel*=.773+.289*h+veins-.075*(1.-land);
     steel+=vec3(1.,.884,.579)*(.071*sun+.11*gold);
-    steel+=vec3(1.,.998,.97)*window*.681;
+    // Long, uneven reflection along the curved shoulder.
+    float key=pow(max(0.,dot(R,normalize(vec3(-.172,.868,-.465)))),13.);
+    steel+=vec3(1.,.998,.97)*(.412*window+.159*key);
     // Folded bands in the gilded crown. Sharpen one lip and darken its return.
     float fold=field3(vec3(xy*vec2(9.,7.),1.74))+.114*m.mottling;
     float crown=xy.y+.076*fold+.017*m.chips+.023*sin(xy.x*8.)+.023*m.mottling;
     float upper=crown+.021*sin(xy.x*15.+.373)+.037*fold;
-    float groove=min(abs(upper-.561),min(abs(crown-.656),abs(upper-.924)));
+    float groove=min(abs(upper-.602),min(abs(crown-.656),abs(upper-.924)));
     groove+=.008*(1.-smoothstep(.169,.356,abs(fold)));
     float strata=smoothstep(.38,.58,xy.y)*(1.-smoothstep(.094,.422,xy.x));
     float inner=exp(-82.*groove), edge=exp(-165.*abs(groove-.021));
-    steel*=1.-strata*(.532*inner+.042);
+    steel*=1.-strata*(.689*inner+.05);
     steel+=vec3(.492,.444,.342)*edge*strata*(.794+1.39*m.chips);
     float water=smoothstep(-.591,-.418,xy.x+.039*m.mottling)*(1.-smoothstep(-.188,.067,xy.x));
-    vec3 bed=mix(vec3(.199,.251,.38),vec3(.153,.354,.419),water);
+    vec3 bed=mix(vec3(.199,.251,.38),vec3(.153,.398,.419),water);
     float beam=exp(-29.*abs(xy.x+.49-.21*xy.y+.019*m.mottling));
     bed+=vec3(.125,.19,.186)*beam;
     float deep=smoothstep(-.651,-.435,xy.x)*(1.-smoothstep(-.306,.107,xy.x));
     bed+=vec3(.046,.073,.082)*deep*exp(-19.*abs(xy.y+.079+.107*xy.x))*(.773+.573*m.chips);
-    bed*=1.006+.089*m.mottling+.127*m.chips+.152*h;
+    bed*=1.058+.089*m.mottling+.127*m.chips+.152*h;
     float glint=field3(vec3(xy*vec2(148.,231.),17.39)+.425*m.mottling);
     vec2 slit=xy-vec2(.304,.366);
-    float shines=1.-smoothstep(.075,.216,length(slit));
-    bed+=vec3(.105,.113,.092)*shines*(.705+2.28*glint);
+    float shines=1.-smoothstep(.063,.188,length(slit));
+    float spark=field3(vec3(xy*vec2(36.,45.),16.35)+.28*m.mottling);
+    glint=.566*glint+.638*spark;
+    bed+=vec3(.179,.183,.121)*shines*(.708+2.07*glint);
     bed+=vec3(.687,.698,.643)*shines*smoothstep(.154,.387,glint);
     float arc=abs(xy.x+.70-.28*pow(abs(xy.y-.458),2.));
     float ribs=(1.-smoothstep(.039,.093,arc))*smoothstep(-.018,.108,xy.y)*(1.-smoothstep(.196,.264,xy.y));
@@ -156,7 +162,7 @@ vec3 reverseFinish(vec2 q, vec3 N, vec3 n, float h, float land, Mineral m) {
     float recess=1.-smoothstep(.36,.631,length((xy-vec2(-.079,.243))*vec2(.828,1.2)));
     land*=1.-max(rim,recess*inside);
     // Expose a sharp lip on the hooked channel, with an occluded blue well.
-    float edgeX=xy.x+.776-.425*pow(abs(xy.y-.412),2.)+.026*m.mottling+.031*fold;
+    float edgeX=xy.x+.812-.425*pow(abs(xy.y-.412),2.)+.026*m.mottling+.031*fold;
     float thin=smoothstep(-.08,.169,xy.y)*(1.-smoothstep(.691,.846,xy.y));
     float contour=1.-smoothstep(.002,.02,abs(edgeX));
     land=mix(land,1.-smoothstep(-.021,.018,edgeX),thin*(1.-smoothstep(.057,.189,edgeX)));
@@ -178,15 +184,25 @@ vec3 reverseFinish(vec2 q, vec3 N, vec3 n, float h, float land, Mineral m) {
     bed+=vec3(.302,.259,.213)*exp(-173.*sill)*horizontal;
     float backlight=exp(-46.*abs(xy.x+.412+.828*xy.y+.056*fold))*horizontal;
     bed+=vec3(.049,.128,.089)*backlight;
+    // The reflected light in the blue channel is broken up by the floor.
+    float patina=field3(vec3(xy*vec2(24.,71.),2.73)+.479*m.mottling);
+    bed+=vec3(.016,.086,.025)*water*(.269+1.25*patina);
+    bed*=1.+.245*water*patina;
+    bed*=1.-.27*exp(-39.*abs(xy.x+.391+.266*xy.y+.052*fold))*water;
     // Saw-cut bevels drop into the dark recesses beside the turquoise lamps.
     float teeth=sin(154.*xy.y+.83*chisel+.74*m.mottling);
     float inset=exp(-17.*abs(edgeX-.111-.03*fold))*thin;
-    bed*=1.-.379*inset;
-    bed+=vec3(.214,.233,.232)*inset*smoothstep(.781,.96,teeth);
+    bed*=1.-.274*inset;
+    bed+=vec3(.059,.076,.069)*smoothstep(.574,.703,-xy.x)*thin;
+    float breaks=smoothstep(.077,.385,fold+.241*chisel+.328*glint);
+    bed+=vec3(.167,.185,.193)*inset*smoothstep(.781,.96,teeth)*(.12+.88*breaks);
     float slotX=xy.x+.461+.144*(xy.y+.182)+.011*fold;
     float base=smoothstep(-.516,-.427,xy.y)*(1.-smoothstep(-.168,-.122,xy.y));
     float side=abs(slotX-.531);
     float wall=min(abs(slotX),side);
+    // Warm metal gives way to cooler blue plating beneath the shoulder.
+    steel+=base*vec3(-.026,-.024,.04);
+    steel+=vec3(.119,.101,.081)*section*base*exp(-47.*abs(slotX+.057));
     steel*=1.-.463*base*exp(-76.*wall);
     steel+=vec3(.341,.322,.225)*base*exp(-173.*abs(wall-.019));
     // Duller, deeply patinated undersides. Use the shape of the underlying
@@ -232,13 +248,13 @@ void main(){
         return;
     }
 
-    vec3 L=normalize(vec3(-.705,.76,-.144));
+    vec3 L=${sunDirection};
     float sun=smoothstep(-.125,.26,dot(N,L));
     float light=clamp(dot(n,L),0.,1.);
     float front=smoothstep(.12,.63,P.z);
     float rear=smoothstep(-.012,.396,-P.z+.031*m.mottling);
     if(rear>=1.){
-        vec3 metal=reverseFinish(q,N,n,h,smoothstep(.435,.517,p.g+.026*m.mottling),m);
+        vec3 metal=reverseFinish(q,N,n,h,smoothstep(.401,.517,p.g+.026*m.mottling),m);
         gl_FragColor=vec4(spill(P,metal*(.632+.368*contact)),1.);
         return;
     }
@@ -249,12 +265,12 @@ void main(){
     rock=mix(rock,vec3(.052,.34,.465),smoothstep(.58,.76,h));
     float frost=smoothstep(.312,.651,abs(P.y)+.22*sin(6.*P.x+P.z*3.)+.21*(h-.5));
     float west=front*smoothstep(.44,.828,-P.x);
-    float ocean=1.-smoothstep(.042,.119,abs(P.x+.807-.184*P.y*P.y+.069*(h-.5)));
+    float ocean=1.-smoothstep(.042,.119,abs(P.x+.807-.242*P.y*P.y+.069*(h-.5)));
     float coast=max(ocean,.57*smoothstep(.32,.73,P.y)*smoothstep(.27,.78,h))*front;
     float ice=front*smoothstep(.131,.323,P.x)*smoothstep(.493,.85,P.y+.114*m.mottling);
     coast=max(coast,.721*ice);
     rock=mix(rock,vec3(.038,.606,.695),coast);
-    float snow=smoothstep(.316,.632,weather+.263*frost-.099*coast+.052*sin(P.x*23.+P.y*16.));
+    float snow=smoothstep(.316,.632,weather+.352*frost-.099*coast+.052*sin(P.x*23.+P.y*16.));
     rock=mix(rock,vec3(1.,.986,.973),snow);
     rock*=.971+.108*m.mottling+.095*m.chips-.216*fracture;
     rock+=vec3(.092,.147,.163)*ice;
@@ -273,7 +289,10 @@ void main(){
         sheet+=mix(vec3(.132,.038,.018),vec3(.01,.096,.127),side);
         rock=mix(rock,sheet,front*bank*(.443+.183*side));
     }
-    rock+=vec3(.087,.061,.034)*north;
+    // The pale crown fades towards rose at the top and icy blue to the east.
+    rock+=vec3(.151,.091,.049)*north;
+    float eastIce=smoothstep(.167,.343,P.x)*smoothstep(.541,.784,P.y)*front;
+    rock+=vec3(.156,.173,.178)*eastIce;
     float vortex=length((q-vec2(-.32,.763))*vec2(.529,1.12));
     float cap=1.-smoothstep(.063,.203,vortex+.028*m.mottling);
     float frontLine=sin(106.*vortex+3.96*m.mottling+.956*m.chips);
@@ -286,10 +305,11 @@ void main(){
     vec2 circle=(q-vec2(.742,-.041))*vec2(1.12,.979);
     float range=length(circle)+.014*m.mottling+.009*m.chips;
     float dent=1.-smoothstep(.138,.221,range);
-    float catchLight=exp(-79.*abs(range-.205))*(.813+.667*m.chips);
+    float catchLight=exp(-83.*abs(range-.205))*(.892+.832*m.chips);
+    dark+=front*vec3(.023,.024,.011)*(1.-smoothstep(.095,.334,range));
     dark*=1.-.176*front*dent;
     dark+=front*vec3(.013,.031,.013)*catchLight;
-    dark*=.682+.562*smoothstep(-.455,.264,P.y);
+    dark*=.64+.562*smoothstep(-.455,.264,P.y);
     // Low-angle light separates the ridges even on the unlit hemisphere.
     // Restrict the finest facets to patches that are large enough to resolve.
     vec2 glow=textureLod(emission,st,0.).rg;
@@ -302,6 +322,19 @@ void main(){
     dark+=close*vec3(.077,.085,.096)*ridge*ridge*(.62+.42*m.vein);
     vec3 city=vec3(.194,.089,.031)*glow.g+vec3(.213,.051,.023)*glow.r;
     dark+=city*(.435+.565*close)*(.288+ridge+.281*m.vein);
+    if(close>0. && sun<1.){
+        // The coarse folds guide smaller erosion channels. A narrow, cool
+        // ridge catches light beside each dark recess at low solar angles.
+        vec3 fold=vec3(P.x+.328*P.y,P.y-.073*sin(P.x*8.),P.z);
+        float arc=field3(fold*vec3(38.,16.,46.)+.587*m.mottling);
+        float gullies=field3(fold*vec3(182.,59.,175.)+.671*arc+.55*m.chips);
+        float cut=gullies+.562*arc+.16*m.mottling;
+        float bank=exp(-16.*abs(cut-.09));
+        float ravine=exp(-12.*abs(cut+.086));
+        dark*=1.+close*(.21*bank-.274*ravine);
+        dark+=vec3(.028,.033,.039)*close*bank*(.206+.977*ridge);
+        dark+=city*close*.57*bank;
+    }
     // A continuous shelf of lighter rock along the edge of a fault.
     dark+=vec3(.028,.023,.021)*close*lip*(.66+.533*m.mottling);
     vec3 color=mix(dark,rock*(.643+.328*light),sun)*(.98+.098*m.chips);
@@ -369,12 +402,23 @@ void main(){
     color+=front*ember*vec3(.176,.101,.062)*(.876+.49*m.chips);
     float deep=smoothstep(.034,.12,-P.y)*smoothstep(.084,.36,P.x);
     color*=1.-.16*deep;
-    if(rear>0.)color=mix(color,reverseFinish(q,N,n,h,smoothstep(.435,.517,p.g+.026*m.mottling),m)*(.632+.368*contact),rear);
+    if(rear>0.)color=mix(color,reverseFinish(q,N,n,h,smoothstep(.401,.517,p.g+.026*m.mottling),m)*(.632+.368*contact),rear);
     float rim=pow(1.-clamp(N.z,0.,1.),4.);
     color+=vec3(.038,.68,.94)*rim*(.027+sun*.61)*(1.-rear)*smoothstep(-.14,.41,normalMatrix[2].z);
-    color+=west*vec3(.024,.121,.086)*sun;
+    color+=west*vec3(.024,.092,.086)*sun;
     float iceLight=smoothstep(.215,.591,P.y)*smoothstep(.417,.809,-P.x);
-    color+=front*sun*iceLight*vec3(.14,.106,.059);
+    color+=front*sun*iceLight*vec3(.168,.126,.068);
+    float storm=smoothstep(.721,.86,q.y)*(1.-smoothstep(.041,.292,q.x))*front;
+    color+=vec3(.21,.08,.067)*storm*sun*smoothstep(.017,.474,h);
+    // The northern gap has a sheer, broken lip above the green shoulder.
+    float spur=abs(q.y-.661-.58*q.x-.028*m.mottling);
+    float spandrel=smoothstep(-.388,-.241,q.x)*(1.-smoothstep(-.137,-.018,q.x));
+    float jetCut=exp(-44.*spur)*spandrel*front;
+    color*=1.-.764*jetCut;
+    float lee=smoothstep(.713,.915,-P.x)*(1.-smoothstep(-.36,.09,P.y))*front;
+    // The blue shelf ends in a deep shadow before reaching the south.
+    color*=1.-.323*lee;
+    color+=lee*vec3(.019,.149,.181)*exp(-77.*abs(P.x+.876-.148*P.y));
     // Sunset through the upper ice, with a hot rim facing the opening.
     vec2 aurora=q-vec2(.406,.603);
     float sunset=1.-smoothstep(.033,.238,length(aurora*vec2(.752,1.45))+.058*m.mottling);
@@ -441,12 +485,20 @@ function atmosphere(uniforms) {
                 float bay=1.-smoothstep(.058,.146,abs(p.x+.665+.06*sin(8.*p.y)));
                 bay*=1.-smoothstep(.087,.539,p.y);
                 gap=max(gap,bay);
-                float cloud=smoothstep(.083,.451,weather+.074*abs(p.y));
-                cloud*=sun*smoothstep(.095,.389,n.z)*.638*(1.-.993*gap*smoothstep(.2,.5,p.z));
+                float cloud=smoothstep(.037,.451,weather+.074*abs(p.y));
+                cloud*=sun*smoothstep(.095,.389,n.z)*.604*(1.-.993*gap*smoothstep(.2,.5,p.z));
                 float limb=abs(n.z-.291);
                 float glow=(.689*exp(-limb*63.)+.161*exp(-limb*8.))*sun;
                 glow+=.062*sun*exp(-limb*4.)*smoothstep(-.19,.52,layer+jet);
-                vec3 plasma=mix(vec3(.027,.847,.407),vec3(.018,.88,1.),smoothstep(.016,.413,n.y));
+                // A broken green line sits just outside the sunlit western limb.
+                float west=smoothstep(.71,.92,-n.x);
+                float emission=.527+.473*smoothstep(-.192,.222,jet+.38*wind);
+                float streak=abs(n.z-.254+.017*jet+.004*wind);
+                glow+=.307*exp(-streak*72.)*west*emission;
+                glow+=.133*exp(-streak*12.)*west*emission;
+                glow*=smoothstep(.014,.161,n.z);
+                glow=min(.94,glow);
+                vec3 plasma=mix(vec3(.027,.921,.259),vec3(.018,.88,1.),smoothstep(-.201,.385,n.y));
                 vec3 vapor=vec3(.997,.979,.976)*(.927+.145*wind);
                 float alpha=cloud+glow*(1.-cloud);
                 vec3 sky=mix(vapor,plasma,glow/max(.00001,alpha));

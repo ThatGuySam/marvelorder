@@ -1,4 +1,5 @@
 import * as T from "three";
+import { sunDirection } from "./detail.js";
 
 // The brightest strings in the orbital capture, traced in disc radii.
 // Each path describes an area of activity, not the position of a named city.
@@ -107,6 +108,47 @@ export function beacons() {
         if (p.z > 0.3 && p.x > -0.1) continue;
         cluster(p, random() < 0.65 ? 1 : 2, 0.11 + random() ** 3 * 0.7);
     }
+    // Short branches around the brightest settlements. Generate these last
+    // so refining the outskirts never moves a landmark or a primary light.
+    const groups = data.length;
+    for (let i = 0; i < groups; i += 3) {
+        const kind = data[i];
+        if (
+            (kind !== 1 && kind !== 2) ||
+            data[i + 1] !== 0 ||
+            data[i + 2] < 0.64
+        )
+            continue;
+        const p = new T.Vector3().fromArray(position, i);
+        const axis = new T.Vector3(p.z, 0, -p.x)
+            .normalize()
+            .applyAxisAngle(p, random() * Math.PI);
+        const across = new T.Vector3().crossVectors(p, axis);
+        const side = random() > 0.5 ? 1 : -1;
+        const bend = scatter() * 0.44;
+        const size = 0.00086 + random() * 0.00092;
+        const lanes = 2 + Math.floor(random() * 3);
+        for (let j = 0; j < lanes; j++) {
+            const begin = (random() - 0.53) * 0.007;
+            const steps = 5 + Math.floor(random() * 9);
+            const offset = j * size * 0.87;
+            const branch = (j % 2 ? -1 : 1) * side;
+            for (let n = 0; n < steps; n++) {
+                if (random() < 0.191) continue;
+                const x = begin + branch * (n + 0.119 * scatter()) * size;
+                const y =
+                    offset +
+                    x * (bend + 0.182 * Math.sin(154 * x)) +
+                    size * 0.116 * scatter();
+                const local = p
+                    .clone()
+                    .addScaledVector(axis, x)
+                    .addScaledVector(across, y)
+                    .normalize();
+                lamp(local, kind, 2, (0.075 + 0.354 * random()) * data[i + 2]);
+            }
+        }
+    }
     return { position, data };
 }
 
@@ -163,11 +205,17 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
         new T.Float32BufferAttribute(position, 3)
     );
     geometry.setAttribute("lamp", new T.Float32BufferAttribute(data, 3));
-    const pixels = { value: 1 };
+    const pixels = { value: 1 },
+        targetRadius = { value: 1 };
     const lights = new T.Points(
         geometry,
         new T.ShaderMaterial({
-            uniforms: { ...uniforms, plates: { value: plates }, pixels },
+            uniforms: {
+                ...uniforms,
+                plates: { value: plates },
+                pixels,
+                targetRadius,
+            },
             depthWrite: false,
             transparent: true,
             blending: T.AdditiveBlending,
@@ -175,14 +223,14 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
                 fields +
                 `
             attribute vec3 lamp;
-            uniform float pixels;
+            uniform float pixels, targetRadius;
             varying vec3 tint;
             varying float power, widthPx, beacon;
             void main(){
                 vec3 n=normalMatrix*position;
                 bool teal=lamp.x>2.5;
-                float night=1.-smoothstep(-.34,.09,dot(n,normalize(vec3(-.705,.76,-.144))));
-                float scale=lamp.y<.5?1.:lamp.y<1.5?smoothstep(320.,1150.,pixels):smoothstep(1200.,4100.,pixels);
+                float night=1.-smoothstep(-.34,.09,dot(n,${sunDirection}));
+                float scale=lamp.y<.5?1.:lamp.y<1.5?smoothstep(320.,1150.,targetRadius):smoothstep(1200.,4100.,targetRadius);
                 power=mode*lamp.z*scale*smoothstep(.025,.25,n.z)*(teal?1.14:night);
                 if(power<.006) {
                     gl_Position=vec4(2.,2.,2.,1.);
@@ -223,6 +271,8 @@ export function nightLights(plates, uniforms, fields, { position, data }) {
             renderer.getDrawingBufferSize(size).y *
             camera.projectionMatrix.elements[5] *
             0.5;
+        // During a drag the buffer can shrink. Keep the same lights on.
+        targetRadius.value = camera.userData.pixelRadius ?? pixels.value;
     };
     lights.renderOrder = 1;
     lights.name = "Night-side lights";

@@ -122,8 +122,12 @@ void main(){
         vec2 delta=mod(position.xy,2.)*vec2(1.,-1.)/scale;
         if(delta.x!=0. || delta.y!=0.){
             vec2 a=st+delta,b=st-delta;
-            vec3 parent=.5*(ground(a,direction(a))+ground(b,direction(b)));
+            vec3 pa=direction(a),pb=direction(b);
+            vec3 parent=.5*(ground(a,pa)+ground(b,pb));
             localP=mix(parent,localP,morph);
+            // Interpolate the slope as well, or the lighting jumps as soon
+            // as the fine index buffer replaces the coarse one.
+            hillside=mix(.5*(slopeAt(a,pa)+slopeAt(b,pb)),hillside,morph);
         }
     }
     gl_Position=projectionMatrix*modelViewMatrix*vec4(localP,1.);

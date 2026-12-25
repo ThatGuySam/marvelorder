@@ -58,7 +58,12 @@ async function verifyZoom(browser, url, assert) {
                         program,
                         this.getUniformLocation(program, "projectionMatrix")
                     );
+                    const pose = this.getUniform(
+                        program,
+                        this.getUniformLocation(program, "modelViewMatrix")
+                    );
                     window.frameState = {
+                        facing: pose[0],
                         scale: matrix[0] * 195,
                         x: (1 + matrix[12]) * 195,
                         y: (1 - matrix[13]) * 422,
@@ -165,6 +170,19 @@ async function verifyZoom(browser, url, assert) {
         await page.click("#reset");
         await page.waitForFunction(() => window.frameState.scale < 180);
         assert.deepEqual(await read(), { ...first, fine: 1 });
+
+        await page.goto(url + "?view=tabletop");
+        await page.waitForFunction(() => window.frameState?.facing < -0.999);
+        assert.equal(await page.getAttribute("#color", "aria-pressed"), "true");
+        assert.equal(await page.locator(".pin:visible").count(), 0);
+        if (process.env.BATTLE_EVIDENCE)
+            await page.screenshot({
+                path: process.env.BATTLE_EVIDENCE + "/tabletop.png",
+            });
+        await page.click("#reset");
+        await page.waitForFunction(() => window.frameState?.facing > 0.999);
+        assert.deepEqual(await read(), first);
+        console.log("PASS reversed tabletop view and reset");
         assert.deepEqual(errors, []);
         console.log(
             "PASS 1K first frame, delayed 4K, stable pan, cursor zoom and two-finger pinch and pan"
@@ -477,17 +495,26 @@ async function verifyTerrain(browser, url, assert) {
                     requestAnimationFrame(() => requestAnimationFrame(resolve))
                 );
 
+                // A 4K download can complete between the callbacks and
+                // schedule another frame. Compare one complete opaque pass.
+                if (window.probes.length % 2)
+                    throw Error("Incomplete opaque pass");
                 return Promise.all(
-                    window.probes.map(async ({ pixels, ...draw }) => ({
-                        ...draw,
-                        covered: pixels.filter((v, i) => i % 4 === 3 && v)
-                            .length,
-                        depth: Array.from(
-                            new Uint8Array(
-                                await crypto.subtle.digest("SHA-256", pixels)
-                            )
-                        ).join(","),
-                    }))
+                    window.probes
+                        .slice(-2)
+                        .map(async ({ pixels, ...draw }) => ({
+                            ...draw,
+                            covered: pixels.filter((v, i) => i % 4 === 3 && v)
+                                .length,
+                            depth: Array.from(
+                                new Uint8Array(
+                                    await crypto.subtle.digest(
+                                        "SHA-256",
+                                        pixels
+                                    )
+                                )
+                            ).join(","),
+                        }))
                 );
             }, selector);
 

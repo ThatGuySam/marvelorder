@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { beacons, lightField } from "./night.js";
+import { beacons, lightField, nightLights } from "./night.js";
 
 test("light clusters stay fixed on the sphere and refine in bounded tiers", () => {
     const { position, data } = beacons();
@@ -38,4 +38,20 @@ test("light from the settlements and hot faults wraps, with no daylight baked in
         lightField(beacons()).image.data,
         lightField(beacons()).image.data
     );
+});
+
+test("dragging on a dense screen changes lamp size without losing small lights", () => {
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
+    const points = nightLights(new T.Texture(), {}, "", beacons());
+    const { pixels, targetRadius } = points.material.uniforms;
+    const renderer = { getDrawingBufferSize: (v) => v.set(750, 1500) };
+    points.onBeforeRender(renderer, null, camera);
+    assert.equal(pixels.value, 750);
+    assert.equal(targetRadius.value, 750);
+    camera.userData.pixelRadius = 1000;
+    points.onBeforeRender(renderer, null, camera);
+    assert.equal(pixels.value, 750);
+    assert.equal(targetRadius.value, 1000);
+    points.geometry.dispose();
+    points.material.dispose();
 });

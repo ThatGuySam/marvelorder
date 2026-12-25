@@ -10,12 +10,14 @@ const $ = (s) => document.querySelector(s),
     dialog = $("dialog");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const initial = new URLSearchParams(location.search);
-const lights = initial.get("view") === "lights" && !location.hash;
+const opening = location.hash ? null : initial.get("view");
+const lights = opening === "lights";
+const tabletop = opening === "tabletop";
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
     zoom = lights ? 4 : 1,
-    yaw = 0,
+    yaw = tabletop ? Math.PI : 0,
     pitch = 0,
     target = null,
     color = 0,
@@ -133,8 +135,8 @@ $("#gold").onclick = () => mode(0);
 $("#color").onclick = () => mode(1);
 // A clean, full-color opening view can be shared without changing the
 // default white globe or overriding later choices made inside the viewer.
-if (initial.get("color") === "1" || lights) mode(1);
-if (initial.get("pins") === "0" || lights) $("#markers").click();
+if (initial.get("color") === "1" || lights || tabletop) mode(1);
+if (initial.get("pins") === "0" || lights || tabletop) $("#markers").click();
 function project() {
     Object.assign(camera, {
         left: focus.x - innerWidth / 2 / radius,

@@ -113,6 +113,21 @@ window.ready=Promise.all([loader.loadAsync('/plates.png'),low&&loader.loadAsync(
        result.pan[name][dx]=+(sum/((w-4)*h*3)).toFixed(3)
      }
    }
+   // At the subdivision threshold, compare both index buffers on the
+   // same projection. Newly introduced vertices begin on the parent edges.
+   const atRadius=r=>{
+     view.userData.pixelRadius=r
+     window.draw([0,0,0,576,576,288,288,282,0,0,0,1])
+     const pixels=new Uint8Array(576*576*4)
+     gl.readPixels(0,0,576,576,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     return pixels
+   }
+   const coarse=atRadius(282),fine=atRadius(282.001)
+   delete view.userData.pixelRadius
+   let delta=0
+   for(let i=0;i<coarse.length;i++)if(i%4<3)delta+=Math.abs(coarse[i]-fine[i])
+   result.subdivisionError=+(delta/(576*576*3)).toFixed(4)
+   if (result.subdivisionError>1) throw Error("Visible jump at the subdivision threshold")
    return result
  }
 })`,
