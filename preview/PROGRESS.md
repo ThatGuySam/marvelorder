@@ -1516,3 +1516,41 @@ e433336f-2551-487a-a0ed-2a0f3c6381a3. Publish orbit.js and texels.js
 through the existing preview/battle/wrangler.jsonc. Verify the active
 version, assets, links, six late-map cases and all 19 settled views
 against firebird/lead2 before closing.
+
+### Opening and map deployment
+
+q25230 checked 15 viewer images, 39 local references, all nine release
+hashes and 19 comparison captures. q25237 confirmed the prior deployment
+and published 356cb07 as 6b1a14ba-06f8-4613-89cf-edcab35448c9
+on marvelorder-battleworld. Cloudflare uploaded only orbit.js and texels.js
+and reused seven files. Both routes remain under marvelorder.com/battleworld.
+Next check traffic, file hashes, links, camera and motion controls, the
+19 captures, the six map updates and flight duration on production.
+
+### Live checks after the opening update
+
+q25238 found 100% traffic on 6b1a14ba-06f8-4613-89cf-edcab35448c9.
+All nine live files and 19 settled screenshots matched lead2. The 11
+opening links and the 308 slash redirect passed. Three decoders yielded
+the same detailed terrain with a single download. Each of the three
+finishes, a mid-update pan, a resize and a finish change matched a full
+repaint pixel for pixel. Zoom, pinch, pins, light, depth, context restore,
+both replay links and reduced motion passed.
+
+The live firebird launched after 752 ms on the phone layout and 768 ms
+on desktop. Its wave took 29.91 and 29.94 seconds. Median frame time
+was 33.3 ms in both runs. The worst gaps were 42 and 45 ms. Check the
+orange shot in real time and repeat the slow map delivery without
+taking screenshots during the flight.
+
+q25244 measured the live orange wave at 23.93 seconds on the phone
+layout and 23.85 seconds on desktop. With the live texture request held
+for 2.6 seconds, both firebirds launched on the base map. Both stayed
+on their original sites as the wings opened. The largest gaps during
+the delayed upload were 87 ms and 166 ms respectively. The active
+version remained unchanged at 100%.
+
+The production build is 356cb07. The browser runs used Chromium on
+this machine. The next useful device check is to open ?view=phoenix
+on iPhone Safari, try the first load on cellular, then switch to Metal
+and pinch while the front crosses the ledge.
