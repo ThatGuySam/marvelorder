@@ -9,7 +9,9 @@ const server = require("node:http").createServer((req, res) => {
         return res.writeHead(404).end();
     res.setHeader(
         "Content-Type",
-        file.endsWith(".css")
+        file.endsWith(".jpg")
+            ? "image/jpeg"
+            : file.endsWith(".css")
             ? "text/css"
             : file.endsWith(".js")
             ? "text/javascript"
@@ -257,8 +259,10 @@ async function verifyZoom(browser, url, assert) {
         await page.click("#reset");
         await page.waitForFunction(() => window.frameState.scale < 180);
         assert.deepEqual(await read(), { ...first, fine: 1 });
+        // Reset also removes the named shot from the shared URL.
+        assert.doesNotMatch(page.url(), /view=core|pose=/);
         await page.setViewportSize({ width: 1150, height: 850 });
-        await page.reload();
+        await page.goto(url + "?view=core");
         await page.waitForFunction(() => window.frameState?.fine === 1);
         assert.ok((await read()).scale > 790);
         const detailed = await page.screenshot({
@@ -1418,6 +1422,10 @@ async function verifyTerrain(browser, url, assert) {
         ]) {
             await page.goto(url + link);
             await page.waitForSelector("[data-phase=orbit]");
+            if (link.endsWith("#helios")) {
+                assert.ok(await page.isVisible("#consent"));
+                await page.click("#allow");
+            }
             await compare(link);
         }
         assert.match(await page.textContent("aside h2"), /Helios/);
@@ -1448,9 +1456,22 @@ server.listen(0, "127.0.0.1", async () => {
                         ],
               });
         const assert = require("node:assert/strict");
-        const origin = "http://127.0.0.1:" + server.address().port + "/";
+        const live = process.argv.includes("--live");
+        const origin = live
+            ? "https://marvelorder.com/battleworld/"
+            : "http://127.0.0.1:" + server.address().port + "/";
+        const guides = require("./verify-guides.cjs");
+        if (process.argv.includes("--guides")) {
+            await guides(browser, origin, settledShot);
+            return;
+        }
         await verifyFinishes(browser, origin, assert);
-        if (checkWebKit || process.argv.includes("--finishes")) return;
+        if (process.argv.includes("--finishes")) return;
+        if (live) {
+            await guides(browser, origin, settledShot);
+            return;
+        }
+        if (checkWebKit) return;
         await verifyZoom(browser, origin, assert);
         await verifyLights(browser, origin, assert);
         await verifyPhone(browser, origin, assert);
@@ -1487,11 +1508,13 @@ server.listen(0, "127.0.0.1", async () => {
         assert.ok(!color.equals(white) && !color.equals(cast));
         await page.setViewportSize({ width: 390, height: 844 });
         await page.click("#index");
-        await page.fill("input", "Helios");
+        await page.fill("#list input", "Helios");
+        assert.equal(await page.locator("#rows button").count(), 0);
+        await page.click("#list [data-consent]");
         await page.click("#rows button");
         await snap("mobile");
         assert.match(await page.textContent("#era"), /Fan estimate/);
-        assert.match(await page.getAttribute("header a", "href"), /#helios$/);
+        assert.match(await page.getAttribute("header a", "href"), /#film-3$/);
         await page.click("#notes");
         assert.match(
             await page.getAttribute(
@@ -1503,7 +1526,7 @@ server.listen(0, "127.0.0.1", async () => {
         await page.click("#embed");
         assert.match(
             await page.inputValue("textarea"),
-            /finish=color&amp;embed=1#helios/
+            /finish=color&amp;embed=1#film-3/
         );
         await page.click("#dismiss");
         await page.click("#clear");
@@ -1526,6 +1549,7 @@ server.listen(0, "127.0.0.1", async () => {
         assert.ok(!a.equals(b), "Expected close range animation");
         await page.click("#reset");
         await verifyTerrain(browser, origin, assert);
+        await guides(browser, origin, settledShot);
 
         assert.deepEqual(errors, []);
         console.log(

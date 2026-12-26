@@ -14,6 +14,10 @@ await build({
 for (const file of [
     "index.html",
     "atlas.css",
+    "../../docs/research/battleworld-press/earlier-back.jpg",
+    "../../docs/research/battleworld-press/revised-front-metal.jpg",
+    "../../docs/research/battleworld-press/revised-front.jpg",
+    "../../docs/research/battleworld-press/revised-back.jpg",
     "../site/bebas.ttf",
     "../site/OFL.txt",
 ])

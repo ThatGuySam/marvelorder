@@ -10,6 +10,20 @@ const VIEWS = [
     "ivory",
     "metal",
 ];
+// Keep film names out of previews, address bars and embed snippets.
+// The original hashes remain valid and still require consent on arrival.
+const filmCodes = {
+    "avalon-film": "film-1",
+    "savage-land": "film-2",
+    helios: "film-3",
+};
+export function readSlug(value) {
+    return (
+        Object.keys(filmCodes).find((id) => filmCodes[id] === value) ?? value
+    );
+}
+const publicSlug = (value) =>
+    Object.hasOwn(filmCodes, value) ? filmCodes[value] : value;
 const EXPLORE = ["reconstruction", "evidence", "mystery", "cutaway"];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const STEP = /^(?:\d|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
@@ -101,11 +115,11 @@ export function projectURL({
     if (named || !pins) query.push("pins=" + (pins ? "1" : "0"));
     if (pose) query.push("pose=" + pose);
     if (EXPLORE.includes(explore)) query.push("explore=" + explore);
-    if (matches(STEP, step)) query.push("step=" + step);
+    if (matches(STEP, step)) query.push("step=" + publicSlug(step));
     if (Number.isInteger(cut) && cut >= 0 && cut <= 100)
         query.push("cut=" + (cut + 0));
     if (embed) query.push("embed=1");
-    const hash = matches(SLUG, location) ? "#" + location : "";
+    const hash = matches(SLUG, location) ? "#" + publicSlug(location) : "";
     return SITE + "?" + query.join("&") + hash;
 }
 
@@ -116,15 +130,21 @@ const ENTITIES = {
     "<": "&lt;",
     ">": "&gt;",
 };
-const escapeHTML = (text) => String(text).replace(/[&"'<>]/g, (c) => ENTITIES[c]);
+const escapeHTML = (text) =>
+    String(text).replace(/[&"'<>]/g, (c) => ENTITIES[c]);
 
 // The size attributes are a fallback for sites that remove inline styles.
 export function embedMarkup(url) {
+    const height = /[?&]explore=/.test(url) ? 650 : 460;
     return (
         '<iframe title="Battleworld" src="' +
         escapeHTML(url) +
-        '" width="100%" height="450" loading="lazy" ' +
-        'style="display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:460px;border:0">' +
+        '" width="100%" height="' +
+        height +
+        '" loading="lazy" ' +
+        'style="display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:' +
+        height +
+        'px;border:0">' +
         "</iframe>"
     );
 }

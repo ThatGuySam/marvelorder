@@ -53,9 +53,7 @@ function mount(step) {
     };
     renderMystery(root, step, options);
     const press = (label) => {
-        const button = root
-            .all("button")
-            .find((b) => b.textContent === label);
+        const button = root.all("button").find((b) => b.textContent === label);
         assert.ok(button, "No button named " + label);
         button.onclick();
     };
@@ -177,5 +175,8 @@ test("Links open safely and every step after the start has a source", () => {
             assert.equal(a.rel, "noopener");
         }
     }
-    assert.match(mount("open").root.querySelector("a").href, /^https:\/\/ew\.com\//);
+    assert.match(
+        mount("open").root.querySelector("a").href,
+        /^https:\/\/ew\.com\//
+    );
 });

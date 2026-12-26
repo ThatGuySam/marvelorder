@@ -1719,3 +1719,27 @@ and desktop suite passed with the guides, including the original
 gold and Metal regression. The free-camera reload differed by 0.005
 on a 255-point channel scale. Next, check WebKit, isolated shell
 thickness, the generated iframe and the shipped UI before deploying.
+
+### Dec 26 · Guide release candidate
+
+Explore opens Reconstruction, Evidence overlay, Cutaway or The mystery.
+The cut stays in model coordinates through a change of finish. Isolate
+slice removes the opposite wall and uses a variable inner radius. Our
+27.5% per wall is a hypothesis. Spoiler consent belongs to this page
+only. Share exports the camera, selected guide state, an article frame,
+a PNG of the view, caption and alt text. The frame has a still fallback.
+
+q25760 checked four guides at twelve screen sizes, including landscape
+568 × 320. q25761 found no layout faults in six views at 390 and 1280.
+q25764 checked corners and all 78 unit tests, generated both terrain
+maps and recorded the 13 release hashes in the local evidence directory
+.artifacts/battle/atlas/candidate.sha256. q25767 passed Chromium, WebKit
+finish coverage and the guide suite on both engines. WebKit navy was
+21.2% before and 21.0% after refinement. Free camera reloads changed
+mean RGB by 0.005 in Chromium and 0.001 in WebKit on a 255 scale.
+
+Before publishing, recheck the candidate hashes, Worker routes and
+d9a64dc1-9189-4bd8-a515-914954379859 at 100%. Sam approved the
+Battleworld-only release after checks. Next, verify the deployed files,
+the slash redirect, live phone renderings, optional spoilers and the
+generated article frame. No other routes or outreach.

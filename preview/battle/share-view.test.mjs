@@ -5,6 +5,7 @@ import {
     embedMarkup,
     encodeCamera,
     projectURL,
+    readSlug,
 } from "./share-view.js";
 
 const SITE = "https://marvelorder.com/battleworld/";
@@ -50,7 +51,8 @@ test("wraps repeated spins", () => {
 });
 
 test("clamps pitch and zoom to the app limits", () => {
-    const read = (change) => decodeCamera(encodeCamera({ ...front, ...change }));
+    const read = (change) =>
+        decodeCamera(encodeCamera({ ...front, ...change }));
     assert.equal(read({ pitch: Math.PI / 2 }).pitch, 1.570796);
     assert.equal(read({ pitch: -9 }).pitch, -1.570796);
     assert.equal(read({ zoom: 0.1 }).zoom, 0.73);
@@ -159,7 +161,7 @@ test("keeps the existing named link order", () => {
     );
     assert.equal(
         projectURL({ finish: "color", location: "helios", embed: true }),
-        SITE + "?finish=color&embed=1#helios"
+        SITE + "?finish=color&embed=1#film-3"
     );
 });
 
@@ -179,14 +181,14 @@ test("shares a free camera with the explorer state", () => {
         SITE +
             "?finish=metal&pins=0&pose=" +
             shotText +
-            "&explore=cutaway&step=under-plate&cut=40&embed=1#savage-land"
+            "&explore=cutaway&step=under-plate&cut=40&embed=1#film-2"
     );
     const url = new URL(link);
     assert.deepEqual(
         decodeCamera(url.searchParams.get("pose")),
         decodeCamera(shotText)
     );
-    assert.equal(url.hash, "#savage-land");
+    assert.equal(url.hash, "#film-2");
 });
 
 test("accepts each explorer mode, step and cut limit", () => {
@@ -244,7 +246,10 @@ test("builds a lazy responsive iframe that keeps the shot", () => {
         embed: true,
     });
     const html = embedMarkup(url);
-    assert.match(html, /^<iframe title="Battleworld" src="[^"]+" [^<>]+><\/iframe>$/);
+    assert.match(
+        html,
+        /^<iframe title="Battleworld" src="[^"]+" [^<>]+><\/iframe>$/
+    );
     assert.match(html, /min-height:460px/);
     assert.match(html, / loading="lazy" /);
     assert.match(html, /width:100%;height:auto;aspect-ratio:16\/9/);
@@ -261,4 +266,20 @@ test("escapes text that could leave the iframe attribute", () => {
         )
     );
     assert.doesNotMatch(html, /<script>/);
+});
+
+test("Public film links conceal names, including evidence steps", () => {
+    for (const slug of ["avalon-film", "savage-land", "helios"]) {
+        const url = projectURL({
+            explore: "evidence",
+            step: slug,
+            location: slug,
+        });
+        assert.ok(!url.includes(slug));
+        assert.equal(readSlug(new URL(url).searchParams.get("step")), slug);
+        assert.equal(readSlug(new URL(url).hash.slice(1)), slug);
+        assert.equal(readSlug(slug), slug);
+        assert.match(embedMarkup(url), /height="650".*min-height:650px/);
+    }
+    assert.equal(readSlug("avalon"), "avalon");
 });

@@ -14,22 +14,95 @@
         />
         <link rel="stylesheet" href="atlas.css" />
     </head>
-    <body>
+    <body class="starting">
+        <figure id="stillView">
+            <img
+                loading="lazy"
+                src="revised-front-metal.jpg"
+                alt="A turquoise opening in a globe of broken metal plates. Two thin silver stripes run along the shelf to its right."
+            />
+            <figcaption>
+                <strong>Battleworld · Metal</strong>
+                <p>
+                    This is a still of our fan model. The interactive globe
+                    needs JavaScript and WebGL 2.
+                </p>
+                <a
+                    target="_blank"
+                    rel="noopener"
+                    href="https://github.com/ThatGuySam/marvelorder/blob/main/docs/research/battleworld-press-2026-12-26-sample.md"
+                    >See the four views ↗</a
+                >
+                <small>marvelorder.com · Not affiliated with Marvel.</small>
+            </figcaption>
+        </figure>
         <main
             id="stage"
             tabindex="0"
             aria-label="Battleworld globe. Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."
         ></main>
         <div id="pins"></div>
+        <div id="annotations"></div>
+        <div id="compareFrame">
+            <div id="comparison" hidden>
+                <div id="archive">
+                    <img
+                        alt="The first model’s back with two bands of silver beside the blue opening."
+                    />
+                </div>
+                <div id="compareLabels" aria-hidden="true">
+                    <span>Earlier back</span><span>Current front</span>
+                </div>
+                <button
+                    id="stripe"
+                    aria-label="Reveal the silver ledge on the front"
+                ></button>
+                <div id="divider" hidden>
+                    <div aria-hidden="true">↔</div>
+                    <input
+                        type="range"
+                        aria-label="Reveal earlier back"
+                        min="0"
+                        max="100"
+                        value="50"
+                    />
+                </div>
+            </div>
+        </div>
         <header>
             <a href="/">marvel<span>order</span>.com</a>
             <h1>Battleworld</h1>
             <small>Avengers: Doomsday</small>
         </header>
-        <nav>
-            <button id="index">
-                <i>☷</i> Locations <span id="count"></span></button
-            ><button id="notes" aria-label="Field notes">ⓘ</button>
+        <nav aria-label="Globe controls">
+            <button id="explore" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" />
+                    <path d="m16.5 7.5-3 6-6 3 3-6z" />
+                </svg>
+                Explore
+            </button>
+            <button id="index" aria-label="Locations" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M19.5 10C19.5 15.5 12 22 12 22S4.5 15.5 4.5 10a7.5 7.5 0 0 1 15 0Z"
+                    />
+                    <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                <span>Locations</span> <span id="count"></span>
+            </button>
+            <button
+                id="share"
+                aria-label="Share this view"
+                title="Share this view"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 15V2m-4.5 5L12 2l4.5 5M7 10H4v11h16V10h-3" />
+                </svg>
+            </button>
+            <button id="notes" aria-label="Field notes" title="Field notes">
+                ⓘ
+            </button>
         </nav>
         <div id="loading" role="status" aria-label="Assembling the globe"></div>
         <aside id="detail" hidden>
@@ -37,6 +110,7 @@
             ><small id="era"></small>
             <h2></h2>
             <p></p>
+            <p id="placement" hidden></p>
             <a target="_blank" rel="noopener">View source ↗</a>
         </aside>
         <div id="tools">
@@ -53,6 +127,20 @@
                 ↺
             </button>
         </div>
+        <section id="guide" hidden aria-labelledby="guideTitle">
+            <div class="guideBar">
+                <button id="guideTitle" title="Explore another view"></button>
+                <div id="guideTools"></div>
+                <button
+                    id="exit"
+                    aria-label="Leave guide"
+                    title="Return to your view"
+                >
+                    ×
+                </button>
+            </div>
+            <div id="guideBody" tabindex="-1"></div>
+        </section>
         <footer>
             <div role="group" aria-label="Globe finish">
                 <button aria-pressed="true" id="gold">White &amp; gold</button
@@ -64,11 +152,58 @@
                 <small>Not affiliated with Marvel.</small>
             </p>
         </footer>
+        <div id="frameGate" hidden></div>
         <dialog>
             <button id="dismiss" aria-label="Close">×</button>
+            <section id="menu" hidden>
+                <h2>Explore Battleworld</h2>
+                <button data-mode="reconstruction">
+                    <img src="earlier-back.jpg" loading="lazy" alt="" />
+                    <span
+                        ><strong>Reconstruction</strong>Find the crack we drew
+                        twice.</span
+                    >
+                </button>
+                <button data-mode="evidence">
+                    <img src="revised-front-metal.jpg" loading="lazy" alt="" />
+                    <span
+                        ><strong>Evidence overlay</strong>See what the
+                        references tell us and what we imagined.</span
+                    >
+                </button>
+                <button data-mode="cutaway">
+                    <img src="revised-front.jpg" loading="lazy" alt="" />
+                    <span
+                        ><strong>Cutaway</strong>Slice through a possible hollow
+                        interior.</span
+                    >
+                </button>
+                <button data-mode="mystery">
+                    <img src="revised-back.jpg" loading="lazy" alt="" />
+                    <span
+                        ><strong>The mystery</strong>Test a theory about the
+                        credits scene. <em>Film spoilers</em></span
+                    >
+                </button>
+                <button id="menuNotes">Read the field notes</button>
+            </section>
+            <section id="consent" hidden>
+                <h2>Film spoilers</h2>
+                <p>
+                    This view includes details from the end of Avengers:
+                    Doomsday. Show them for this visit?
+                </p>
+                <div class="actions">
+                    <button id="avoid">Keep hidden</button>
+                    <button class="primary" id="allow">Show spoilers</button>
+                </div>
+            </section>
             <section id="list">
                 <h2>Locations</h2>
-                <p>Film spoilers follow.</p>
+                <div class="actions">
+                    <button data-consent>Show film spoilers</button>
+                    <button id="spoken">Three spoken places</button>
+                </div>
                 <input
                     type="search"
                     aria-label="Find a location"
@@ -78,40 +213,40 @@
             </section>
             <section id="journal">
                 <h2>Field notes</h2>
-                <small>Film spoilers</small>
+                <button data-consent>Show film spoilers</button>
                 <h3>Watch a battle</h3>
                 <p>
-                    Zoom past 4× to see strikes across the terrain. On the
-                    night side, <a href="?view=impact">follow a shockwave</a>
-                    or <a href="?view=phoenix">watch a firebird rise</a>.
-                    Battles pause when reduced motion is on.
+                    Zoom past 4× to see strikes across the terrain. On the night
+                    side, <a href="?view=impact">follow a shockwave</a> or
+                    <a href="?view=phoenix">watch a firebird rise</a>. Battles
+                    pause when reduced motion is on.
                 </p>
-                <h3>What Reed names</h3>
-                <p>
-                    The
-                    <a
-                        href="https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land"
-                        >closing dialogue</a
-                    >
-                    connects witches with Avalon, red inhabitants with the
-                    Savage Land and fighting pits with Helios. The globe places
-                    them by climate and terrain. No coordinates are confirmed.
-                </p>
-                <h3>Who rides the dinosaur?</h3>
-                <p>
-                    Joe Russo
-                    <a
-                        href="https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/"
-                        >points to Hickman’s comics</a
-                    >
-                    and a world governed by strength. GamesRadar connects the
-                    Hulks to Greenland.
-                    <a
-                        href="https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained"
-                        >Space</a
-                    >
-                    favors the Savage Land. Both appear here.
-                </p>
+                <div data-film hidden>
+                    <h3>What Reed names</h3>
+                    <p>
+                        The
+                        <a id="speech">closing dialogue</a>
+                        connects witches with Avalon, red inhabitants with the
+                        Savage Land and fighting pits with Helios. The globe
+                        places them by climate and terrain. No coordinates are
+                        confirmed.
+                    </p>
+                    <h3>Who rides the dinosaur?</h3>
+                    <p>
+                        Joe Russo
+                        <a
+                            href="https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/"
+                            >points to Hickman’s comics</a
+                        >
+                        and a world governed by strength. GamesRadar connects
+                        the Hulks to Greenland.
+                        <a
+                            href="https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained"
+                            >Space</a
+                        >
+                        favors the Savage Land. Both appear here.
+                    </p>
+                </div>
                 <h3>One globe, three finishes</h3>
                 <p>
                     Fans noticed a resemblance to
@@ -143,22 +278,98 @@
                     parallels come from an earlier world assembled by the
                     Beyonder. Comic locations are speculative here.
                 </p>
-                <h3>What the images leave open</h3>
+                <div data-film hidden>
+                    <h3>What the images leave open</h3>
+                    <p>
+                        <a
+                            href="https://www.murphysmultiverse.com/doomsday-battleworld-secret-wars/"
+                            >Murphy’s Multiverse</a
+                        >
+                        suggests a futuristic skyline might be Technopolis. A
+                        <a
+                            href="https://www.reddit.com/r/Doomsdaytheories/comments/1yopi4z/my_general_outline_for_secret_wars_based_on/"
+                            >reader theory</a
+                        >
+                        links the Hulks to an escape from Helios. Neither idea
+                        establishes a border.
+                    </p>
+                </div>
+                <h3>How the model changed</h3>
                 <p>
+                    We matched a silver ledge across angles and removed a second
+                    opening. See the
                     <a
-                        href="https://www.murphysmultiverse.com/doomsday-battleworld-secret-wars/"
-                        >Murphy’s Multiverse</a
-                    >
-                    suggests a futuristic skyline might be Technopolis. A
-                    <a
-                        href="https://www.reddit.com/r/Doomsdaytheories/comments/1yopi4z/my_general_outline_for_secret_wars_based_on/"
-                        >reader theory</a
-                    >
-                    links the Hulks to an escape from Helios. Neither idea
-                    establishes a border.
+                        href="https://github.com/ThatGuySam/marvelorder/blob/main/docs/research/battleworld-v2.md#how-the-views-line-up"
+                        target="_blank"
+                        rel="noopener"
+                        >landmark checks</a
+                    >. These are independent, AI-assisted fan renders. Marvel
+                    has no affiliation with this project.
                 </p>
-                <button id="embed">Embed this view</button
-                ><textarea hidden readonly aria-label="Embed code"></textarea>
+                <button id="embed">Embed this view</button>
+            </section>
+            <section id="pair" hidden>
+                <h2>One ledge, two models</h2>
+                <figure>
+                    <img
+                        src="earlier-back.jpg"
+                        loading="lazy"
+                        alt="Two pale stripes cross a ledge on the earlier back, left of a copper plate."
+                    />
+                    <figcaption>Earlier back</figcaption>
+                </figure>
+                <figure>
+                    <img
+                        src="revised-front-metal.jpg"
+                        loading="lazy"
+                        alt="On today’s front the ledge sits just to the right of a green opening, below the copper plate."
+                    />
+                    <figcaption>Current front · Metal</figcaption>
+                </figure>
+                <p>
+                    Both are renders of our model. The materials and lighting
+                    changed too. The lower bend is still a guess.
+                </p>
+                <a
+                    href="https://github.com/ThatGuySam/marvelorder/blob/main/docs/research/battleworld-press-2026-12-26-sample.md"
+                    target="_blank"
+                    rel="noopener"
+                    >See all four angles ↗</a
+                >
+            </section>
+            <section id="publisher" hidden>
+                <h2>Share this view</h2>
+                <p id="shareSummary"></p>
+                <div class="actions">
+                    <button id="copyLink" class="primary">Copy link</button>
+                    <button id="copyEmbed">Copy embed</button>
+                </div>
+                <textarea
+                    id="code"
+                    readonly
+                    aria-label="View link"
+                    spellcheck="false"
+                ></textarea>
+                <div role="status" id="copyStatus"></div>
+                <h3>For a story</h3>
+                <div id="preview">
+                    <img alt="" />
+                    <a id="download" download="battleworld.png" hidden
+                        >Save still ↓</a
+                    >
+                </div>
+                <p id="caption"></p>
+                <button id="copyCaption">Copy caption</button>
+                <button id="copyAlt">Copy alt text</button>
+                <details>
+                    <summary>Image description and credit</summary>
+                    <p id="description"></p>
+                    <p>
+                        Independent fan model by MarvelOrder, built with
+                        AI-assisted coding. Please keep the credit and mark any
+                        film spoilers.
+                    </p>
+                </details>
             </section>
         </dialog>
         <script type="module" src="orbit.js"></script>

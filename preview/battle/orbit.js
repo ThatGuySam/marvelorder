@@ -2,6 +2,11 @@ import { createEvents, phoenix } from "./events.js";
 import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
+import { emptyPercent } from "./section.js";
+import { clearGuide, guideName, needsSpoilers, renderGuide } from "./guides.js";
+import { locations, locationCard, pinPosition } from "./locations.js";
+import { clearStill, preparePublisher } from "./publisher.js";
+import { decodeCamera, projectURL, readSlug } from "./share-view.js";
 import { poses, reframe } from "./framing.js";
 import { loadTerrainDetail, refinement } from "./refinement.js";
 import { backdrop } from "./backdrop.js";
@@ -10,7 +15,8 @@ const $ = (s) => document.querySelector(s),
     dialog = $("dialog");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const initial = new URLSearchParams(location.search);
-const opening = location.hash ? null : initial.get("view");
+const requested = guideName(initial.get("explore"));
+const opening = location.hash || requested ? null : initial.get("view");
 const lights = opening === "lights";
 const tabletop = opening === "tabletop";
 const core = opening === "core";
@@ -40,128 +46,269 @@ let previous = 0,
         ? { x: 0.733, y: -0.022 }
         : { x: 0, y: 0 },
     dirty = true;
-if (core) {
+function underRim(pitch, yaw, roll) {
     // Look under the upper ledge into the hollow. Rotating the target too
     // keeps the inside of the opening in frame on a narrow display.
     const center = new T.Vector3(-0.18, 0.17, 0.78).applyEuler(
         new T.Euler(pitch, yaw, roll, "ZXY")
     );
-    focus = { x: center.x, y: center.y };
+    return { x: center.x, y: center.y };
 }
+if (core) focus = underRim(pitch, yaw, roll);
 const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
 camera.position.z = 4;
 const group = new T.Group();
 scene.add(group);
-const uniforms = { mode: { value: 0 } };
+const uniforms = {
+    mode: { value: 0 },
+    cut: { value: 0 },
+    hatch: { value: 0 },
+    sampleBore: { value: 0 },
+};
 const canvas = document.createElement("canvas");
 stage.append(canvas);
-const pins = points.map((p) => {
-    const el = document.createElement("button");
-    el.className = "pin" + (p.group === "Doomsday" ? " film" : "");
-    el.ariaLabel = p.name;
-    el.onclick = () => pick(p);
-    $("#pins").append(el);
-    return {
-        p,
-        el,
-        pos: new T.Vector3().setFromSphericalCoords(
-            1,
-            Math.PI / 2 - p.lat * rad,
-            p.lon * rad
-        ),
-    };
-});
-// A shared opening replays the same shot until the viewer leaves its pose.
+const embedded = initial.get("embed") === "1";
+const framed = embedded && window.parent !== window;
+let starting = true;
+const preset = finishes.indexOf(initial.get("finish"));
 let sharedView = preview ? opening : null;
-function leaveView() {
-    if (!sharedView) return;
-    sharedView = null;
-    updateLink();
+let guide, beforeGuide, exportStill, frameBox, cx;
+const invalidate = () => {
+    dirty = true;
+};
+const { pins, open, guard } = locations({
+    pick,
+    go,
+    share,
+    invalidate,
+    frameStart: () => framed && starting,
+    hide() {
+        if (beforeGuide?.selected?.placement) beforeGuide.selected = null;
+        if (needsSpoilers(guide?.name, guide?.step)) leaveGuide(false);
+        if (selected?.placement) {
+            selected = null;
+            target = null;
+            locationCard(null);
+            reflectURL();
+        }
+    },
+});
+
+function cameraState() {
+    return { yaw, pitch, roll, zoom, focus: { ...focus } };
 }
-function viewLink(embed) {
-    const params = new URLSearchParams();
-    if (sharedView) params.set("view", sharedView);
-    params.set("finish", finishes[color]);
-    if (!visible || sharedView) params.set("pins", visible ? "1" : "0");
-    if (embed) params.set("embed", "1");
-    return "?" + params + location.hash;
+function aim({ yaw: y, pitch: p, roll: r, zoom: z, focus: f }) {
+    yaw = y;
+    pitch = p;
+    roll = r;
+    zoom = z;
+    focus = { ...f };
+    target = null;
+}
+function linkState() {
+    // A link copied during a fly-to should arrive at its destination too.
+    const shot = target
+        ? {
+              yaw: target[0],
+              pitch: target[1],
+              roll: 0,
+              zoom,
+              focus: { x: 0, y: 0 },
+          }
+        : cameraState();
+    const home =
+        !guide &&
+        !selected &&
+        !shot.yaw &&
+        !shot.pitch &&
+        !shot.roll &&
+        !shot.focus.x &&
+        !shot.focus.y &&
+        shot.zoom === 1;
+    const centered =
+        selected &&
+        zoom === 1 &&
+        Math.abs(shot.yaw + selected.lon * rad) +
+            Math.abs(shot.pitch - selected.lat * rad) +
+            Math.abs(shot.roll) <
+            1e-6;
+    return {
+        finish: finishes[color],
+        pins: visible,
+        view: sharedView,
+        camera: home || centered || guide?.locked ? null : shot,
+        location: selected?.id,
+        explore: guide?.name,
+        step: guide?.step,
+        cut: guide?.cut,
+    };
 }
 function updateLink() {
-    if (!initial.has("embed")) return;
+    if (embedded) $("header a").href = projectURL(linkState());
+}
+let saveTimer;
+function afterGesture() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(reflectURL, 190);
+}
+function reflectURL() {
+    clearTimeout(saveTimer);
+    const url = new URL(projectURL({ ...linkState(), embed: embedded }));
+    const local = location.pathname + url.search + url.hash;
+    if (local !== location.pathname + location.search + location.hash)
+        try {
+            history.replaceState(null, "", local);
+        } catch {
+            // A sandboxed frame may allow display but restrict history.
+        }
+    updateLink();
+}
+function leaveView() {
+    sharedView = null;
+}
+function share(embedFirst) {
+    // Finish centering a chosen location before freezing its camera.
+    if (target) {
+        aim({
+            yaw: target[0],
+            pitch: target[1],
+            roll: 0,
+            zoom,
+            focus: { x: 0, y: 0 },
+        });
+        project();
+    }
+    const stamp = preparePublisher(linkState(), selected, guide, embedFirst);
+    open("publisher");
+    if (guide?.comparison && !$("#archive img").naturalWidth) {
+        $("#archive img")
+            .decode()
+            .then(() => {
+                if (dialog.open && !$("#publisher").hidden) {
+                    exportStill = stamp;
+                    invalidate();
+                }
+            })
+            .catch(() => {
+                $("#copyStatus").textContent = "Earlier image unavailable.";
+            });
+    } else {
+        exportStill = stamp;
+        invalidate();
+    }
+}
+dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    exportStill = null;
+    clearStill();
+    invalidate();
+});
+
+function pick(p, camera) {
+    const select = () => {
+        dialog.close();
+        if (guide) leaveGuide(false);
+        sharedView = null;
+        selected = p;
+        locationCard(p);
+        if (camera) {
+            aim(camera);
+            resize();
+        } else if (p) {
+            target = [-p.lon * rad, p.lat * rad];
+        }
+        invalidate();
+        reflectURL();
+    };
+    if (p?.placement) guard(select, reflectURL);
+    else select();
+}
+
+function go(name, step, cut, restored) {
+    const enter = () => {
+        if (!beforeGuide) {
+            beforeGuide = {
+                camera: cameraState(),
+                selected,
+                color,
+                sharedView,
+            };
+        }
+        selected = null;
+        locationCard(null);
+        sharedView = null;
+        dialog.close();
+        const beforeStep = guide?.name;
+        guide = renderGuide(name, step, cut, {
+            go,
+            changed() {
+                movingUntil = performance.now() + 100;
+                invalidate();
+                afterGesture();
+            },
+            pair: () => open("pair"),
+        });
+        for (const mark of guide.marks) mark.pos = pinPosition(mark.point);
+        const [y, p, r] = guide.pose.map((v) => v * rad);
+        const pose = {
+            yaw: y,
+            pitch: p,
+            roll: r,
+            zoom: guide.zoom,
+            focus: { x: 0, y: 0 },
+        };
+        if (guide.underRim) pose.focus = underRim(p, y, r);
+        aim((!guide.locked && restored?.camera) || pose);
+        mode(
+            restored?.finish ??
+                (beforeStep === name && name === "cutaway"
+                    ? color
+                    : finishes.indexOf(guide.finish))
+        );
+        resize();
+        reflectURL();
+        if (!starting) $("#guideBody").focus({ preventScroll: true });
+        $("#guide").scrollTop = 0;
+    };
+    if (needsSpoilers(name, step)) guard(enter, reflectURL);
+    else enter();
+}
+function leaveGuide(focusStage = true) {
+    if (!guide) return;
+    const prior = beforeGuide;
+    beforeGuide = guide = null;
+    clearGuide();
+    $("#guide").before($("#tools"));
+    aim(prior.camera);
+    selected = prior.selected;
+    locationCard(selected);
+    sharedView = prior.sharedView;
+    mode(prior.color);
+    resize();
+    reflectURL();
+    if (focusStage) stage.focus({ preventScroll: true });
+}
+$("#exit").onclick = () => leaveGuide();
+if (embedded) {
     const link = $("header a");
-    link.href = location.origin + location.pathname + viewLink(false);
     link.target = "_blank";
     link.rel = "noopener";
+    link.title = "Open this view on MarvelOrder";
+    for (const anchor of document.querySelectorAll(
+        '#journal a[href^="?view="]'
+    ))
+        anchor.href = anchor.search + "&embed=1";
 }
-function pick(p) {
-    dialog.close();
-    sharedView = null;
-    selected = p;
-    dirty = true;
-    $("#detail").hidden = !p;
-    history.replaceState(
-        null,
-        "",
-        location.pathname + location.search + (p ? "#" + p.id : "")
-    );
-    updateLink();
-    if (!p) return;
-    target = [-p.lon * rad, p.lat * rad];
-    $("#era").textContent = p.group + " · Fan estimate";
-    $("aside h2").textContent = p.name;
-    $("aside p").textContent = p.text;
-    $("aside a").href = p.url;
+if (framed) {
+    document.body.classList.add("framed");
+    stage.onblur = () => document.body.classList.remove("engaged");
+    stage.onclick = () => document.body.classList.add("engaged");
 }
-$("#count").textContent = points.length;
-function list() {
-    const query = $("input").value.toLowerCase();
-    const rows = $("#rows");
-    rows.replaceChildren();
-    for (const p of points.filter((p) =>
-        (p.name + " " + p.group).toLowerCase().includes(query)
-    )) {
-        const b = document.createElement("button");
-        b.textContent = p.name;
-        const s = document.createElement("small");
-        s.textContent = p.group;
-        b.append(s);
-        b.onclick = () => pick(p);
-        rows.append(b);
-    }
-    if (!rows.children.length) rows.textContent = "No matching locations";
-}
-$("input").oninput = list;
-function open(notes) {
-    $("#list").hidden = notes;
-    $("#journal").hidden = !notes;
-    $("input").value = "";
-    list();
-    dialog.showModal();
-    dialog.scrollTop = 0;
-}
-$("#embed").onclick = () => {
-    const box = $("textarea");
-    box.value =
-        '<iframe title="Battleworld" src="https://marvelorder.com/battleworld/' +
-        viewLink(true).replaceAll("&", "&amp;") +
-        '" width="100%" height="600"></iframe>';
-    box.hidden = false;
-    box.select();
-    box.scrollIntoView();
-};
-if (initial.has("embed")) {
-    for (const link of document.querySelectorAll('#journal a[href^="?view="]'))
-        link.href = link.search + "&embed=1";
-}
-$("#index").onclick = () => open(false);
-$("#notes").onclick = () => open(true);
-$("#dismiss").onclick = () => dialog.close();
-$("#clear").onclick = () => pick(null);
 $("#markers").onclick = () => {
     visible = !visible;
     $("#markers").ariaPressed = String(visible);
-    updateLink();
+    if (!starting) reflectURL();
     dirty = true;
 };
 // One pass of light when revealing the color finish. Leave the
@@ -169,7 +316,8 @@ $("#markers").onclick = () => {
 const surgeDuration = 4.8;
 let remaining = 0;
 function mode(v) {
-    remaining = v === 1 && zoom < 4 && !reduced.matches ? surgeDuration : 0;
+    remaining =
+        !guide && v === 1 && zoom < 4 && !reduced.matches ? surgeDuration : 0;
     color = v;
     document.body.classList.toggle("dark", !!v);
     document.body.classList.toggle("metal", v === 2);
@@ -177,8 +325,14 @@ function mode(v) {
     updateLink();
     dirty = true;
 }
-finishes.forEach((id, i) => ($("#" + id).onclick = () => mode(i)));
-const preset = finishes.indexOf(initial.get("finish"));
+finishes.forEach(
+    (id, i) =>
+        ($("#" + id).onclick = () => {
+            if (guide?.step === "earlier") go("reconstruction", "split-50");
+            mode(i);
+            reflectURL();
+        })
+);
 mode(
     preset >= 0
         ? preset
@@ -194,8 +348,8 @@ if (initial.get("pins") === "0" || (preview && initial.get("pins") !== "1"))
     $("#markers").click();
 function project() {
     Object.assign(camera, {
-        left: focus.x - innerWidth / 2 / radius,
-        right: focus.x + innerWidth / 2 / radius,
+        left: focus.x - cx / radius,
+        right: focus.x + (innerWidth - cx) / radius,
         top: focus.y + cy / radius,
         bottom: focus.y + (cy - innerHeight) / radius,
     });
@@ -206,14 +360,62 @@ function resize() {
     document.body.classList.toggle("close", zoom > 1.18);
     const w = innerWidth,
         h = innerHeight;
+    cx = w / 2;
     cy = h * 0.5 + (w < 620 ? 12 : -10);
     radius = Math.min(w * 0.445, h * (h < 550 ? 0.32 : 0.355)) * zoom;
+    frameBox = { left: 0, top: 0, width: w, height: h };
+    if (guide) {
+        const panel = $("#guide").getBoundingClientRect();
+        const side =
+            getComputedStyle($("#guide")).getPropertyValue("--dock").trim() !==
+            "bottom";
+        if (side !== ($("#tools").parentNode === document.body)) {
+            if (side) $("#guide").before($("#tools"));
+            else $("#guideTools").append($("#tools"));
+        }
+        const left = side ? panel.right + 10 : 0;
+        const right = side && !guide.locked ? w - 63 : w;
+        const top = $("nav").getBoundingClientRect().bottom + 5;
+        const bottom =
+            (side ? $("footer").getBoundingClientRect().top : panel.top) - 5;
+        frameBox = {
+            left,
+            top,
+            width: Math.max(1, right - left),
+            height: Math.max(1, bottom - top),
+        };
+        cx = left + frameBox.width / 2;
+        cy = top + frameBox.height / 2;
+        radius =
+            Math.max(
+                1,
+                Math.min(frameBox.width * 0.461, frameBox.height * 0.46)
+            ) * zoom;
+        if (guide.readout) {
+            Object.assign(guide.readout.style, {
+                left: cx + "px",
+                top: cy + "px",
+                fontSize: clamp(radius * 0.14, 15, 34) + "px",
+            });
+        }
+        if (guide.comparison) {
+            const size = radius / 0.47515;
+            Object.assign($("#comparison").style, {
+                width: size + "px",
+                height: size + "px",
+                left: cx - size / 2 + "px",
+                top: cy - size / 2 + "px",
+            });
+        }
+    }
     project();
 }
 function scale(v, from = { x: 0, y: 0 }, to = from) {
+    if (guide?.locked) return;
     leaveView();
     const oldRadius = radius;
     zoom = clamp(zoom * v, 0.73, 12);
+    afterGesture();
     resize();
     if (!target) {
         focus = reframe(focus, oldRadius, radius, zoom, from, to);
@@ -223,19 +425,26 @@ function scale(v, from = { x: 0, y: 0 }, to = from) {
 $("#plus").onclick = () => scale(1.5);
 $("#minus").onclick = () => scale(1 / 1.5);
 $("#reset").onclick = () => {
+    if (guide) {
+        go(guide.name, guide.step, guide.cut, { finish: color });
+        return;
+    }
     pick(null);
     target = [0, 0];
     focus = { x: 0, y: 0 };
     zoom = 1;
     resize();
+    reflectURL();
 };
 function spin(x, y) {
+    if (guide?.locked) return;
     leaveView();
     target = null;
     // Undo the photograph's roll before applying a screen-space drag.
     const c = Math.cos(roll),
         s = Math.sin(roll);
     yaw += (c * x - s * y) / radius;
+    afterGesture();
     pitch = clamp(pitch + (s * x + c * y) / radius, -Math.PI / 2, Math.PI / 2);
     dirty = true;
 }
@@ -245,11 +454,13 @@ const pinch = () => {
     const [a, b] = fingers.values();
     return {
         span: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
-        x: (a.clientX + b.clientX - innerWidth) * 0.5,
+        x: (a.clientX + b.clientX) * 0.5 - cx,
         y: cy - (a.clientY + b.clientY) * 0.5,
     };
 };
 stage.onpointerdown = (e) => {
+    if (guide?.locked) return;
+    stage.focus({ preventScroll: true });
     stage.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, e);
     target = null;
@@ -272,16 +483,28 @@ stage.onpointermove = (e) => {
         spin(e.clientX - last.clientX, e.clientY - last.clientY);
 };
 stage.onwheel = (e) => {
+    if (guide?.locked || (framed && document.activeElement !== stage)) return;
     e.preventDefault();
     movingUntil = performance.now() + 135;
     scale(Math.exp(-clamp(e.deltaY, -140, 140) * 0.002), {
-        x: e.clientX - innerWidth / 2,
+        x: e.clientX - cx,
         y: cy - e.clientY,
     });
 };
 window.onkeydown = (e) => {
-    if (dialog.open) return;
-    if (e.key === "Escape") pick(null);
+    if (dialog.open || !$("#frameGate").hidden) return;
+    if (e.key === "Escape") {
+        if (guide) leaveGuide();
+        else pick(null);
+        return;
+    }
+    if (
+        e.target instanceof HTMLInputElement ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+    )
+        return;
     if (["+", "="].includes(e.key)) scale(1.25);
     if (e.key === "-") scale(0.8);
     const move = {
@@ -295,9 +518,33 @@ window.onkeydown = (e) => {
         spin(...move);
     }
 };
-const atHash = () => pick(points.find((p) => p.id === location.hash.slice(1)));
-window.onhashchange = atHash;
-if (location.hash) atHash();
+const atHash = (camera) =>
+    pick(
+        points.find((p) => p.id === readSlug(location.hash.slice(1))),
+        camera
+    );
+window.onhashchange = () => atHash();
+const custom = preview ? null : decodeCamera(initial.get("pose"));
+resize();
+if (requested) {
+    const depth = initial.get("cut");
+    go(
+        requested,
+        readSlug(initial.get("step")),
+        /^(100|\d{1,2})$/.test(depth) ? Number(depth) : undefined,
+        { camera: custom, finish: preset >= 0 ? preset : undefined }
+    );
+} else if (location.hash) atHash(custom);
+else if (custom) {
+    aim(custom);
+    resize();
+    updateLink();
+}
+starting = false;
+document.body.classList.remove("starting");
+new ResizeObserver(() => {
+    if (guide) resize();
+}).observe($("#guide"));
 try {
     const renderer = new T.WebGLRenderer({
         canvas,
@@ -372,9 +619,15 @@ try {
             gl.deleteSync(pendingDraw);
             pendingDraw = null;
         }
-        const active = !reduced.matches && zoom > 4 && !dialog.open;
+        const active =
+            !guide &&
+            !reduced.matches &&
+            zoom > 4 &&
+            (!dialog.open || !!exportStill);
         const full = Math.min(devicePixelRatio, 2.5);
-        const moving = ms < movingUntil || (!!target && !reduced.matches);
+        const moving =
+            !exportStill &&
+            (ms < movingUntil || (!!target && !reduced.matches));
         // Scale the live buffer only on large displays during gestures.
         // Keep the original projection, mesh and streaming thresholds.
         const ratio = moving
@@ -432,11 +685,25 @@ try {
         }
         group.rotation.set(pitch, yaw, roll, "ZXY");
         uniforms.mode.value = color;
+        uniforms.hatch.value = guide?.hatch ? ratio : 0;
+        uniforms.cut.value =
+            guide?.cut && !guide.underRim ? guide.cut / 100 : 0;
+        const isolated = !!guide?.wall;
+        uniforms.sampleBore.value = isolated
+            ? emptyPercent(guide.wall) / 100
+            : 0;
+        if (globe.material.visible === isolated) {
+            globe.material.visible = !isolated;
+            for (const part of globe.children) part.visible = !isolated;
+        }
+        globe.userData.section.visible = isolated || uniforms.cut.value > 0;
+        if (changed) updateLink();
         for (const { p, el, pos } of pins) {
             v.copy(pos).applyQuaternion(group.quaternion);
-            const x = innerWidth / 2 + radius * (v.x - focus.x),
+            const x = cx + radius * (v.x - focus.x),
                 y = cy - radius * (v.y - focus.y);
             el.hidden =
+                !!guide ||
                 !visible ||
                 v.z < 0.18 ||
                 x < 10 ||
@@ -448,10 +715,32 @@ try {
             el.style.transform =
                 "translate(" + (x - 13) + "px," + (y - 13) + "px)";
         }
+        if (guide) {
+            for (const { el, pos } of guide.marks) {
+                v.copy(pos).applyQuaternion(group.quaternion);
+                const x = cx + radius * (v.x - focus.x);
+                const y = cy - radius * (v.y - focus.y);
+                el.hidden =
+                    v.z < 0.14 ||
+                    x < 6 ||
+                    x > innerWidth - 6 ||
+                    y < frameBox.top ||
+                    y > frameBox.top + frameBox.height;
+                if (el.hidden) continue;
+                const edge = el.offsetWidth / 2 + 5;
+                el.style.left =
+                    clamp(
+                        x,
+                        frameBox.left + edge,
+                        frameBox.left + frameBox.width - edge
+                    ) + "px";
+                el.style.top = y + "px";
+            }
+        }
         // A cold shader or texture upload can stall a whole second.
         // Keep the flash visible and the advancing front continuous.
         const dt = clamp(ms - previous, 0, 100) / 1000;
-        if (active) effectTime += dt;
+        if (active && !dialog.open) effectTime += dt;
         remaining =
             reduced.matches || dialog.open ? 0 : Math.max(0, remaining - dt);
         const refining =
@@ -487,6 +776,10 @@ try {
             remaining ? 1 - remaining / surgeDuration : 0,
             detail
         );
+        if (exportStill) {
+            exportStill(canvas, { frame: frameBox, cx, cy, radius, pins });
+            exportStill = null;
+        }
         // Very large displays retain the steady glow without forcing a
         // new terrain render on every frame of the pulse.
         if (!cached) remaining = 0;
@@ -496,7 +789,8 @@ try {
     }
     requestAnimationFrame(frame);
 } catch (err) {
-    $("#loading").textContent =
-        "Globe unavailable. Open Locations to browse the atlas.";
+    dialog.close();
+    document.body.classList.remove("awaiting");
+    document.body.classList.add("still");
     console.error(err);
 }

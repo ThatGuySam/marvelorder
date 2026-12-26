@@ -30,11 +30,10 @@ test("The spoiler-free atlas includes all comics and no film readings", () => {
 });
 
 test("Only three names are spoken. Every placement is a separate interpretation", () => {
-    assert.deepEqual(spoken.map((p) => p.id), [
-        "avalon-film",
-        "savage-land",
-        "helios",
-    ]);
+    assert.deepEqual(
+        spoken.map((p) => p.id),
+        ["avalon-film", "savage-land", "helios"]
+    );
     for (const p of spoken) {
         assert.match(p.url, /^https:\/\/thedirect.com\/article\//);
         assert.match(p.text, /Reed/);

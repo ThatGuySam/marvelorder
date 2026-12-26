@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { innerRadius } from "./cavity.js";
 import {
+    emptyPercent,
+    modeledWall,
+    slicePose,
     sectionClip,
     sectionEnd,
     sectionFace,
@@ -103,4 +106,15 @@ test("the face lies on the plane, looks outward and covers the crust", () => {
             assert.ok(edge.length() > highestCrust);
         }
     }
+});
+
+test("The isolated slice faces the viewer and accounts for two shell walls", () => {
+    const [yaw, pitch, roll] = slicePose.map((v) => v * T.MathUtils.DEG2RAD);
+    const n = sectionNormal
+        .clone()
+        .applyEuler(new T.Euler(pitch, yaw, roll, "ZXY"));
+    assert.ok(n.distanceTo(new T.Vector3(0, 0, 1)) < 1e-6);
+    assert.equal(emptyPercent(modeledWall), innerRadius * 100);
+    assert.equal(emptyPercent(20), 60);
+    assert.equal(emptyPercent(40), 20);
 });

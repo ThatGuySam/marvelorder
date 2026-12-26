@@ -13,6 +13,16 @@ export const sectionRadius = 1.045;
 export const sectionOffset = (cut) =>
     T.MathUtils.lerp(sectionStart, sectionEnd, cut);
 
+// A separate, face-on sample can change thickness without changing the
+// production mesh, its cavity, or any positions on the globe.
+export const slicePose = [
+    -Math.atan2(sectionNormal.x, sectionNormal.z) * T.MathUtils.RAD2DEG,
+    Math.asin(sectionNormal.y) * T.MathUtils.RAD2DEG,
+    0,
+];
+export const modeledWall = Math.round(100 * (1 - innerRadius)) / 2;
+export const emptyPercent = (wall) => 100 - 2 * wall;
+
 const glsl = (v) => v.toFixed(6);
 const normal = `vec3(${sectionNormal.toArray().map(glsl).join(",")})`;
 
@@ -36,8 +46,9 @@ const vertexShader =
     sectionClip +
     `
 varying vec3 localP;
+uniform float sampleBore;
 void main(){
-    float offset=sectionOffset();
+    float offset=sampleBore>0. ? 0. : sectionOffset();
     float size=sqrt(max(0.,${glsl(sectionRadius ** 2)}-offset*offset));
     localP=position*size+${normal}*offset;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(localP,1.);
@@ -79,20 +90,22 @@ float sectionShaft(vec3 p){
 // Everything between them is a model. No source shows these layers.
 const fragmentShader = `
 varying vec3 localP;
+uniform float sampleBore;
 void main(){
     vec3 p=localP;
     float span=footprint(p);
     float r=length(p);
     // Overlap the faceted lining by less than a pixel.
-    if(r<${glsl(innerRadius - 0.0004)})discard;
+    float bore=sampleBore>0. ? sampleBore : ${glsl(innerRadius)};
+    if(r<bore-.0004)discard;
     vec3 q=p/r;
     float height=sectionHeight(q);
     if(r>height)discard;
     float edge=min(height-r,sectionShaft(p));
     if(edge<0.)discard;
 
-    float inner=max(0.,r-${glsl(innerRadius)});
-    float depth=clamp(inner/(height-${glsl(innerRadius)}),0.,1.);
+    float inner=max(0.,r-bore);
+    float depth=clamp(inner/(height-bore),0.,1.);
     Mineral m=mineral(p,span);
 
     // Old faults break the shell into blocks that slipped past each other.
