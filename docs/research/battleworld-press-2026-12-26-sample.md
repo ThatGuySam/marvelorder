@@ -37,6 +37,19 @@ Here’s the wrinkle. The [preview of 2015’s *Planet Hulk* #1](https://comicbo
 
 </details>
 
+<details>
+<summary>Avengers: Doomsday spoilers · The arena without an address</summary>
+
+![The Battleworld viewer labels the fighting pits of Helios as a fan estimate. A gold ring sits on the dark lip of an amber basin.](battleworld-press/helios.jpg)
+
+**What we hear.** [Reed names the fighting pits of Helios](https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards). That gives us a name and an activity.
+
+**What we can compare.** [David Harth at ComicBook.com](https://comicbook.com/movies/list/every-battleworld-realm-in-secret-wars-explained-and-which-ones-we-know-already-exist-in-the-mcu/) points to the Killiseum, a comics arena in Doomstadt. [Eric Diaz at Nerdist](https://nerdist.com/article/avengers-doomsday-3-battleworld-domains-explained-secret-wars/) sees a possible connection to Heliopolis and Egyptia in the name. Neither comparison supplies a location on this globe.
+
+**What the maker chose.** The curved rim encloses an amber basin like the wall of an arena. That resemblance is the entire case for the pin at the center of the picture. [Open Helios](https://marvelorder.com/battleworld/?finish=color#helios) and press + twice to see the same view. Where else could it go?
+
+</details>
+
 ---
 
-**About the images.** MarvelOrder fan renders, cropped from the [earlier](https://github.com/ThatGuySam/marvelorder/tree/ec54fbda642eb6cd68b8ab361b9ce18f92e2c860/preview/battle) and [revised](https://github.com/ThatGuySam/marvelorder/tree/49cb33dcfb17de6848a5992935f30cdcbd377942/preview/battle) browser models. Both use the same front and rear camera angles and scale. Terrain, light and materials also changed between builds. The project used AI-assisted coding. MarvelOrder is independent of Marvel. The stills come from the model and contain no film frames or reference photos.
+**About the images.** MarvelOrder fan renders from the [earlier](https://github.com/ThatGuySam/marvelorder/tree/ec54fbda642eb6cd68b8ab361b9ce18f92e2c860/preview/battle) and [revised](https://github.com/ThatGuySam/marvelorder/tree/49cb33dcfb17de6848a5992935f30cdcbd377942/preview/battle) browser models. Both use the same front and rear camera angles and scale. Terrain, light and materials also changed between builds. The project used AI-assisted coding. MarvelOrder is independent of Marvel. The stills come from the model and contain no film frames or reference photos.

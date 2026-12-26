@@ -155,3 +155,15 @@ Q1 covers direct reporting, Q2 comparable projects, Q3 professional routes and r
 | 147 | link | read | [It’s Nice That · Jenny Brewer, 17 Mar 2021](https://www.itsnicethat.com/news/decentralise-somerset-house-young-producers-collective-digital-170321) | Q2 | Shows the reader creating a new drawing using culturally significant objects as brushes. Highlights an action the visitor can perform. |
 | 148 | link | read | [It’s Nice That · Jenny Brewer profile](https://www.itsnicethat.com/authors/jenny-brewer) | Q3 | Oversees editorial and directs project owners to the submissions guide separately from writing pitches. Links recent work. |
 | 149 | link | blocked | [Maps Mania · old blog contact lead](https://googlemapsmania.blogspot.com/2007/04/new-to-google-maps-mania.html?showComment=1182704160000) | Q3 | The comment permalink was inaccessible and too old to establish an active contact route. |
+
+## Project checks
+
+These are primary materials for reproducing the illustrations and verifying proposed links. They are separate from the editorial reading count. The live page itself is listed once above.
+
+| # | Kind | Status | Source | Question | What it gave |
+| --- | --- | --- | --- | --- | --- |
+| 150 | link | project check | [Two finishes · December 24](https://github.com/ThatGuySam/marvelorder/commit/74699a350c96cb1a5b6a6ad0c87e12724f45591a) | Q5 | The release title and date establish what changed, without implying a duration for the project. |
+| 151 | link | project check | [Shared shell · December 25](https://github.com/ThatGuySam/marvelorder/commit/c22a8409623c936e61c501839c120ce16bad2238) | Q5 | The follow-up records a third finish on the same shell. |
+| 152 | link | project check | [Earlier model · far side assumption](https://github.com/ThatGuySam/marvelorder/blob/ec54fbda642eb6cd68b8ab361b9ce18f92e2c860/preview/battle/plates.mjs#L176-L179) | Q4 | The maker initially assigned a metallic assembly to the reverse. Rebuilt that revision and photographed front and back to check what a reader would see. |
+| 153 | link | project check | [Full color · film example](https://marvelorder.com/battleworld/?finish=color#helios) | Q5 | At 390 × 844, ten named destinations opened the expected cards, including Helios. Tested each independently. A named point keeps its fan estimate label. |
+| 154 | link | project check | [Interior preset](https://marvelorder.com/battleworld/?view=core) | Q5 | The generated embed URL kept the named interior preset. A custom turn and zoom were lost when tried separately. |
