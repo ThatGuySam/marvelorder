@@ -73,12 +73,37 @@ In globe radii, the depth test saw a ledge at +0.837, the wall behind the amber 
 ### How the layers work
 
 - [The terrain generator](../../preview/battle/plates.mjs) computes one repeatable set of channels for energy, fracture distance, relief and fine grain. [The raised pieces](../../preview/battle/shards.js) cast shadows. [The finishes](../../preview/battle/finishes.js) give the same edges chipped gold, exposed rock or reflected light on brushed metal.
-- [The loader](../../preview/battle/refinement.js) starts with a 1024 × 512 map (1.11 MB). Each value averages one channel of a 4 × 4 block of the 4096 × 2048 map (12.64 MB). Above 460 device pixels of projected radius, capable GPUs load the larger map and blend in its detail over 320 ms. When supported, a [browser worker](../../preview/battle/texels.js) prepares the four channels off the main thread. If it cannot decode them, the bitmap and image paths reuse the download. The geometry retains the same heights. A failed request leaves the base and procedural layers visible. Reduced motion skips the fade.
+- [The loader](../../preview/battle/refinement.js) starts with a 1024 × 512 map (1.11 MB). Each value averages one channel of a 4 × 4 block of the 4096 × 2048 map (12.64 MB). Above 460 device pixels of projected radius, capable GPUs load the larger map and blend in its detail over 320 ms. A [browser worker](../../preview/battle/texels.js) unpacks the four fields off the main thread when available. If the worker fails, the viewer reuses the same download. The geometry retains the same heights. A failed request leaves the base and procedural layers visible. Reduced motion skips the fade.
 - [The mesh](../../preview/battle/tiles.js) divides the globe into 28 × 14 patches. It skips hidden patches, subdivides the visible ones as the globe fills the screen and blends the new vertices out of their parent triangles. [The material](../../preview/battle/detail.js) computes up to nine bands of relief per visible pixel according to its footprint. Rock, ice and weather stay in place during a pan across the seam or a pole.
 - [The night side](../../preview/battle/night.js) has 308 primary lights, 4,177 satellites and 13,749 fine points. The brightest groups follow the photographs. Individual branches and the rear settlements are estimates. Lamps on raised pieces follow the highest triangle at each traced point. They illuminate nearby ridges.
 - [The event picker](../../preview/battle/sites.js) samples visible depth on a 64 × 64 grid after the camera settles. Each [impact](../../preview/battle/events.js) stays on its rock during a drag. At most two waves travel together. An incoming beam ends on the sampled ground. An outgoing beam leaves no wave.
 - [The firebird](../../preview/battle/firebird.js) is an original effect. Curved strips form the neck, crest, wings and tail. The launch site can shift a short distance to clear a nearby cliff. The strips, light and falling embers follow the globe as it turns. The opening links use a repeatable flight and blast so the timing of texture downloads cannot change the shot.
 - [The renderer](../../preview/battle/backdrop.js) can reuse up to 64 MiB of stationary color and depth. On large screens it reduces the cost of soft smoke while keeping the ground, sparks and pressure fronts sharp. Screens beyond the cache limit draw the steady green light and sample a smaller depth pass for placing impacts. If fine detail arrives during a battle over stationary terrain, the renderer updates a soft strip of the cached view at a time. A change of pose or finish refreshes the whole view. During a gesture or texture transition, the viewer keeps the latest camera input and skips intermediate frames while the GPU is busy. It recovers full drawing resolution at rest, up to 2.5× pixel density. The streaming thresholds follow the full resolution throughout.
+
+### When gold or blue covers the globe
+
+[Compare three matching views before and after the fix](battleworld-v2/finishes.jpg). These are renders from headless WebKit at a phone viewport. The original phone photos stay private.
+
+The 4K worker used to ask an image decoder for RGBA or BGRA pixels. In WebKit, it got back color values multiplied by the fourth byte. [WebKit’s decoder](https://github.com/WebKit/WebKit/blob/7040d58fe3bd/Source/WebCore/Modules/webcodecs/WebCodecsImageDecoder.cpp#L111) requests premultiplied pixels. On this globe the fourth byte stores grain. Multiplying the green channel by grain put almost the entire surface inside a fracture. White & gold showed gilt or deep bronze and Metal showed the dark blue of the trench. The raised plates and polar caps use separate rules, which explains why they stayed visible.
+
+The [decoder](../../preview/battle/packed.js) now reads the four fields directly from the PNG that the terrain generator writes. As the bytes decompress, it reconstructs one scanline at a time and writes it into the upload buffer, southern row first for WebGL. The [loader](../../preview/battle/refinement.js) rejects the old worker’s output. If the worker is unavailable, the browser uploads the image directly as it does for the base map.
+
+Run these checks from `preview/battle` with the project dependencies, Playwright Core and matching browser binaries.
+
+- `node build.mjs` generates the complete viewer. `node --test *.test.mjs` checks the four channels, row order, malformed inputs and terrain behavior.
+- `node verify.cjs` runs Chromium with a simulated premultiplication fault, checks the worker against an independent decode and exercises both fallback paths. It also covers the rest of the viewer.
+- `node verify.cjs --webkit` runs the phone regression on WebKit’s own decoder path without simulating the failure. Set `BATTLE_EVIDENCE` to an existing output directory to keep the screenshots.
+
+The test holds the 4K response, rotates to the Metal view and measures the same disc before and after the upgrade. It then switches to White & gold, zooms out to 0.73× and checks two angles. The percentages below count color samples inside 86% of the radius. Each percentage applies to that particular camera angle.
+
+| View in WebKit | Before | After |
+|---|---:|---:|
+| Metal, dark blue before 4K | 21.2% | 21.2% |
+| Metal, dark blue after 4K | 69.8% | 21.0% |
+| East side, gold | 86.9% | 9.0% |
+| West side, pale stone | 27.7% | 89.5% |
+
+The four channels also matched all 33,554,432 bytes of the independently decoded 4K image. The headless check covers the rendering engine. A physical iPhone can still differ in memory and frame timing.
 
 ### Impact scale and timing
 
@@ -120,7 +145,7 @@ The 19 close-ups include the lit shelf and the lower gold seam. Moving the camer
 
 We sampled 520 ordinary impacts and 520 firebird launches in each of eight views. All 8,320 sites touched visible rock. On the night side, 390 ordinary impacts and 400 firebird launches fell outside the central quarter of the screen. Looking through the main opening, 269 ordinary impacts and 217 firebirds started on the far side of the center.
 
-For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 192 frames with a fixed camera. The browser test follows both linked blasts through a change of finish, checks that the waves slow down and confirms that each expires on time. The viewer prepares the effects while the high-resolution map loads. The two replays show the terrain for about 0.7 seconds if it is ready. With a slow connection they can launch on the base map after 1.6 seconds. A blend already in progress finishes first. Very late texture uploads can still interrupt a few frames. Phone checks use Chromium emulation. Pinch, rotation and frame pacing on physical iPhone Safari still need a device check.
+For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 192 frames with a fixed camera. The browser test follows both linked blasts through a change of finish, checks that the waves slow down and confirms that each expires on time. The viewer prepares the effects while the high-resolution map loads. The two replays show the terrain for about 0.7 seconds if it is ready. With a slow connection they can launch on the base map after 1.6 seconds. A blend already in progress finishes first. Very late texture uploads can still interrupt a few frames. The phone checks use Chromium emulation and a [WebKit finish test](#when-gold-or-blue-covers-the-globe). Pinch, rotation and frame pacing on physical iPhone Safari still need a device check.
 
 ## What belongs where
 

@@ -4,7 +4,7 @@ process.chdir(import.meta.dirname);
 const outdir = process.env.BATTLE_OUT || "dist/v2";
 await mkdir(outdir, { recursive: true });
 await build({
-    entryPoints: ["orbit.js"],
+    entryPoints: ["orbit.js", "texels.js"],
     bundle: true,
     minify: true,
     format: "esm",
@@ -13,7 +13,6 @@ await build({
 });
 for (const file of [
     "index.html",
-    "texels.js",
     "atlas.css",
     "../site/bebas.ttf",
     "../site/OFL.txt",

@@ -1,4 +1,4 @@
-const { chromium } = require("playwright-core");
+const { chromium, webkit } = require("playwright-core");
 const fs = require("node:fs");
 const server = require("node:http").createServer((req, res) => {
     const file = req.url.slice(1).split("?")[0] || "index.html";
@@ -266,42 +266,43 @@ async function verifyZoom(browser, url, assert) {
                 ? process.env.BATTLE_EVIDENCE + "/core.png"
                 : undefined,
         });
-        // Check all the map channels through the actual shader. A bitmap
-        // flipped twice or premultiplied would move the faults and colors.
-        if (await page.evaluate(() => typeof ImageDecoder === "function")) {
+        assert.ok(
+            await page.evaluate(() => window.packedMap),
+            "Missing transfer from the map worker"
+        );
+        // An old cached worker can still send a full-sized array of
+        // altered channels. Reject it and reuse the downloaded PNG.
+        let workers = 0;
+        await page.route("**/texels.js", (route) => {
+            workers++;
+            return route.fulfill({
+                contentType: "text/javascript",
+                body: `onmessage = () => {
+                    const width=4096, height=2048;
+                    const pixels=new Uint8Array(width*height*4);
+                    postMessage({width,height,pixels}, [pixels.buffer]);
+                }`,
+            });
+        });
+        for (const reason of ["stale worker", "no decompressor"]) {
+            if (reason === "no decompressor") {
+                await page.addInitScript(() => {
+                    window.DecompressionStream = undefined;
+                });
+            }
+            seen.length = 0;
+            await page.reload();
+            await page.waitForFunction(() => window.frameState?.fine === 1);
+            assert.equal(workers, 1);
+            assert.ok(!(await page.evaluate(() => window.packedMap)), reason);
+            assert.deepEqual(seen, ["base.png", "plates.png"]);
             assert.ok(
-                await page.evaluate(() => window.packedMap),
-                "Missing transfer from the map worker"
+                detailed.equals(await page.screenshot()),
+                "Terrain changed with " + reason
             );
         }
-        await page.addInitScript(() => {
-            window.ImageDecoder = undefined;
-        });
-        seen.length = 0;
-        await page.reload();
-        await page.waitForFunction(() => window.frameState?.fine === 1);
-        assert.deepEqual(seen, ["base.png", "plates.png"]);
-        assert.ok(
-            detailed.equals(await page.screenshot()),
-            "Data and bitmap paths have different terrain"
-        );
-        await page.addInitScript(() => {
-            window.createImageBitmap = async () => {
-                window.rejectedOptions = true;
-                throw new Error("Bitmap options unavailable");
-            };
-        });
-        seen.length = 0;
-        await page.reload();
-        await page.waitForFunction(() => window.frameState?.fine === 1);
-        assert.ok(await page.evaluate(() => window.rejectedOptions));
-        assert.deepEqual(seen, ["base.png", "plates.png"]);
-        assert.ok(
-            detailed.equals(await page.screenshot()),
-            "Bitmap and image have different terrain"
-        );
         console.log(
-            "PASS identical 4K terrain from the worker, bitmap and image fallbacks with one download per page"
+            "PASS identical 4K terrain after a stale worker and without decompression, one download per map"
         );
         console.log(
             "PASS core angle and focus, 4K, phone reset and desktop resize"
@@ -418,6 +419,215 @@ function observeTerrain(page) {
                 window.activity.cached++;
         };
     });
+}
+
+// The fourth byte is a terrain field. An image decoder can multiply the
+// other three by it without throwing. Reproduce this on both image routes
+// so that a successful upload alone cannot pass the phone regression.
+async function verifyFinishes(browser, url, assert) {
+    const sharp = require("sharp");
+    const page = await browser.newPage({
+        viewport: { width: 430, height: 776 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+    });
+    let release;
+    const held = new Promise((resolve) => {
+        release = resolve;
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    try {
+        await observeTerrain(page);
+        await page.route("**/plates.png", async (route) => {
+            await held;
+            await route.continue();
+        });
+        // WebKit exercises its native decode path. Inject the same failure
+        // on Chromium so the ordinary test run reproduces it too.
+        if (browser.browserType() === chromium) {
+            await page.route("**/texels.js", async (route) => {
+                const response = await route.fetch();
+                const inject = () => {
+                    if (typeof VideoFrame === "undefined") return;
+                    const copy = VideoFrame.prototype.copyTo;
+                    VideoFrame.prototype.copyTo = async function (
+                        bytes,
+                        ...args
+                    ) {
+                        const layout = await copy.call(this, bytes, ...args);
+                        for (let i = 0; i < bytes.length; i += 4)
+                            for (let c = 0; c < 3; c++)
+                                bytes[i + c] = Math.round(
+                                    (bytes[i + c] * bytes[i + 3]) / 255
+                                );
+                        return layout;
+                    };
+                };
+                await route.fulfill({
+                    response,
+                    body: "(" + inject + ")();\n" + (await response.text()),
+                });
+            });
+            await page.addInitScript(() => {
+                const bitmap = window.createImageBitmap;
+                window.createImageBitmap = (blob, options) =>
+                    bitmap(blob, {
+                        ...options,
+                        premultiplyAlpha: "premultiply",
+                    });
+            });
+        }
+        // Compare all four channels at upload, including texels that
+        // happen to be on the far side in the captures below.
+        await page.addInitScript(() => {
+            const gl = WebGL2RenderingContext.prototype;
+            const upload = gl.texSubImage2D;
+            gl.texSubImage2D = function (...args) {
+                const bytes = args.at(-1);
+                if (bytes?.byteLength === 4096 * 2048 * 4)
+                    window.terrainHash = crypto.subtle
+                        .digest("SHA-256", bytes)
+                        .then((hash) => Array.from(new Uint8Array(hash)));
+                return upload.apply(this, args);
+            };
+        });
+        await page.goto(url + "?pins=0&finish=metal");
+        await page.waitForFunction(() => window.activity.terrain > 0);
+        const radius = 430 * 0.445;
+        let yaw = 0,
+            pitch = 0;
+        const orbit = async (a, b, zoom = 1) => {
+            const scale = (radius * zoom * Math.PI) / 180;
+            const n = await page.evaluate(() => activity.terrain);
+            await page.mouse.move(214, 401);
+            await page.mouse.down();
+            await page.mouse.move(
+                214 + scale * (a - yaw),
+                401 + scale * (b - pitch)
+            );
+            await page.mouse.up();
+            yaw = a;
+            pitch = b;
+            await page.waitForFunction(
+                (n) =>
+                    activity.terrain > n &&
+                    document.querySelector("#stage canvas").width ===
+                        innerWidth * 2.5,
+                n
+            );
+        };
+        const sample = async (name, zoom = 1) => {
+            // Average small patches inside the visible disc. Exclude the
+            // limb and controls so resizing at rest cannot hide a flood.
+            const half = Math.floor(radius * zoom * 0.86);
+            const png = await page.screenshot({
+                scale: "css",
+                path: process.env.BATTLE_EVIDENCE
+                    ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
+                    : undefined,
+            });
+            const pixels = await sharp(png)
+                .extract({
+                    left: 215 - half,
+                    top: 400 - half,
+                    width: 2 * half,
+                    height: 2 * half,
+                })
+                .resize(48, 48)
+                .removeAlpha()
+                .raw()
+                .toBuffer();
+            let n = 0,
+                ivory = 0,
+                blue = 0,
+                gold = 0;
+            for (let i = 0; i < 48 * 48; i++) {
+                if (
+                    ((i % 48) - 23.5) ** 2 + (Math.floor(i / 48) - 23.5) ** 2 >
+                    24 ** 2
+                )
+                    continue;
+                const r = pixels[i * 3],
+                    g = pixels[i * 3 + 1],
+                    b = pixels[i * 3 + 2];
+                if (
+                    Math.min(r, g, b) > 115 &&
+                    Math.max(r, g, b) - Math.min(r, g, b) < 20
+                )
+                    ivory++;
+                if (r < 65 && b > r * 1.6 && b > g + 18) blue++;
+                if (r > 85 && r > 1.25 * b && r > g + 12) gold++;
+                n++;
+            }
+            const coverage = {
+                ivory: ivory / n,
+                blue: blue / n,
+                gold: gold / n,
+            };
+            const percent = (fraction) => (100 * fraction).toFixed(1) + "%";
+            console.log(
+                name,
+                "navy",
+                percent(coverage.blue),
+                "stone",
+                percent(coverage.ivory),
+                "gold",
+                percent(coverage.gold)
+            );
+            return coverage;
+        };
+        // Fitted from the three phone views. The 4K map must stay valid
+        // after returning to the minimum zoom and changing the finish.
+        await orbit(44.85, -16.8);
+        const base = await sample("metal-base");
+        const request = page.waitForResponse("**/plates.png");
+        release();
+        await page.waitForFunction(() => activity.fine === 1);
+        const metal = await sample("metal-detailed");
+        await page.click("#gold");
+        await page.click("#minus");
+        await orbit(60.5, 20.5, 0.73);
+        const front = await sample("gold-front", 0.73);
+        await orbit(-72, 17.5, 0.73);
+        const back = await sample("gold-rear", 0.73);
+        // Healthy renders give about 21% navy, 89% stone and 7–9%
+        // gilt. Premultiplication produces 70% navy and up to 87% gilt.
+        assert.ok(
+            base.blue > 0.08 &&
+                base.blue < 0.35 &&
+                Math.abs(base.blue - metal.blue) < 0.05,
+            "Metal flooded after the detailed map arrived"
+        );
+        for (const view of [front, back]) {
+            assert.ok(
+                view.ivory > 0.7 && view.gold > 0.01 && view.gold < 0.22,
+                "White stone or gold coverage changed"
+            );
+        }
+        const source = await sharp(await (await request).body())
+            .flip()
+            .raw()
+            .toBuffer();
+        const expected = require("node:crypto")
+            .createHash("sha256")
+            .update(source)
+            .digest();
+        assert.deepEqual(
+            await page.evaluate(() => window.terrainHash),
+            Array.from(expected),
+            "4K texture channels changed before upload"
+        );
+        assert.deepEqual(errors, []);
+        console.log(
+            "PASS phone finish coverage before and after refinement, rotation and zoom-out"
+        );
+    } finally {
+        release();
+        await page.close();
+    }
 }
 
 // Mobile layout can expand to fit an oversized canvas, even when the screen
@@ -1204,18 +1414,23 @@ async function verifyTerrain(browser, url, assert) {
 server.listen(0, "127.0.0.1", async () => {
     let browser;
     try {
-        browser = await chromium.launch({
-            executablePath: "/usr/bin/chromium",
-            args: process.env.HARDWARE
-                ? ["--no-sandbox", "--enable-gpu", "--use-angle=gl-egl"]
-                : [
-                      "--no-sandbox",
-                      "--use-angle=swiftshader",
-                      "--enable-unsafe-swiftshader",
-                  ],
-        });
+        const checkWebKit = process.argv.includes("--webkit");
+        browser = checkWebKit
+            ? await webkit.launch()
+            : await chromium.launch({
+                  executablePath: "/usr/bin/chromium",
+                  args: process.env.HARDWARE
+                      ? ["--no-sandbox", "--enable-gpu", "--use-angle=gl-egl"]
+                      : [
+                            "--no-sandbox",
+                            "--use-angle=swiftshader",
+                            "--enable-unsafe-swiftshader",
+                        ],
+              });
         const assert = require("node:assert/strict");
         const origin = "http://127.0.0.1:" + server.address().port + "/";
+        await verifyFinishes(browser, origin, assert);
+        if (checkWebKit) return;
         await verifyZoom(browser, origin, assert);
         await verifyLights(browser, origin, assert);
         await verifyPhone(browser, origin, assert);

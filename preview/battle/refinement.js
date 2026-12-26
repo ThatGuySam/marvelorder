@@ -18,7 +18,16 @@ async function rawMap(blob) {
             worker.onmessageerror = worker.onerror = reject;
             worker.postMessage(blob);
         });
-        if (!map) return null;
+        // A cached worker from before the raw decoder can return a
+        // correctly sized but premultiplied map. Never blend that into view.
+        if (
+            !map?.raw ||
+            map.width !== 4096 ||
+            map.height !== 2048 ||
+            !(map.pixels instanceof Uint8Array) ||
+            map.pixels.byteLength !== map.width * map.height * 4
+        )
+            return null;
         const texture = new T.DataTexture(map.pixels, map.width, map.height);
         texture.magFilter = T.LinearFilter;
         texture.minFilter = T.LinearMipmapLinearFilter;
@@ -32,39 +41,27 @@ async function rawMap(blob) {
     }
 }
 
-// Decode before uploading the large map. Its alpha stores terrain data,
-// so multiplying RGB by it would move both faults and lights. WebGL ignores
-// unpack flags for bitmaps, including the vertical flip used for images.
+// Use the same direct image upload as base.png if workers or raw inflate
+// are unavailable. ImageBitmap can lose RGB even with premultiplyAlpha
+// set to "none". Reuse the download if the worker could not read it.
 export async function loadTerrainDetail(loader) {
     const url = "plates.png";
-    if (typeof createImageBitmap !== "function") return loader.loadAsync(url);
+    if (
+        typeof DecompressionStream !== "function" ||
+        typeof Worker !== "function"
+    )
+        return loader.loadAsync(url);
     const response = await fetch(url);
     if (!response.ok) throw new Error("Could not load terrain detail");
     const data = await response.blob();
-    if (typeof ImageDecoder === "function" && typeof Worker === "function") {
-        const texture = await rawMap(data);
-        if (texture) return texture;
-    }
-    let image;
+    const texture = await rawMap(data);
+    if (texture) return texture;
+    const src = URL.createObjectURL(data);
     try {
-        image = await createImageBitmap(data, {
-            imageOrientation: "flipY",
-            colorSpaceConversion: "none",
-            premultiplyAlpha: "none",
-        });
-    } catch {
-        // Reuse the same download if the decoder rejects these options.
-        const src = URL.createObjectURL(data);
-        try {
-            return await loader.loadAsync(src);
-        } finally {
-            URL.revokeObjectURL(src);
-        }
+        return await loader.loadAsync(src);
+    } finally {
+        URL.revokeObjectURL(src);
     }
-    const texture = new T.Texture(image);
-    texture.flipY = false;
-    texture.needsUpdate = true;
-    return texture;
 }
 
 // A 1024-wide cylindrical map resolves about 163 pixels per radius at

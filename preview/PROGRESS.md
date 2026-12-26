@@ -1554,3 +1554,74 @@ The production build is 356cb07. The browser runs used Chromium on
 this machine. The next useful device check is to open ?view=phoenix
 on iPhone Safari, try the first load on cellular, then switch to Metal
 and pinch while the front crosses the ledge.
+
+### Dec 25 · White & gold and Metal on iPhone
+
+Sam sent two zoomed-out White & gold views and a Metal view with Egyptia
+on the right. Most of the sphere has the finish normally used inside
+fractures. The raised pieces and polar caps still show stone. The pins
+put the Metal camera near +44.85° yaw and −16.8° pitch at 1×.
+
+q25277 matched the nine deployed hashes and two rebuilds of 356cb07.
+Saved the prior release under .artifacts/battle/globe/review/channels/previous.
+q25282 found 85% of each original map above the 0.526 land threshold.
+Treating the fourth channel as opacity leaves six such samples in the
+large map. Compare the release under simulated decoder failures at the
+phone angles, prove a test fails, then verify the fix against normal
+rendering. Keep the supplied images private.
+
+### Reproducing the finish regression
+
+q25281 reproduced the dark blue finish in Chromium by multiplying color
+by the fourth channel. A missing upload produced visibly darker plates.
+The WebKit driver on that run mismatched the installed browser. q25300
+used the matching driver and reproduced the bug in native headless WebKit
+with the unmodified release. The worker returned premultiplied BGRA.
+The green average fell from 138.86 to 64.55 and just three of 8,388,608
+samples remained above 0.526. ImageBitmap also lost precision. Direct
+image upload preserved all four fields.
+
+q25293 fitted the two White & gold angles. q25302 confirmed that two
+healthy runs of the original Chromium build agreed. q25312 reproduced
+the phone failure in WebKit and q25345 ran the final regression against
+the saved release. Both native WebKit and Chromium with simulated
+premultiplication failed it. In WebKit, navy covered 21.2% on the base
+map and 69.8% after the upgrade. The two White & gold views had 86.9%
+gold on the east side and 27.7% pale stone on the west.
+
+### Preserving all four fields
+
+The packed.js reader inflates the generator’s single IDAT and restores
+Sub prediction on each scanline, south first in the upload. texels.js
+runs it off the page. refinement.js accepts only the new worker format.
+It reuses the download through the base map’s direct image path after
+a worker failure. A browser without workers or native deflate goes
+straight to that path. Both PNGs, the shaders and the effects are unchanged.
+
+q25320 matched all 33,554,432 terrain bytes. q25327 passed the phone
+checks with raw data, a stale worker and a missing decompressor.
+q25336 passed all 43 tests, ten shader pairs, both corner checks, ui-check,
+19 small layouts, the browser suite and six partial updates. All 19 prior
+settled views and the four new phone captures matched healthy Chromium
+renders exactly. In WebKit the detailed map gave 21.0% navy, 9.0% gold
+on the east side and 89.5% pale stone on the west. The checks used
+Playwright Core 1.66.0 with headless WebKit 2405 and system Chromium.
+The phone poses use 430 × 776 at 3×. No physical phone was controlled.
+
+The candidate hashes are in channels/check1/release.sha256. Check the
+fallback on WebKit, compare the two builds at the phone angles, exercise
+a delayed map during the firebird and verify the guide before release.
+
+q25348 confirmed all three finishes and both gold angles were identical
+in WebKit with the worker, without a worker and without native deflate.
+With the 4K response held for 2.6 seconds, the phone and desktop firebirds
+stayed anchored. Median frame time was 33.3 ms and the longest gaps were
+88 and 117 ms. The guide’s 16 generated images and 43 local references
+passed. The comparison uses only rendered captures.
+
+Sam approved publishing Battleworld alone after the checks passed.
+Before deploying, verify channels/check1/release.sha256, confirm that
+6b1a14ba-06f8-4613-89cf-edcab35448c9 is still active at 100% and check
+the two route patterns. Only orbit.js and texels.js should change.
+Afterward confirm the version, hashes, phone views and fallback behavior
+against production.
