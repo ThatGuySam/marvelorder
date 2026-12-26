@@ -421,6 +421,22 @@ function observeTerrain(page) {
     });
 }
 
+// Let the browser present the last WebGL draw before reading the page.
+async function settledShot(page, name, scale = "device") {
+    await page.evaluate(
+        () =>
+            new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve))
+            )
+    );
+    return page.screenshot({
+        scale,
+        path: process.env.BATTLE_EVIDENCE
+            ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
+            : undefined,
+    });
+}
+
 // The fourth byte is a terrain field. An image decoder can multiply the
 // other three by it without throwing. Reproduce this on both image routes
 // so that a successful upload alone cannot pass the phone regression.
@@ -448,6 +464,9 @@ async function verifyFinishes(browser, url, assert) {
         // WebKit exercises its native decode path. Inject the same failure
         // on Chromium so the ordinary test run reproduces it too.
         if (browser.browserType() === chromium) {
+            // SwiftShader can take over 45 seconds to present the first
+            // high-density phone frame on a shared CPU.
+            if (!process.env.HARDWARE) page.setDefaultTimeout(150_000);
             await page.route("**/texels.js", async (route) => {
                 const response = await route.fetch();
                 const inject = () => {
@@ -501,9 +520,19 @@ async function verifyFinishes(browser, url, assert) {
             pitch = 0;
         const orbit = async (a, b, zoom = 1) => {
             const scale = (radius * zoom * Math.PI) / 180;
-            const n = await page.evaluate(() => activity.terrain);
             await page.mouse.move(214, 401);
             await page.mouse.down();
+            // A finish or zoom draw can land between mouse-down and the
+            // actual drag. Only count frames drawn after the new pose.
+            await page.evaluate(() => {
+                addEventListener(
+                    "pointermove",
+                    () => {
+                        activity.sizes.length = 0;
+                    },
+                    { once: true }
+                );
+            });
             await page.mouse.move(
                 214 + scale * (a - yaw),
                 401 + scale * (b - pitch)
@@ -512,23 +541,14 @@ async function verifyFinishes(browser, url, assert) {
             yaw = a;
             pitch = b;
             await page.waitForFunction(
-                (n) =>
-                    activity.terrain > n &&
-                    document.querySelector("#stage canvas").width ===
-                        innerWidth * 2.5,
-                n
+                () => activity.sizes.at(-1) === innerWidth * 2.5
             );
         };
         const sample = async (name, zoom = 1) => {
             // Average small patches inside the visible disc. Exclude the
             // limb and controls so resizing at rest cannot hide a flood.
             const half = Math.floor(radius * zoom * 0.86);
-            const png = await page.screenshot({
-                scale: "css",
-                path: process.env.BATTLE_EVIDENCE
-                    ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
-                    : undefined,
-            });
+            const png = await settledShot(page, name, "css");
             const pixels = await sharp(png)
                 .extract({
                     left: 215 - half,
@@ -1430,7 +1450,7 @@ server.listen(0, "127.0.0.1", async () => {
         const assert = require("node:assert/strict");
         const origin = "http://127.0.0.1:" + server.address().port + "/";
         await verifyFinishes(browser, origin, assert);
-        if (checkWebKit) return;
+        if (checkWebKit || process.argv.includes("--finishes")) return;
         await verifyZoom(browser, origin, assert);
         await verifyLights(browser, origin, assert);
         await verifyPhone(browser, origin, assert);
@@ -1449,22 +1469,7 @@ server.listen(0, "127.0.0.1", async () => {
         });
         await page.goto(origin + "?embed=1");
         await page.waitForSelector("[data-phase=orbit]");
-        const snap = async (name) => {
-            await page.evaluate(
-                () =>
-                    new Promise((r) =>
-                        requestAnimationFrame(() =>
-                            requestAnimationFrame(() => r(true))
-                        )
-                    )
-            );
-            const image = await page.screenshot({
-                path: process.env.BATTLE_EVIDENCE
-                    ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
-                    : undefined,
-            });
-            return image;
-        };
+        const snap = (name) => settledShot(page, name);
         for (const selector of ["header a", "footer small"]) {
             assert.ok(await page.isVisible(selector));
         }

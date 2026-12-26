@@ -1625,3 +1625,67 @@ Before deploying, verify channels/check1/release.sha256, confirm that
 the two route patterns. Only orbit.js and texels.js should change.
 Afterward confirm the version, hashes, phone views and fallback behavior
 against production.
+
+### Finish deployment
+
+q25349 confirmed the nine candidate hashes, the prior version at 100%
+and the two Battleworld routes. Cloudflare published d416730 as
+d9a64dc1-9189-4bd8-a515-914954379859 on marvelorder-battleworld.
+It uploaded only orbit.js and texels.js and reused seven identical files.
+Next verify traffic, assets and opening links, then compare the deployed
+phone views and interaction checks to channels/check1.
+
+### Production finish checks
+
+q25353 verified that all traffic went to d9a64dc1-9189-4bd8-a515-914954379859.
+All nine file hashes, eleven opening links and the slash redirect matched.
+Live WebKit passed the texture hash and the three finish measurements.
+One gold capture differed from the preview in fine texture. q25358
+localized the difference to the globe. q25366 matched that exact capture
+to the 744-pixel drag buffer. All four WebKit views matched the local
+ones twice after presentation of the 1075-pixel buffer.
+
+q25357 matched all 23 live Chromium screenshots and passed interactions,
+lights, effects, recovery and six interrupted or incremental texture
+updates. The firebird waves lasted 29.93 and 29.92 seconds. With a 2.6 s
+map delay, the longest measured gaps during the flight were 103 ms on
+the phone layout and 117 ms on desktop. These are Linux browser timings.
+
+Use the last terrain draw size and let the full-resolution frame reach
+the screen before measuring the finish. This test-only change requires
+no deployment. Check the old build still fails and the live and local
+views agree in both engines.
+
+### Dec 26 · Checking the settled phone views
+
+q25372 passed all 43 tests, ten shader pairs, the viewer suite and 19
+small layouts. The old build failed in both engines. All 23 Chromium
+views were unchanged. Each engine matched its four live captures.
+
+q25383 hit Chromium’s 30-second screenshot timeout using SwiftShader.
+q25388 timed the first capture at 46.6 seconds on the shared CPU.
+The focused check runs with node verify.cjs --finishes. Its software
+path allows 150 seconds per operation and passed at the original CPU
+limit in q25402. The visual thresholds stayed the same.
+
+q25394 repeated the earlier soft WebKit capture on the west side.
+Its bytes matched the moving buffer exactly. Check the draw recorded
+after the pointer actually moves, then compare repeated captures to
+the verified release.
+
+q25404 reproduced the race. In three of four runs the zoom-out frame
+satisfied the old test before the first draw of the new angle. The
+test now discards draw sizes at the pointer move and waits for the
+1075-pixel frame before capture. Seven runs of the same WebKit sequence
+produced 28 exact matches with the settled live screenshots.
+
+q25415 passed 43 unit tests, the guide and layout checks, and the
+standalone phone regression in software Chromium, hardware Chromium
+and WebKit. Both browser engines rejected the prior release and matched
+the four corresponding live views byte for byte. The nine deployed
+asset hashes still match d416730. The test and guide changes needed
+no second deployment.
+
+For a physical Safari check, reload /battleworld/, rotate Metal with
+Egyptia on the right and inspect the silver surface. Switch to White
+& gold and zoom out. Gold should follow the seams through the turn.

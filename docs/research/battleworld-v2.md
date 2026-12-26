@@ -91,7 +91,8 @@ The [decoder](../../preview/battle/packed.js) now reads the four fields directly
 Run these checks from `preview/battle` with the project dependencies, Playwright Core and matching browser binaries.
 
 - `node build.mjs` generates the complete viewer. `node --test *.test.mjs` checks the four channels, row order, malformed inputs and terrain behavior.
-- `node verify.cjs` runs Chromium with a simulated premultiplication fault, checks the worker against an independent decode and exercises both fallback paths. It also covers the rest of the viewer.
+- `node verify.cjs --finishes` runs the four phone captures in Chromium with a simulated premultiplication fault and checks the worker against an independent decode. Chromium uses software rendering by default. The first capture can take over 45 seconds on a shared CPU.
+- `HARDWARE=1 node verify.cjs` runs the same checks with the machine’s graphics driver, then exercises both fallback paths and the rest of the viewer.
 - `node verify.cjs --webkit` runs the phone regression on WebKit’s own decoder path without simulating the failure. Set `BATTLE_EVIDENCE` to an existing output directory to keep the screenshots.
 
 The test holds the 4K response, rotates to the Metal view and measures the same disc before and after the upgrade. It then switches to White & gold, zooms out to 0.73× and checks two angles. The percentages below count color samples inside 86% of the radius. Each percentage applies to that particular camera angle.
