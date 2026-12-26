@@ -1301,3 +1301,20 @@ the captures in docs/research/battleworld-v2.md. The upper white bend,
 the lower metal opening and the unseen far side remain estimates.
 Check pinch, rotation and frame pacing in Safari on a physical iPhone
 when available. Phone-size Chromium tests passed. No deploy is pending.
+
+## Dec 25 · Smaller ignitions and a rising firebird
+
+Sam asked for an initial diameter of 20–30% with the same vertical
+reach, slower explosions, wide pressure waves and a burst that opens
+into a bird of fire. Start with 25%. Keep effects on visible terrain
+and retain the three registered finishes. The previous shape review
+resolved a second hook on the back, two overlapping pairs of plate
+ends and the missing western bay.
+
+q24394 captured the e55c94a orange impact over the same patch of night
+terrain used for the shell review. Its radius approaches 0.172 globe
+radii in 12 seconds. Keep that reach as a control. The private working
+captures live in .artifacts/battle/globe/review/firebird. Test the new
+footprint before adding the wings, then check the full motion and all
+three materials before a Battleworld-only release. Version
+91886d55-ca02-411d-a5d2-5f8e74aea41d is still live.
