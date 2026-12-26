@@ -119,6 +119,7 @@ export function backdrop(
         material.uniforms.smoke.value = null;
         sites = undefined;
         current = false;
+        firstRow = undefined;
         material.uniforms.backdropColor.value = null;
         material.uniforms.backdropDepth.value = null;
     }
@@ -195,7 +196,42 @@ export function backdrop(
             material.uniforms.backdropDepth.value = cached.depthTexture;
         }
     }
-    function draw(active, moving, changed, update, surge = 0) {
+    // When only the finer map arrives, reuse the existing color and depth
+    // outside a soft strip. The map affects surface shading, never the mesh.
+    // A new camera, finish or buffer interrupts the strip with a full draw.
+    let firstRow;
+    function sharpen() {
+        const amount = lights.refinement.value;
+        if (amount === 0) {
+            if (firstRow !== 0) renderer.initTexture(lights.fine.value);
+            firstRow = 0;
+            return;
+        }
+        if (firstRow === undefined) {
+            capture(cached);
+            return;
+        }
+        const height = Math.ceil(size.y / 14);
+        const next = Math.floor((size.y + height) * amount);
+        const to = Math.min(size.y, next);
+        if (to <= firstRow) return;
+        cached.scissor.set(0, firstRow, size.x, to - firstRow);
+        cached.scissorTest = true;
+        lights.detailBand.value.set(next, height);
+        try {
+            capture(cached);
+        } finally {
+            lights.detailBand.value.set(0, 0);
+            cached.scissorTest = false;
+        }
+        // Keep the neighboring fragments used for screen derivatives
+        // together. Splitting a 2 x 2 group can leave a one-pixel seam.
+        firstRow =
+            amount < 1
+                ? Math.max(0, Math.floor((next - height) / 2) * 2)
+                : undefined;
+    }
+    function draw(active, moving, changed, update, surge = 0, detail = false) {
         material.uniforms.surge.value = surge;
         const composite = active || surge > 0;
         if (changed || moving || !active) sites = undefined;
@@ -214,6 +250,7 @@ export function backdrop(
         allocate();
         if (!current || changed || moving) {
             sites = undefined;
+            firstRow = undefined;
             capture(cached);
             inverse
                 .copy(globe.matrixWorld)
@@ -221,7 +258,7 @@ export function backdrop(
                 .multiply(camera.matrixWorld)
                 .multiply(camera.projectionMatrixInverse);
             current = true;
-        }
+        } else if (detail) sharpen();
         update?.(moving ? null : samples);
         globe.visible = false;
         lights.softParticles.value = true;
@@ -238,8 +275,7 @@ export function backdrop(
         quad.visible = false;
         return true;
     }
-    // Only an opening shot starts with an immediate blast. Let the browser
-    // compile its two different color spaces while the fine terrain loads.
+    // Compile both color spaces during the opening shot's terrain load.
     draw.prepare = async () => {
         renderer.getDrawingBufferSize(size);
         const ready = [renderer.compileAsync(effects, camera, scene)];

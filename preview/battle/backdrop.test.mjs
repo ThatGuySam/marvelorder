@@ -175,3 +175,68 @@ test("prepare the opening for the device's actual render targets and leave the s
         assert.equal(programs.includes("composite screen"), cached);
     }
 });
+
+test("a late map covers every row and a pose change cancels the partial refresh", () => {
+    const scene = new T.Scene(),
+        camera = new T.OrthographicCamera();
+    const globe = new T.Group(),
+        effects = new T.Group();
+    scene.add(globe, effects);
+    const lights = flashUniforms(T);
+    lights.refinement = { value: 0 };
+    lights.fine = { value: new T.Texture() };
+    lights.detailBand = { value: new T.Vector2() };
+    let current,
+        depth,
+        uploads = 0;
+    const updates = [];
+    const renderer = {
+        domElement: new EventTarget(),
+        capabilities: { maxTextureSize: 4096 },
+        getDrawingBufferSize: (size) => size.set(779, 1529),
+        setRenderTarget(target) {
+            current = target;
+        },
+        initTexture(texture) {
+            assert.equal(texture, lights.fine.value);
+            uploads++;
+        },
+        render() {
+            if (!current) return;
+            depth ??= current.depthTexture;
+            assert.equal(current.depthTexture, depth);
+            updates.push(
+                current.scissorTest ? current.scissor.toArray() : "full"
+            );
+        },
+    };
+    const draw = backdrop(renderer, scene, camera, globe, effects, lights);
+    function step(progress, changed = false) {
+        lights.refinement.value = progress;
+        draw(true, false, changed, null, 0, true);
+        assert.equal(current, null);
+        assert.equal(lights.refinement.value, progress);
+        assert.equal(lights.detailBand.value.lengthSq(), 0);
+    }
+    draw(true, false, true);
+    step(0);
+    assert.equal(uploads, 1);
+    assert.deepEqual(updates.splice(0), ["full"]);
+    for (const t of [0.06, 0.175, 0.61, 0.93, 0.992, 1]) step(t);
+    let end = 0;
+    for (const [x, y, w, h] of updates.splice(0)) {
+        assert.equal(x, 0);
+        assert.equal(w, 779);
+        assert.equal(y % 2, 0);
+        assert.ok(y <= end && h > 0 && y + h >= end);
+        end = y + h;
+    }
+    assert.equal(end, 1529);
+    step(0);
+    step(0.2);
+    assert.equal(updates.length, 1);
+    assert.notEqual(updates.pop(), "full");
+    step(0.5, true);
+    step(1);
+    assert.deepEqual(updates, ["full", "full"]);
+});

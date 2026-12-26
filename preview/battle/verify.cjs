@@ -44,6 +44,12 @@ async function verifyZoom(browser, url, assert) {
         });
         await page.addInitScript(() => {
             const gl = WebGL2RenderingContext.prototype;
+            const upload = gl.texSubImage2D;
+            gl.texSubImage2D = function (...args) {
+                if (args.at(-1)?.byteLength === 4096 * 2048 * 4)
+                    window.packedMap = true;
+                return upload.apply(this, args);
+            };
             for (const call of ["drawElements", "drawElementsInstanced"]) {
                 const draw = gl[call];
                 gl[call] = function (...args) {
@@ -262,6 +268,23 @@ async function verifyZoom(browser, url, assert) {
         });
         // Check all the map channels through the actual shader. A bitmap
         // flipped twice or premultiplied would move the faults and colors.
+        if (await page.evaluate(() => typeof ImageDecoder === "function")) {
+            assert.ok(
+                await page.evaluate(() => window.packedMap),
+                "Missing transfer from the map worker"
+            );
+        }
+        await page.addInitScript(() => {
+            window.ImageDecoder = undefined;
+        });
+        seen.length = 0;
+        await page.reload();
+        await page.waitForFunction(() => window.frameState?.fine === 1);
+        assert.deepEqual(seen, ["base.png", "plates.png"]);
+        assert.ok(
+            detailed.equals(await page.screenshot()),
+            "Data and bitmap paths have different terrain"
+        );
         await page.addInitScript(() => {
             window.createImageBitmap = async () => {
                 window.rejectedOptions = true;
@@ -278,7 +301,7 @@ async function verifyZoom(browser, url, assert) {
             "Bitmap and image have different terrain"
         );
         console.log(
-            "PASS identical 4K terrain after decoder fallback with one download"
+            "PASS identical 4K terrain from the worker, bitmap and image fallbacks with one download per page"
         );
         console.log(
             "PASS core angle and focus, 4K, phone reset and desktop resize"
@@ -461,6 +484,10 @@ async function verifyPhone(browser, url, assert) {
                 name + " should fit the handset"
             );
             if (process.env.BATTLE_EVIDENCE) {
+                // Wait for Chromium's native tap overlay to disappear.
+                // It is outside the DOM and has no animationend event.
+                if (name === "max" || name === "reset")
+                    await page.waitForTimeout(350);
                 await page.screenshot({
                     scale: "css",
                     path:
@@ -527,6 +554,21 @@ async function verifyClose(browser, url, assert) {
                     ? process.env.BATTLE_EVIDENCE + "/" + name + ".png"
                     : undefined,
             });
+        // The first complete 4K draw may still be in the GPU queue.
+        // Read back its result only once the browser has presented it.
+        await page.evaluate(async () => {
+            const gl = document.querySelector("canvas").getContext("webgl2");
+            const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl.flush();
+            const deadline = performance.now() + 12000;
+            while (gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) {
+                if (performance.now() > deadline)
+                    throw Error("Night view did not finish drawing");
+                await new Promise(requestAnimationFrame);
+            }
+            gl.deleteSync(done);
+            await new Promise(requestAnimationFrame);
+        });
         const a = await capture("night");
         await page.mouse.move(134, 398);
         await page.mouse.down();
@@ -719,13 +761,29 @@ async function verifyImpact(browser, url, assert, view) {
     try {
         await page.addInitScript(() => {
             window.elapsed = 0;
+            window.ignition = Infinity;
+            window.sections = 0;
             const schedule = window.requestAnimationFrame.bind(window);
             window.requestAnimationFrame = (fn) =>
                 schedule(() => {
                     // Simulate a compilation stall after the ignition frame.
-                    fn(10000 + window.elapsed + (window.elapsed ? 1500 : 0));
+                    fn(
+                        10000 +
+                            window.elapsed +
+                            (window.elapsed > window.ignition ? 1500 : 0)
+                    );
                 });
             const gl = WebGL2RenderingContext.prototype;
+            const upload = gl.texSubImage2D;
+            gl.texSubImage2D = function (...args) {
+                const data = args.at(-1);
+                if (
+                    data?.width === 4096 ||
+                    data?.byteLength === 4096 * 2048 * 4
+                )
+                    window.mapSent = true;
+                return upload.apply(this, args);
+            };
             const draw = gl.drawElements;
             gl.drawElements = function (...args) {
                 draw.apply(this, args);
@@ -754,12 +812,24 @@ async function verifyImpact(browser, url, assert, view) {
             gl.drawElementsInstanced = function (...args) {
                 instanced.apply(this, args);
                 const program = this.getParameter(this.CURRENT_PROGRAM);
+                if (
+                    this.isEnabled(this.SCISSOR_TEST) &&
+                    this.getUniformLocation(program, "refinement")
+                )
+                    window.sections++;
                 if (this.getUniformLocation(program, "age") && window.pulse)
                     window.pulse.feathers = args[4];
             };
         });
+        // Keep the ordinary shot on the base map through ignition.
+        // An unfinished 4K request must not block the first wave.
+        let delayedMap;
+        if (!flight)
+            await page.route("**/plates.png", (route) => {
+                delayedMap = route;
+            });
         await page.goto(url + "?view=" + view);
-        const sample = async (time) => {
+        const frameAt = async (time) => {
             await page.evaluate(async (t) => {
                 // A new texture may put a draw behind a GPU fence. Count
                 // rendered steps, including the very first one under load.
@@ -778,7 +848,24 @@ async function verifyImpact(browser, url, assert, view) {
             await page.waitForFunction((t) => window.pulse?.time === t, time);
             return page.evaluate(() => window.pulse);
         };
-        const start = await sample(0);
+        let intro = 0;
+        let start = await frameAt(0);
+        assert.equal(start.wave[0], 0);
+        assert.equal(start.glow, 0);
+        assert.equal(start.feathers, 0);
+        while (start.wave[0] === 0 && intro < 2300) {
+            intro += 100;
+            start = await frameAt(intro);
+        }
+        assert.ok(
+            intro >= 800 && intro <= 2200 && start.wave[0] > 0,
+            "Unexpected delay before ignition at " + intro + "ms"
+        );
+        if (!flight) assert.ok(delayedMap && intro >= 1600 && intro <= 1700);
+        await page.evaluate(() => {
+            window.ignition = window.elapsed;
+        });
+        const sample = (time) => frameAt(intro + time);
         assert.ok(
             Math.min(...start.light) > 1.3 && start.wave[0] < 0.003,
             "Missing ignition"
@@ -788,6 +875,26 @@ async function verifyImpact(browser, url, assert, view) {
             next.wave[0] > start.wave[0] && next.wave[0] < 0.005,
             "Skipped the first second during a slow first paint"
         );
+        if (!flight) {
+            await delayedMap.continue();
+            await page.waitForFunction(() => window.mapSent);
+            const detail = await sample(1100);
+            assert.deepEqual(detail.center, start.center);
+            assert.ok(await page.evaluate(() => window.sections > 0));
+            const completed = await page.screenshot();
+            // Invalidate the whole cache but keep time, pose and pins fixed.
+            await page.evaluate(() => {
+                window.pulse = null;
+                const pins = document.querySelector("#markers");
+                pins.click();
+                pins.click();
+            });
+            await sample(1100);
+            assert.ok(
+                completed.equals(await page.screenshot()),
+                "Partial terrain updates left a seam"
+            );
+        }
         const early = await sample(ms / 5);
         if (flight) {
             assert.ok(early.feathers > 80 && early.glow > 1);
@@ -878,7 +985,8 @@ async function verifyImpact(browser, url, assert, view) {
         console.log(
             "PASS",
             view,
-            "flash, decelerating wave, expiry after",
+            intro,
+            "ms before flash, decelerating wave, expiry after",
             ms / 1000,
             "s",
             radii

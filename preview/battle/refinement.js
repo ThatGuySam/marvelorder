@@ -6,6 +6,32 @@ export function prepare(texture) {
     return texture;
 }
 
+// Transferring a typed array keeps the expensive pixel conversion off
+// the page while an impact is playing. Unsupported decoders fall back
+// to the same downloaded blob.
+async function rawMap(blob) {
+    let worker;
+    try {
+        worker = new Worker("texels.js");
+        const map = await new Promise((resolve, reject) => {
+            worker.onmessage = ({ data }) => resolve(data);
+            worker.onmessageerror = worker.onerror = reject;
+            worker.postMessage(blob);
+        });
+        if (!map) return null;
+        const texture = new T.DataTexture(map.pixels, map.width, map.height);
+        texture.magFilter = T.LinearFilter;
+        texture.minFilter = T.LinearMipmapLinearFilter;
+        texture.generateMipmaps = true;
+        texture.needsUpdate = true;
+        return texture;
+    } catch {
+        return null;
+    } finally {
+        worker?.terminate();
+    }
+}
+
 // Decode before uploading the large map. Its alpha stores terrain data,
 // so multiplying RGB by it would move both faults and lights. WebGL ignores
 // unpack flags for bitmaps, including the vertical flip used for images.
@@ -15,6 +41,10 @@ export async function loadTerrainDetail(loader) {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Could not load terrain detail");
     const data = await response.blob();
+    if (typeof ImageDecoder === "function" && typeof Worker === "function") {
+        const texture = await rawMap(data);
+        if (texture) return texture;
+    }
     let image;
     try {
         image = await createImageBitmap(data, {
@@ -43,7 +73,11 @@ export async function loadTerrainDetail(loader) {
 export function refinement(base, uniforms, invalidate, load) {
     const fine = { value: base };
     const mix = { value: 0 };
-    Object.assign(uniforms, { fine, refinement: mix });
+    Object.assign(uniforms, {
+        fine,
+        refinement: mix,
+        detailBand: { value: new T.Vector2(0, 0) },
+    });
     let loading = false,
         readyAt,
         failedAt;
@@ -77,10 +111,12 @@ export function refinement(base, uniforms, invalidate, load) {
 export const sampling = `
 uniform sampler2D fine;
 uniform float refinement;
+uniform vec2 detailBand;
 vec4 samplePlates(vec2 uv){
     if(refinement>=1.)return texture2D(fine,uv);
     vec4 base=texture2D(plates,uv);
     if(refinement<=0.)return base;
-    float t=refinement*refinement*(3.-2.*refinement);
+    float w=detailBand.y>0.?clamp((detailBand.x-gl_FragCoord.y)/detailBand.y,0.,1.):refinement;
+    float t=w*w*(3.-2.*w);
     return mix(base,texture2D(fine,uv),t);
 }`;

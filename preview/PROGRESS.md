@@ -1453,3 +1453,66 @@ Unlike the local run, the desktop map arrived during ignition. Between
 unfolding wings. Try a short establishing view on the two demonstration
 links in a private build. Measure it with delayed and stalled terrain
 requests before deciding whether to change the release.
+
+### Timing the opening over the night side
+
+The replay links now have a private timing comparison in
+.artifacts/battle/globe/review/firebird. q24576 reproduced the desktop
+pause with a map delayed by 520 ms. A fixed 720 ms delay and a longer
+timeout measured from the first animation callback both missed the
+upload. The first draw itself took up to 300 ms in q24620.
+
+q24758 timed the opening from the frame after the first draw. Allow
+720 ms to see the terrain and up to 1.6 s if the map is still in transit.
+Finish any blend that has started. With a 520 ms network delay the
+worst frame in the first six seconds dropped from 235 to 38 ms on
+desktop and from 138 to 37 ms on the phone layout. The shot started
+while a 2.6 s download was still pending. It still paused for 267 ms
+when that map reached the graphics card. The six-second firebird capture
+matched the live release. The rest of the viewer needs no opening delay.
+
+q24826 and q24878 tested updating sections of the stationary terrain
+as the wave advances. q24944 compared those with a full redraw. The gold
+view had five channel differences of 1 on a single row. Next check the
+pixel pairs used by the shader, compare the complete terrain under all
+three finishes and exercise a pan, resize and material change mid-load.
+
+In q24944 a native BGRA transfer preserved all four map channels and
+uploaded in 13 ms. Asking the decoder to convert to RGBA changed some
+values. Test native bytes on a separate browser thread with the current
+bitmap and image fallback paths. The verified release remains live.
+
+### Ready to release the opening and terrain update
+
+q25088 matched a full redraw after moving the strip edge to an even
+pixel row. Six tests covered the three finishes, an interrupted pan,
+a resize and a change of finish. The uncapped 320 ms transition with
+off-thread decoding had worst gaps of 100 ms and 90 ms on the two screens
+during a 2.6 second delay. The same desktop test with the original
+full-screen transition took 235 ms. The new texels.js is a static asset
+that runs in the browser. There is no new Cloudflare service.
+
+q25100 passed the renderer and browser tests but the still comparison
+caught two frames too early. q25167 isolated the native tap highlight
+and the night terrain. q25172 repeated the checks after letting Chromium
+present the finished frame and clear the tap overlay. All 19 settled
+views matched, including the two retaken from production. Night matched
+the old view with all three decoders. The guide now uses the settled
+phone capture at maximum zoom.
+
+q25172 also reproduced the nine hashes in firebird/lead2/release.sha256,
+passed all 40 tests, ten shader pairs, both corner checks, ui-check and
+19 small layouts. All six interrupted or incremental renders matched a
+full repaint. Median frame times were 33.3 ms and the real-time flights
+took 29.90 and 29.91 seconds. With a 520 ms network delay, the longest
+frame in the first six seconds on the desktop was 41 ms and on the phone
+layout 40 ms. At a 2.6 s delay it was 114 ms on desktop. A separate
+phone screenshot paused the test before the map arrived. Keep screen
+captures out of timing measurements.
+
+Sam approved releasing only Battleworld after the checks passed. Verify
+the nine hashes and confirm the current 100% deployment is still
+e433336f-2551-487a-a0ed-2a0f3c6381a3. Publish orbit.js and texels.js
+through the existing preview/battle/wrangler.jsonc. Verify the active
+version, assets, links, six late-map cases and all 19 settled views
+against firebird/lead2 before closing.

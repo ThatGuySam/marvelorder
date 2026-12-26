@@ -313,15 +313,16 @@ try {
     const loader = new T.TextureLoader();
     const loadFine = () => loadTerrainDetail(loader);
     const tex = await loader.loadAsync("base.png").catch(loadFine);
+    let detailChanged = false;
+    const canRefine =
+        tex.image.width < 4096 && renderer.capabilities.maxTextureSize >= 4096;
     const refine = refinement(
         tex,
         uniforms,
         () => {
-            dirty = true;
+            detailChanged = true;
         },
-        tex.image.width < 4096 && renderer.capabilities.maxTextureSize >= 4096
-            ? loadFine
-            : null
+        canRefine ? loadFine : null
     );
     const globe = surface(tex, uniforms),
         effects = new T.Group();
@@ -345,7 +346,9 @@ try {
     reduced.addEventListener("change", () => {
         dirty = true;
     });
-    if (impact && !reduced.matches) {
+    let establishing = impact && !reduced.matches;
+    let openedAt;
+    if (establishing) {
         // Start both independently. The 4K download never gates a launch.
         refine(performance.now(), radius * renderer.getPixelRatio(), false);
         await draw.prepare();
@@ -390,12 +393,15 @@ try {
         }
         if (
             !dirty &&
+            !detailChanged &&
             !target &&
             ((!active && !remaining) || ms - previous < 33)
         )
             return;
         const changed = dirty || !!target;
         dirty = false;
+        const detail = detailChanged;
+        detailChanged = false;
         camera.userData.pixelRadius = radius * full;
         // No fade is needed when the detail is ready before the first paint.
         refine(ms, camera.userData.pixelRadius, !previous || reduced.matches);
@@ -445,25 +451,46 @@ try {
         // A cold shader or texture upload can stall a whole second.
         // Keep the flash visible and the advancing front continuous.
         const dt = clamp(ms - previous, 0, 100) / 1000;
-        previous = ms;
         if (active) effectTime += dt;
         remaining =
             reduced.matches || dialog.open ? 0 : Math.max(0, remaining - dt);
+        const refining =
+            uniforms.fine.value !== tex && uniforms.refinement.value < 1;
+        // Count from the first visible terrain, after the cold draw.
+        // Hold only linked shots. Finish a blend already underway, but
+        // start on the base map if the larger download takes too long.
+        if (establishing && previous) {
+            openedAt ??= ms;
+            const ready = uniforms.fine.value !== tex || !canRefine;
+            if (
+                !active ||
+                !sharedView ||
+                (!refining && ms - openedAt >= (ready ? 720 : 1600))
+            )
+                establishing = false;
+        }
+        previous = ms;
         const cached = draw(
             active,
             moving,
             changed,
             (sites) =>
-                events(effectTime, zoom, active, -1, camera, sites, showcase),
-            remaining ? 1 - remaining / surgeDuration : 0
+                events(
+                    effectTime,
+                    zoom,
+                    active && !establishing,
+                    -1,
+                    camera,
+                    sites,
+                    sharedView ? showcase : -1
+                ),
+            remaining ? 1 - remaining / surgeDuration : 0,
+            detail
         );
         // Very large displays retain the steady glow without forcing a
         // new terrain render on every frame of the pulse.
         if (!cached) remaining = 0;
-        if (
-            moving ||
-            (uniforms.fine.value !== tex && uniforms.refinement.value < 1)
-        ) {
+        if (moving || refining) {
             pendingDraw = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         }
     }

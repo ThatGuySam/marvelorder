@@ -13,6 +13,7 @@ await build({
 });
 for (const file of [
     "index.html",
+    "texels.js",
     "atlas.css",
     "../site/bebas.ttf",
     "../site/OFL.txt",
