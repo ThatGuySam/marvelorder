@@ -2,8 +2,8 @@ import { realms } from "./realms.js";
 import { referenceURL } from "./references.js";
 const map =
     "https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/";
-const film =
-    "https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land";
+export const transcript =
+    "https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards";
 const wiki = "https://en.wikipedia.org/wiki/Secret_Wars";
 const ids =
     "greenland dystopia apocalypse egyptia technopolis valley-doom spider-island regency 1602 weirdworld kun-lun utopolis new-mars doomgard avalon arachnia marville eye doomstadt manhattan city warzone quack far-east flame hydra 2099 hala monarchy sentinel wastelands mutopia westchester killville arcadia sinister limbo deadlands perfection xandar shield".split(
@@ -21,7 +21,7 @@ Object.entries({
     ],
     technopolis: [
         "Technopolis",
-        "Residents depend on armored suits to survive. A futuristic city in the closing montage has prompted comparisons with this domain.",
+        "Residents depend on armored suits to survive.",
     ],
     sinister: [
         "Bar Sinister",
@@ -33,7 +33,7 @@ Object.entries({
     ],
     doomstadt: [
         "Doomstadt",
-        "Doom’s seat of power in the comics. The pale crown above the central rift suggests a setting for the film’s marble court.",
+        "Doom’s seat of power in the comics. We put it on the pale crown above the central rift.",
     ],
     shield: [
         "The Shield",
@@ -41,14 +41,14 @@ Object.entries({
     ],
     greenland: [
         "Greenland",
-        "A population of Hulks makes this a candidate for the credits scene. Reed’s mention of the Savage Land suggests another possibility.",
+        "A domain of Hulks in the 2015 comics. The 2015 map gives it the number 1.",
     ],
     city: [
         "The City",
         "The divided metropolis includes the walled communities of Yinsen City and Mondo City.",
     ],
 }).forEach(([key, value]) => records.set(key, value));
-// Longitude first. The warm cleft, green spur and pale cap guide the film estimates.
+// Longitude first. The comic map supplies the numbers. We chose the coordinates.
 const coords = [
     [-65, 18],
     [85, 28],
@@ -98,33 +98,38 @@ const movie = [
         "Avalon",
         -43,
         39,
-        "Reed mentions witches in Avalon. We placed them on the misty northern shelf near Higher Avalon, its possible comics counterpart.",
+        "Reed mentions witches in Avalon.",
+        "We chose the northern shelf near the comics’ Higher Avalon. They may be different places.",
     ],
     [
         "savage-land",
         "Savage Land",
         -5,
         21,
-        "Reed describes red inhabitants. We chose the green spur between snowy plates. The dinosaur in the credits is a clue, but the region remains disputed.",
+        "Reed describes red inhabitants of the Savage Land.",
+        "The dark notch between two ledges looked sheltered. We picked it for that shape. The dialogue gives no coordinates.",
     ],
     [
         "helios",
         "Fighting pits of Helios",
         -13,
         -9,
-        "Reed names the pits. The amber basin looks like a natural arena. Its association with Egyptia is speculative.",
+        "Reed names the fighting pits of Helios.",
+        "The curved rim of this basin looks like an arena. That resemblance is our only reason for putting the pin here.",
     ],
 ];
-export const points = [
-    ...movie.map(([id, name, lon, lat, text]) => ({
-        id,
-        name,
-        lon,
-        lat,
-        text,
-        group: "Doomsday",
-        url: film,
-    })),
+export const spoken = movie.map(([id, name, lon, lat, text, placement]) => ({
+    id,
+    name,
+    lon,
+    lat,
+    text,
+    placement,
+    group: "Doomsday",
+    url: transcript,
+}));
+
+export const comics = [
     ...ids.map((id, i) => {
         const [name, text] = records.get(id),
             [lon, lat] = coords[i];
@@ -181,3 +186,5 @@ export const points = [
         url: referenceURL(id),
     })),
 ];
+
+export const points = [...spoken, ...comics];

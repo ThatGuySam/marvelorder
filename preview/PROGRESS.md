@@ -1689,3 +1689,17 @@ no second deployment.
 For a physical Safari check, reload /battleworld/, rotate Metal with
 Egyptia on the right and inspect the silver surface. Switch to White
 & gold and zoom out. Gold should follow the seams through the turn.
+
+### Dec 26 · Battleworld guides and publishing
+
+Build the comparison using the two model generations in
+docs/research/battleworld-press. Keep the photographs out of the bundle.
+The reader should be able to inspect evidence, try the optional film
+mystery, move a section through the imagined shell, and share the view.
+See docs/research/battleworld-press-2026-12-26.md for the story and sources.
+
+Split the 48 comics records from the three names in the dialogue. Each
+film record now separates the transcript from the reason for choosing
+the pin. Six atlas and reference checks passed. Next, gate the film
+records on every entrance, integrate the guides and verify a fresh
+iframe at an arbitrary camera angle. No deployment yet.
