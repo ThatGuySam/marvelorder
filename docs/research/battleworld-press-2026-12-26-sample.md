@@ -2,27 +2,33 @@
 
 *A closer look at MarvelOrder’s unofficial Battleworld model · 26 December 2026*
 
-Look just left of center. A line of short, dark ribs curves around the bottom of an opening. On its other bank, a pointed shelf sticks out over the gap.
+Look for **two silver stripes** just to the right of the blue opening. A copper-colored plate hangs near the right edge. This is the **front** of the globe today.
 
-**Keep your eye on the shelf.** Open [the white globe](https://marvelorder.com/battleworld/?finish=gold&pins=0), switch to Metal, then Full color. Leave the globe still. Can you follow the same edge through all three changes?
+![Two silver streaks run along a ledge to the right of the turquoise opening on the front of the metal globe.](battleworld-press/revised-front-metal.jpg)
 
-| [White & gold](https://marvelorder.com/battleworld/?finish=gold&pins=0) | [Metal](https://marvelorder.com/battleworld/?finish=metal&pins=0) | [Full color](https://marvelorder.com/battleworld/?finish=color&pins=0) |
-| --- | --- | --- |
-| ![A ribbed gold edge curves below a white overhang.](battleworld-press/revised-front-gold.jpg) | ![Two silver streaks run along a ledge to the right of the turquoise opening.](battleworld-press/revised-front-metal.jpg) | ![The same ledge has a pink tip above the green and amber interior.](battleworld-press/revised-front.jpg) |
+Can you find both landmarks here? You’re looking at the **back** of an earlier model.
 
-## An early guess put that shelf on the other side
+![A turquoise bend to the left of a silver shelf with two pale stripes on the earlier back. A copper plate hangs above its far end.](battleworld-press/earlier-back.jpg)
 
-The first time around, a metallic object looked different enough to suggest a second set of plates. The [early model](https://github.com/ThatGuySam/marvelorder/blob/ec54fbda642eb6cd68b8ab361b9ce18f92e2c860/preview/battle/plates.mjs#L176-L179) put them on the unseen back. Turn that version half a revolution and a familiar bend appears again.
+## How did they get there?
 
-| Earlier front | Earlier back |
+A metallic object looked different enough to suggest a second set of plates. The [early model](https://github.com/ThatGuySam/marvelorder/blob/ec54fbda642eb6cd68b8ab361b9ce18f92e2c860/preview/battle/plates.mjs#L176-L179) gave them a home on the unseen back. That left the globe with a hooked opening on each side.
+
+Later, a turn of roughly 20 degrees from the front brought the silver bands, copper plate and stepped wall into a plausible alignment with the object. [Here’s how the angles were compared.](battleworld-v2.md#how-the-views-line-up)
+
+Two pairs of overlapping plate ends were merged. The new back carries smaller branching cracks. The far side is still an invention, and the shape of the lower bend in metal remains uncertain.
+
+| Earlier front | Revised back |
 | --- | --- |
-| ![An amber hook surrounded by a curved wall on the earlier front.](battleworld-press/earlier-front.jpg) | ![A turquoise bend to the left of a silver shelf with two pale horizontal stripes on the earlier back.](battleworld-press/earlier-back.jpg) |
+| ![An amber hook surrounded by a curved wall on the earlier front.](battleworld-press/earlier-front.jpg) | ![The revised back has a broad dark plate, scattered lights and branching green seams.](battleworld-press/revised-back.jpg) |
 
-Now compare the **earlier back** with **Metal** above. Find the two bright stripes and the copper-colored piece on the right. A turn of roughly 20 degrees from the front brought those clues into a plausible alignment with the object. The [reconstruction notes](battleworld-v2.md#how-the-views-line-up) show how that estimate was made.
+## Try it on the globe
 
-The revised globe combines two pairs of overlapping plate ends and carries smaller cracks around the back. The far side is still an invention. The shape of the lower bend in metal is particularly uncertain.
+[Start in Metal](https://marvelorder.com/battleworld/?finish=metal&pins=0). Find the pointed end of that silver shelf. Without moving the globe, switch to White & gold, then Full color. Look for the little pink tip above the green and amber glow.
 
-![The revised back has a broad dark plate, scattered lights and branching green seams.](battleworld-press/revised-back.jpg)
+| [White & gold](https://marvelorder.com/battleworld/?finish=gold&pins=0) | [Full color](https://marvelorder.com/battleworld/?finish=color&pins=0) |
+| --- | --- |
+| ![A ribbed gold edge curves below a white overhang.](battleworld-press/revised-front-gold.jpg) | ![The same ledge has a pink tip above the green and amber interior.](battleworld-press/revised-front.jpg) |
 
 [Look under the rim.](https://marvelorder.com/battleworld/?view=core) Turn the globe a little and watch the ribs slide past the distant wall. The hollow, the glowing mist and the settlements are artistic choices. The same caution applies to the map pins.
 

@@ -4,7 +4,7 @@
 
 ## The crack that appeared twice
 
-**Start with Joey Paur at GeekTyrant.** He once featured a fan-built MCU map and just explained these regions. Give his readers a puzzle. How did an opening on one side of a planet turn up on the other? Let them follow a silver ledge across three finishes, then show the discarded back.
+**Start with Joey Paur at GeekTyrant.** He once featured a fan-built MCU map and just explained these regions. Give his readers a puzzle. How did an opening on one side of a planet turn up on the other? Show them the silver ledge on the discarded back and let them find it on today’s front in all three finishes.
 
 Build that comparison first. Add an optional film puzzle second. A dinosaur fits two readings, and Joe Russo declined to settle the question in a December 24 interview. Keep the geography tentative. Test both on phones before sending anything.
 
@@ -18,7 +18,7 @@ These four writers have covered *Doomsday* and have featured fan creations. Some
 
 His [2017 story about an interactive MCU map](https://geektyrant.com/news/check-out-this-fan-made-fully-interactive-marvel-cinematic-universe-timeline-and-map) starts with a problem fans had about continuity, lets the creator explain why he built it and invites readers to play. His [December 23 guide](https://geektyrant.com/news/avengers-secret-wars-reveals-five-battleworld-regions-and-the-comic-book-insanity-we-can-expect-from-them) starts with dinosaurs and considers a blend of regions. That gives readers a reason to explore.
 
-**Show** the three finishes, then the earlier back. End with one link to try the dinosaur clue. In the [content submission form](https://geektyrant.com/submit), choose Infographic or Other, add the link and fill in Full Details. Keep spoilers out of the opening line.
+**Show** the old back beside today’s metal front. Let readers try the other finishes. End with one link to try the dinosaur clue. In the [content submission form](https://geektyrant.com/submit), choose Infographic or Other, add the link and fill in Full Details. Keep spoilers out of the opening line.
 
 ### 2. Nicole Drum · ComicBook.com
 
@@ -40,14 +40,29 @@ Wilding’s [five-region feature](https://comicbookmovie.com/avengers/avengers-s
 
 ## Six more outlets for specific stories
 
-| Publication and byline | Reader payoff and contact route |
-| --- | --- |
-| **The Beat** · Heidi MacDonald | She reported [the 2015 map announcement](https://www.comicsbeat.com/marvel-secret-wars-dont-call-it-a-reboot-but-maybe-it-is/) and [returned to the two comics events](https://www.comicsbeat.com/how-the-heck-are-they-going-to-finish-secret-wars-in-a-year-heres-what-we-know/) on December 22. Pair [Avalon](https://marvelorder.com/battleworld/?finish=color#avalon-film) with [Higher Avalon](https://marvelorder.com/battleworld/?finish=color#avalon) and let Helios have no exact match. Her article’s [Contact page](https://www.comicsbeat.com/contact/) lists info@comicsbeat.com for tips. Skip the [alternate inbox](https://www.comicsbeat.com/contact-us/). |
-| **80 Level** · Amber Rutherford | She shows readers [browser water demos](https://80.lv/articles/seriously-impressive-real-time-water-caustics-that-run-in-your-browser) and asked a developer [how displays change an image](https://80.lv/articles/inside-retroengine-the-custom-engine-behind-the-king-s-surveyor). Lead with [the moment higher detail flooded the planet with blue or gold](battleworld-v2/finishes.jpg). Offer the reproducible failure and repair. Use the senior editor’s email on the [staff page](https://80.lv/contact-us). |
-| **TheWrap** · Casey Loving | His [credits guide](https://www.thewrap.com/creative-content/movies/what-the-heck-was-that-avengers-doomsday-post-credits-scene-let-us-explain/) draws a limited connection to *Planet Hulk*. His [ending explainer](https://www.thewrap.com/creative-content/movies/avengers-doomsday-ending-explained-secret-wars/) separates the stories of how the world formed. Offer a visual about what the dinosaur can establish. His [staff entry](https://www.thewrap.com/masthead/) lists an address and an awards assignment. Wait for a relevant follow-up. |
-| **Creative Boom** · Garrick Webster | His [Star Wars atlas feature](https://www.creativeboom.com/books/mapping-the-star-wars-galaxy-with-illustrator-tim-mcdonagh/) shows test drawings and revisions. His [illustrated London route](https://www.creativeboom.com/work/run-london-draw-london-raising-money-for-oxfam-at-the-london-marathon/) shows individual contributions. Explain how the unseen half was drawn. Send to submit@creativeboom.com via [Inspiration](https://www.creativeboom.com/submit/), with process and credits. |
-| **Codrops** · Manoela Ilic | The [editor](https://tympanus.net/codrops/author/crnacura/) spotlighted [a DeLorean visitors can dismantle](https://tympanus.net/codrops/2026/12/23/new-on-the-creative-web-2/) and [teaching demos](https://tympanus.net/codrops/2025/12/29/2025-a-very-special-year-in-review/). Let readers lift one plate to see the ribs. Offer [an editorial idea or case study](https://tympanus.net/codrops/contact/). A [maker-written walkthrough](https://tympanus.net/codrops/2026/04/28/more-than-a-portfolio-building-a-scroll-driven-3d-world-with-something-to-say/) is a different outcome from independent coverage. [Discover has separate terms](https://tympanus.net/codrops/discover-submit/). |
-| **It’s Nice That** · Jenny Brewer | Her [2016 digital paper city](https://www.itsnicethat.com/news/uniform-cgi-paper-tour-greenwich-peninsula-120716) and [interactive drawing story](https://www.itsnicethat.com/news/decentralise-somerset-house-young-producers-collective-digital-170321) make material choice tangible. Show the same ledge as porcelain, rock and silver. Her [profile](https://www.itsnicethat.com/authors/jenny-brewer) directs work to [project submissions](https://www.itsnicethat.com/submissions). Use the email shown there with links to viewable images and a bio. The address was obscured in my checks. |
+### The Beat · Heidi MacDonald
+
+She reported [the 2015 map announcement](https://www.comicsbeat.com/marvel-secret-wars-dont-call-it-a-reboot-but-maybe-it-is/) and [returned to the two comics events](https://www.comicsbeat.com/how-the-heck-are-they-going-to-finish-secret-wars-in-a-year-heres-what-we-know/) on December 22. Pair [Avalon](https://marvelorder.com/battleworld/?finish=color#avalon-film) with [Higher Avalon](https://marvelorder.com/battleworld/?finish=color#avalon) and let Helios have no exact match. Her article’s [Contact page](https://www.comicsbeat.com/contact/) lists info@comicsbeat.com for tips. Skip the [alternate inbox](https://www.comicsbeat.com/contact-us/).
+
+### 80 Level · Amber Rutherford
+
+She shows readers [browser water demos](https://80.lv/articles/seriously-impressive-real-time-water-caustics-that-run-in-your-browser) and asked a developer [how displays change an image](https://80.lv/articles/inside-retroengine-the-custom-engine-behind-the-king-s-surveyor). Lead with [the moment higher detail flooded the planet with blue or gold](battleworld-v2/finishes.jpg). Offer the reproducible failure and repair. Use the senior editor’s email on the [staff page](https://80.lv/contact-us).
+
+### TheWrap · Casey Loving
+
+His [credits guide](https://www.thewrap.com/creative-content/movies/what-the-heck-was-that-avengers-doomsday-post-credits-scene-let-us-explain/) draws a limited connection to *Planet Hulk*. His [ending explainer](https://www.thewrap.com/creative-content/movies/avengers-doomsday-ending-explained-secret-wars/) separates the stories of how the world formed. Offer a visual about what the dinosaur can establish. His [staff entry](https://www.thewrap.com/masthead/) lists an address and an awards assignment. Wait for a relevant follow-up.
+
+### Creative Boom · Garrick Webster
+
+His [Star Wars atlas feature](https://www.creativeboom.com/books/mapping-the-star-wars-galaxy-with-illustrator-tim-mcdonagh/) shows test drawings and revisions. His [illustrated London route](https://www.creativeboom.com/work/run-london-draw-london-raising-money-for-oxfam-at-the-london-marathon/) shows individual contributions. Explain how the unseen half was drawn. Send to submit@creativeboom.com via [Inspiration](https://www.creativeboom.com/submit/), with process and credits.
+
+### Codrops · Manoela Ilic
+
+The [editor](https://tympanus.net/codrops/author/crnacura/) spotlighted [a DeLorean visitors can dismantle](https://tympanus.net/codrops/2026/12/23/new-on-the-creative-web-2/) and [teaching demos](https://tympanus.net/codrops/2025/12/29/2025-a-very-special-year-in-review/). Let readers lift one plate to see the ribs. Offer [an editorial idea or case study](https://tympanus.net/codrops/contact/). A [maker-written walkthrough](https://tympanus.net/codrops/2026/04/28/more-than-a-portfolio-building-a-scroll-driven-3d-world-with-something-to-say/) is a different outcome from independent coverage. [Discover has separate terms](https://tympanus.net/codrops/discover-submit/).
+
+### It’s Nice That · Jenny Brewer
+
+Her [2016 digital paper city](https://www.itsnicethat.com/news/uniform-cgi-paper-tour-greenwich-peninsula-120716) and [interactive drawing story](https://www.itsnicethat.com/news/decentralise-somerset-house-young-producers-collective-digital-170321) make material choice tangible. Show the same ledge as porcelain, rock and silver. Her [profile](https://www.itsnicethat.com/authors/jenny-brewer) directs work to [project submissions](https://www.itsnicethat.com/submissions). Use the email shown there with links to viewable images and a bio. The address was obscured in my checks.
 
 ## Ask for the right desk first
 
