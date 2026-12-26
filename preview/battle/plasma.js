@@ -113,17 +113,23 @@ vec3 pressure(vec3 color, vec3 offset, float d, vec4 pulse){
     float a=field3(p);
     float b=field3(basis*p*2.27+a);
     float c=field3(p*6.24+b);
+    // Dust lags the advancing wall. Roll the fine eddies with the
+    // front but keep the ridges that break it up fixed to the rock.
+    float roll=field3(p*3.67+vec3(0.,delta*216.,b));
+    float billow=smoothstep(-.29,.44,a+.63*roll+.57*b+.33*c);
     float r=delta/width+1.37*a+.61*b+.31*c;
     float detail=clamp(.81+.55*a+.57*b+.73*c,.19,1.31);
     float front=exp(-r*r/(.112+.31*aa*aa))/max(1.,aa*1.28);
     float curtain=exp(-.412*(r+.92)*(r+.92));
-    float rear=exp(-4.*(r+2.19)*(r+2.19));
+    float echo=r+2.48+.83*roll;
+    float rear=exp(-4.*echo*echo);
     float wake=exp(-.191*(r+3.26)*(r+3.26));
     vec3 dust=mix(vec3(.678,.418,.238),vec3(.276,.646,.479),pulse.w);
     float light=pulse.z*detail;
-    color*=1.-.29*light*exp(-1.78*(r-.72)*(r-.72));
-    color=mix(color,dust,light*(.12*wake+.21*curtain));
-    color+=light*(vec3(.868,.922,.911)*(.622*front+.139*rear)+dust*.233*curtain);
+    color*=1.-.35*light*exp(-1.78*(r-.72)*(r-.72));
+    color=mix(color,dust,light*(.19*wake+.24*curtain)*(.31+1.28*billow));
+    color+=light*(vec3(.93,.958,1.)*(.716*front+.213*rear)+dust*(.134+.28*billow)*curtain);
+    color+=light*vec3(.165,.163,.139)*wake*billow*billow;
     return color;
 }
 vec3 spill(vec3 p,vec3 albedo){

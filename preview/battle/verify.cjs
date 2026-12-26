@@ -765,10 +765,10 @@ async function verifyImpact(browser, url, assert) {
             next.wave[0] > start.wave[0] && next.wave[0] < 0.005,
             "Skipped the first second during a slow first paint"
         );
-        const early = await sample(2500);
+        const early = await sample(5000);
         await page.click("#metal");
-        const middle = await sample(6000);
-        const late = await sample(10500);
+        const middle = await sample(12000);
+        const late = await sample(21000);
         for (const frame of [next, early, middle, late]) {
             assert.deepEqual(frame.center, start.center);
             assert.ok(frame.wave[2] > 0.15 && frame.wave[3] === 0);
@@ -777,13 +777,13 @@ async function verifyImpact(browser, url, assert) {
         assert.ok(radii[1] > 0.047 && radii[2] > 0.1 && radii[3] > 0.14);
         const speeds = radii
             .slice(1)
-            .map((r, i) => (r - radii[i]) / [2.5, 3.5, 4.5][i]);
+            .map((r, i) => (r - radii[i]) / [5, 7, 9][i]);
         assert.ok(
             speeds[0] > speeds[1] && speeds[1] > speeds[2] && speeds[2] > 0
         );
         assert.deepEqual(errors, []);
         console.log(
-            "PASS opening flash and decelerating world radii through 10.5 seconds",
+            "PASS opening flash and decelerating world radii through 21 seconds",
             radii
         );
     } finally {

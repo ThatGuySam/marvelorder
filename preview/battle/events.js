@@ -2,7 +2,10 @@ import { plasma, flashUniforms, eventLimit } from "./plasma.js";
 import { chooseSite } from "./sites.js";
 import * as T from "three";
 
-export const durations = [1.68, 3.25, 2.4, 13.5, 12, 3.75, 1.62];
+export const durations = [1.68, 3.25, 2.4, 27, 24, 3.75, 1.62];
+// Compress only the footprint. The height and the distance a front can
+// travel on the crust are independent of the incandescent gas.
+const footprint = 0.25;
 const detonation = (kind) => kind === 3 || kind === 4;
 
 // Normalized time controls cooling, but the wave travels in fixed world
@@ -238,27 +241,31 @@ export function createEvents(
     function blast(p, t, power = 1) {
         if (t <= 0 || t >= 1) return;
         const f = smooth(t * 12) * (1 - t);
+        const width = footprint * power;
         // Turbulent incandescent gas cools into a suspended ash column.
-        dot(p, (0.48 + 1.05 * ease(t * 1.2)) * power, f * 0.86, 0);
+        dot(p, (0.48 + 1.05 * ease(t * 1.2)) * width, f * 0.86, 0);
         dot(
             p,
-            (0.23 + 0.96 * ease(t)) * power,
+            (0.23 + 0.96 * ease(t)) * width,
             smooth(t * 16) * smooth((1 - t) * 1.6),
             -t
         );
-        dot(p, 0.28 * power, Math.exp(-9 * t), 0.96);
+        dot(p, 0.28 * width, Math.exp(-9 * t), 0.96);
         for (const k of event.particles) {
             const u = clamp((t - k.delay) / k.life);
             if (!u || u === 1) continue;
             const pos = (x) =>
                 p
                     .clone()
-                    .addScaledVector(k.v, ease(x) * power)
+                    .addScaledVector(
+                        vec(k.v.x * footprint, k.v.y * footprint, k.v.z),
+                        ease(x) * power
+                    )
                     .add(vec(0, 0, -x * x * 0.55 * power));
             line(
                 pos(Math.max(0, u - 0.042)),
                 pos(u),
-                k.size * power,
+                k.size * power * 0.52,
                 smooth(u * 12) * (1 - u) ** 1.4,
                 0.88
             );
@@ -268,13 +275,24 @@ export function createEvents(
     // The cloud evolves in world space while its individual lobes cool.
     function eruption(t) {
         const seconds = t * durations[event.kind];
-        const ignition = Math.exp(-seconds * 3.35);
+        const ignition = Math.exp(-seconds * 2.65);
         const lift = (1 - Math.exp(-t * 3.12)) * 4.7;
-        const radius = 0.31 + 2.46 * (1 - Math.exp(-t * 5.25));
+        const radius = footprint * (0.31 + 2.46 * (1 - Math.exp(-t * 5.25)));
         const opacity = smooth((1 - t) * 2.29);
-        const upper = vec(0.41 * t, -0.3 * t, 0.34 + lift);
-        dot(vec(), 6.2 + 2.1 * t, ignition, 0.11);
-        dot(vec(), 2.7, Math.exp(-seconds * 1.72), 0.91);
+        // Shear increases with altitude. A rising pocket carries its own
+        // curl up the stem, then spreads under the cooling cap.
+        const column = (u) => {
+            const phase = event.phase + u * 6.2 - t * 5.7;
+            const bend = smooth(t * 2.1) * u;
+            return vec(
+                bend * (0.93 * u + 0.32 * Math.cos(phase)),
+                bend * (-2.16 * t * u + 0.52 * Math.sin(phase)),
+                (0.34 + lift) * u
+            );
+        };
+        const upper = column(1);
+        dot(vec(), footprint * (6.2 + 2.1 * t), ignition, 0.11);
+        dot(vec(), footprint * 2.7, Math.exp(-seconds * 1.14), 0.91);
         let lobe = 0;
         const smoke = (pt, w, strength, age) =>
             dot(
@@ -285,62 +303,81 @@ export function createEvents(
                 event.phase + 9.41 * lobe++
             );
         // Expansion displaces a low layer that stays close to the ground.
-        const apron = 1.1 + 5.8 * (1 - Math.exp(-t * 4));
+        const apron = footprint * 1.1 + 5.8 * (1 - Math.exp(-t * 2.1));
         for (let i = 0; i < 13; i++) {
             const p = event.particles[i];
             const a = event.phase + (i * TAU) / 13;
-            const r = apron * (0.78 + 0.047 * p.r);
+            const r = apron * (0.49 + 0.103 * p.r);
             smoke(
                 polar(a, r, 0.18 + 0.36 * p.life),
-                (0.37 + p.life) * (0.5 + radius * 0.53),
-                0.8 * smooth(t * 12) * (1 - t),
+                (0.46 + p.life) * (0.5 * footprint + radius * 1.17),
+                0.39 * smooth(t * 9) * (1 - t) ** 2,
                 0.54 + t
             );
         }
-        for (let i = 0; i < 5; i++) {
-            const u = i * 0.2;
+        for (let i = 0; i < 14; i++) {
+            const u = i / 14;
             smoke(
-                upper.clone().multiplyScalar(u),
-                radius * (0.62 + 0.25 * Math.cos(7 * u)),
-                0.9,
+                column(u),
+                radius *
+                    (0.52 +
+                        0.23 * Math.cos(7 * u - 4.3 * t) +
+                        0.34 * event.particles[i].life),
+                0.84 * (1 - 0.6 * t),
                 t * 1.49 + 0.086 * (1 - u)
             );
         }
-        smoke(upper, radius * 1.58, 1, t * 1.24);
+        smoke(upper, radius * 1.58, 1, t * 1.05);
         for (let i = 0; i < 14; i++) {
             const p = event.particles[i + 14];
-            const a = event.phase + (i * TAU) / 14 + 0.13 * t;
+            const a = event.phase + (i * TAU) / 14 + 0.71 * t;
             const curl = t * 4 + p.life;
-            const r = radius * (0.68 + 0.071 * p.r + 0.22 * Math.sin(curl));
-            const h = radius * (0.18 - 0.22 * Math.cos(curl) + 0.052 * p.r);
+            const r =
+                radius *
+                (0.68 + 0.071 * p.r + 0.22 * Math.sin(curl) + 0.62 * t);
+            const h =
+                radius *
+                (0.18 - 0.34 * Math.cos(curl) + 0.052 * p.r - 0.54 * t);
             smoke(
                 polar(a, r, h).add(upper),
                 radius * (0.39 + 0.47 * p.life),
                 0.94,
-                t * 1.22 + 0.023 * p.r
+                t * 1.08 + 0.018 * p.r
             );
         }
         // A few very fine trails give the head a sense of scale.
         for (let i = 28; i < event.particles.length; i++) {
             const p = event.particles[i];
-            const u = (seconds - p.delay * 2) / (2.6 + 3.5 * p.life);
+            const u = (seconds - p.delay * 4) / (5.2 + 7 * p.life);
             if (u <= 0 || u >= 1) continue;
             const at = (v) =>
                 polar(
                     p.a,
-                    p.r * 1.84 * ease(v * 0.78),
+                    p.r * 1.84 * footprint * ease(v * 0.78),
                     (3 + p.v.z * 3.44) * v * (1 - v) + 0.09
                 );
             line(
                 at(Math.max(0, u - 0.051)),
                 at(u),
-                p.size * 0.74,
+                p.size * 0.48,
                 (1 - u) ** 1.6,
                 0.78
             );
         }
+        // The incandescent vent stays put as the head rises away and
+        // twists downwind. Falling cinders keep a sense of scale.
+        const burn = smooth(seconds * 1.8) * smooth((0.84 - t) * 2.25);
+        dot(vec(), radius * 1.86, burn * 0.83, 0);
+        dot(
+            vec(),
+            0.17 + radius * 0.26,
+            burn * (0.68 + 0.13 * Math.cos(t * 51)),
+            0.98
+        );
         dot(upper, radius * 1.88, 0.71 * Math.exp(-t * 5.46), 0);
-        dot(upper, 0.76 + radius, Math.exp(-seconds * 2.65), 1);
+        dot(upper, 0.76 * footprint + radius, Math.exp(-seconds * 1.72), 1);
+        color = ignitionColor;
+        dot(vec(), footprint * 1.67, Math.exp(-seconds * 2.3), 1);
     }
     function draw(e, t, slot) {
         event = e;
@@ -380,15 +417,20 @@ export function createEvents(
             const seconds = t * durations[k];
             const radius = expansion(t, e.scale * 13.4);
             const intensity =
-                (3.48 * Math.exp(-seconds * 3.6) +
-                    0.64 * Math.exp(-seconds * 0.52)) *
+                (3.48 * Math.exp(-seconds * 3.1) +
+                    0.64 * Math.exp(-seconds * 0.32) +
+                    0.22 * smooth(seconds - 0.56) * Math.exp(-t * 3.1)) *
                 smooth((1 - t) * 3);
             const rgb = lights.radiance.value[slot];
             rgb.copy(color)
                 .lerp(ignitionColor, 0.83 * Math.exp(-seconds * 3.9))
                 .multiplyScalar(intensity);
             lights.flash.value[slot].w =
-                1 / (e.scale * (4.2 + 4.6 * Math.exp(-seconds * 1.54))) ** 2;
+                1 /
+                (e.scale *
+                    footprint *
+                    (4.2 + 4.6 * Math.exp(-seconds * 1.54))) **
+                    2;
             lights.wave.value[slot].set(
                 radius,
                 0.00133 + radius * 0.033,

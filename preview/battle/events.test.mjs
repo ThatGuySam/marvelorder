@@ -103,7 +103,7 @@ test("a cropped limb samples visible depth across the phone and desktop, includi
     }
 });
 
-test("an impact starts on the visible rock, stays with it through rotation and lasts past 10 seconds", () => {
+test("a rotating impact starts on visible rock and keeps propagating past 20 seconds", () => {
     const fx = new T.Group(),
         lights = flashUniforms(T);
     const play = createEvents(fx, lights, () => 0.45);
@@ -120,7 +120,7 @@ test("an impact starts on the visible rock, stays with it through rotation and l
     const peak = lights.radiance.value[0].r;
     fx.rotation.y = 0.05;
     let wave = 0;
-    for (const t of [1, 2, 4, 7, 10]) {
+    for (const t of [1, 2, 4, 7, 10, 14, 18, 21]) {
         play(t, 11, true, 4, view, pick);
         assert.equal(lights.flash.value[0].x, origin.x);
         assert.ok(lights.radiance.value[0].r < peak * 0.25);
@@ -129,11 +129,41 @@ test("an impact starts on the visible rock, stays with it through rotation and l
         wave = now.x;
     }
     assert.ok(wave > 0.13);
-    assert.ok(durations[3] >= 12 && durations[4] >= 12);
+    assert.ok(durations[3] >= 27 && durations[4] >= 24);
     assert.ok(expansion(0.25, 1) > expansion(1, 1) - expansion(0.75, 1));
-    play(10.5, 11, false);
+    play(21.5, 11, false);
     assert.ok(lights.wave.value.every((p) => p.z === 0));
     play.dispose();
+});
+
+test("ignitions shrink to a quarter of the width without shrinking the rise or the front", () => {
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    const run = createEvents(group, lights, () => 0.5);
+    const scale = 0.0126;
+    const { geometry } = group.children[0];
+    for (const kind of [3, 4]) {
+        run(0, 9, true, kind);
+        const width = 1 / Math.sqrt(lights.flash.value[0].w);
+        const previous = scale * (4.2 + 4.6 * Math.exp(-0.037 * 1.54));
+        assert.ok(Math.abs(width / previous - 0.25) < 1e-5);
+        const seconds = durations[kind];
+        run(seconds * 0.5 - 0.037, 9, true, kind);
+        const points = geometry.getAttribute("aStart");
+        const origin = lights.flash.value[0];
+        let height = 0;
+        for (let i = 0; i < geometry.instanceCount; i++)
+            height = Math.max(height, points.getZ(i) - origin.z);
+        assert.ok(height > scale * 4 && height < scale * 6);
+        const halfway = lights.wave.value[0].x;
+        assert.ok(halfway > 0.11 && halfway < 0.13);
+        run(seconds * 0.9, 9, true, kind);
+        assert.ok(lights.wave.value[0].x > 0.16);
+        assert.ok(lights.wave.value[0].z > 0.1);
+        run(seconds, 9, true, kind, {}, null);
+        assert.equal(lights.wave.value[0].z, 0);
+    }
+    run.dispose();
 });
 
 test("smoke rises into the hollow and an exterior strike disappears behind the globe", () => {

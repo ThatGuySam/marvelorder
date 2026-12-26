@@ -1318,3 +1318,19 @@ captures live in .artifacts/battle/globe/review/firebird. Test the new
 footprint before adding the wings, then check the full motion and all
 three materials before a Battleworld-only release. Version
 91886d55-ca02-411d-a5d2-5f8e74aea41d is still live.
+
+### First impact check
+
+q24396 and q24399 rendered the previous and new blasts from the same
+three positions. At the night site the equivalent diameter above a
+70-level brightness increase fell to 26.0%. The glow also depends on
+the rock and existing lights. The source itself is 25% as wide.
+The orange and green waves now take 24 and 27 seconds, respectively,
+to cover the same ground. Added shear to the rising column and rolling
+dust behind the front, then softened the trailing dust.
+
+q24400 passed 32 tests, shader linking, UI checks and all 19 small
+screen layouts. Chromium tracked an impact as the material changed.
+The radius was 0.056 at five seconds, 0.121 at 12 and 0.168 at 21.
+Next add the firebird and verify its position, timing, wings and tail
+from orbit and the ground. The live release is unchanged.
