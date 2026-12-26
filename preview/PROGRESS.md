@@ -1407,3 +1407,25 @@ of the earlier apparent diameter. Keep these captures under
 .artifacts/battle/globe/review/firebird. Next finish the public proof
 sheets, rebuild from source and compare with flight4/release.sha256
 before deploying to the two Battleworld routes.
+
+### Before the Battleworld firebird release
+
+Source bcb51c7 is on main. q24526 checked the camera, site, unchanged
+background and wave positions in the before and after comparison.
+q24529 checked 15 generated images and 38 local references, including
+anchors, in the visual guide. All clips and photographs remain private.
+
+q24527 rebuilt the two maps and the bundle. All eight files matched
+flight4/release.sha256. All 19 comparison images matched, including
+the six-second phone view. The 39 tests, ten shader pairs, corner
+checks, ui-check, 19 phone layouts and playback checks passed. The
+delayed large-map run reproduced the same launching radius on both
+screens and both links worked from Field notes.
+
+Sam approved a Battleworld-only deployment after checks. Confirm
+firebird/ship/release.sha256 and the existing active version
+91886d55-ca02-411d-a5d2-5f8e74aea41d immediately before publishing.
+Use preview/battle/wrangler.jsonc for marvelorder-battleworld at
+marvelorder.com/battleworld and /battleworld/* only. Check the active
+version before any retry. Then confirm all eight live files, the slash
+redirect, opening links, interaction checks and browser captures.

@@ -11,7 +11,10 @@ Every latitude and longitude below describes our model. We use film dialogue for
 1. Look into [the main fracture at 2.72×](https://marvelorder.com/battleworld/?view=core) and turn the globe a little in each direction. Watch the two rows of broken columns slide past the amber light. Switch to Metal to inspect the gaps behind them. [Desktop](battleworld-v2/core.png) · [Phone](battleworld-v2/phone-core.png)
 2. Open [Full color](https://marvelorder.com/battleworld/?color=1&pins=0) to see a wave of green light cross the fractures. Below 4×, selecting Full color replays the 4.8-second sweep. The steady glow remains after it passes. [Nine frames](battleworld-v2/green.jpg)
 3. Open [the night side at 4×](https://marvelorder.com/battleworld/?view=lights) and pinch over the amber chain. At 12×, small branches appear around the brightest points. Move two fingers together to pan. The warmth reflected on the shelf follows the lights. [Night side](battleworld-v2/night.png) · [Phone at 12×](battleworld-v2/phone-max.png)
-4. Open [the impact at 7.4×](https://marvelorder.com/battleworld/?view=impact) to see a flash near those settlements, then watch for the pressure front beyond the smoke. That link aims the first strike. Above 4×, other strikes can start anywhere on visible terrain. Reduced motion keeps the lighting steady and disables battle effects. [Twelve frames over eleven seconds](battleworld-v2/blast.jpg)
+4. Open [the impact at 7.4×](https://marvelorder.com/battleworld/?view=impact). Watch the tiny flash near the settlements. As the smoke rises, a broad wave crosses the shelf and breaks against the cliff. It travels for 24 seconds. [Twelve frames of the blast](battleworld-v2/blast.jpg)
+5. Open [the firebird at 7.4×](https://marvelorder.com/battleworld/?view=phoenix). The wings open over the vent and scatter sparks as the bird banks. Switch to Metal mid-flight to see the light move along the rock. The wings fade within 15 seconds. The wave continues to 30 seconds. [Flight sequence](battleworld-v2/phoenix.jpg) · [Phone at six seconds](battleworld-v2/phone-phoenix.png)
+
+The ⓘ button opens Field notes. Under **Watch a battle**, either link replays the opening strike. After its wave fades, battles resume at random points across the visible terrain. Zoom past 4× to see them from other angles. Reduced motion keeps the lighting steady and disables battles.
 
 The [white reference angle](https://marvelorder.com/battleworld/?view=ivory) and [tabletop angle](https://marvelorder.com/battleworld/?view=tabletop) start at estimated camera poses. [Metal from orbit](https://marvelorder.com/battleworld/?view=metal) starts at the standard front. Reset returns to the front at 1×. The images below show only the rendered globe and controls.
 
@@ -73,8 +76,24 @@ In globe radii, the depth test saw a ledge at +0.837, the wall behind the amber 
 - [The loader](../../preview/battle/refinement.js) starts with a 1024 × 512 map (1.11 MB). Each value averages one channel of a 4 × 4 block of the 4096 × 2048 map (12.64 MB). Above 460 device pixels of projected radius, capable GPUs load the larger map and blend in its detail over 320 ms. The geometry retains the same heights. A failed request leaves the base and procedural layers visible. Reduced motion skips the fade.
 - [The mesh](../../preview/battle/tiles.js) divides the globe into 28 × 14 patches. It skips hidden patches, subdivides the visible ones as the globe fills the screen and blends the new vertices out of their parent triangles. [The material](../../preview/battle/detail.js) computes up to nine bands of relief per visible pixel according to its footprint. Rock, ice and weather stay in place during a pan across the seam or a pole.
 - [The night side](../../preview/battle/night.js) has 308 primary lights, 4,177 satellites and 13,749 fine points. The brightest groups follow the photographs. Individual branches and the rear settlements are estimates. Lamps on raised pieces follow the highest triangle at each traced point. They illuminate nearby ridges.
-- [The event picker](../../preview/battle/sites.js) samples visible depth on a 64 × 64 grid after the camera settles. Each [impact](../../preview/battle/events.js) stays on its rock during a drag. Orange blasts last 12 seconds and green blasts last 13.5. [The shock front](../../preview/battle/plasma.js) decelerates across the actual surface. Its size is in model units. There is no confirmed miles-per-pixel scale.
+- [The event picker](../../preview/battle/sites.js) samples visible depth on a 64 × 64 grid after the camera settles. Each [impact](../../preview/battle/events.js) stays on its rock during a drag. At most two waves travel together. An incoming beam ends on the sampled ground. An outgoing beam leaves no wave.
+- [The firebird](../../preview/battle/firebird.js) is an original effect. Curved strips form the neck, crest, wings and tail. The launch site can shift a short distance to clear a nearby cliff. The strips, light and falling embers follow the globe as it turns. The opening links use a repeatable flight and blast so the timing of texture downloads cannot change the shot.
 - [The renderer](../../preview/battle/backdrop.js) can reuse up to 64 MiB of stationary color and depth. On large screens it reduces the cost of soft smoke while keeping the ground, sparks and pressure fronts sharp. Screens beyond the cache limit draw the steady green light and sample a smaller depth pass for placing impacts. During a gesture or texture transition, the viewer keeps the latest camera input and skips intermediate frames while the GPU is busy. It recovers full drawing resolution at rest, up to 2.5× pixel density. The streaming thresholds follow the full resolution throughout.
+
+### Impact scale and timing
+
+[Compare the earlier and revised blasts side by side](battleworld-v2/impact-scale.jpg). The new wave takes 12.6 seconds to reach the ridge that the old one crossed in 6.3 seconds.
+
+We reduced the initial diameter to a quarter of its previous size. At the same site and zoom, the bright area fell from 173,532 to 11,763 pixels. For circles of equal area, that gives a diameter ratio of 26%. We counted pixels that brightened by more than 70 on a 0–255 scale between the frame before ignition and the flash. The slope, nearby lights and finish affect the visible glow.
+
+The column rises to the same height. [The pressure front](../../preview/battle/plasma.js) moves fastest just after ignition, then slows as dust rolls in its wake. It follows the surface and disappears behind high ground. These distances use model units. The references give no reliable conversion to miles.
+
+| Event | Time from impact | What to look for |
+|---|---:|---|
+| Orange blast | 24 s | An incandescent vent beneath a drifting plume |
+| Green blast | 27 s | A green front crossing the rock beyond the smoke |
+| Firebird | 30 s | The light climbs with the wings and the front stays on the ground |
+| Lightning strike, pressure cone or low beam | 18 s | The wave keeps moving long after the projectile disappears |
 
 ## Matched-view review
 
@@ -99,7 +118,9 @@ All eight crops improved over the first shared shell. The earlier model matched 
 
 The 19 close-ups include the lit shelf and the lower gold seam. Moving the camera by one or two pixels gave a worst mean channel difference of 0.219 after compensating for the shift. The two mesh transitions measured 0.0075 and 0.0036. In 31 views, drawing only visible terrain matched all 392 patches pixel for pixel.
 
-In eight views, all 4,160 sampled impacts hit visible terrain. In the night view, 390 of 520 landed outside the central quarter. At the opening, 269 were on the far side of the center. For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 168 frames with a fixed camera. The full browser test also follows a blast through a change of finish. Phone checks use Chromium emulation. Pinch, rotation and frame pacing on physical iPhone Safari still need a device check.
+We sampled 520 ordinary impacts and 520 firebird launches in each of eight views. All 8,320 sites touched visible rock. On the night side, 390 ordinary impacts and 400 firebird launches fell outside the central quarter of the screen. Looking through the main opening, 269 ordinary impacts and 217 firebirds started on the far side of the center.
+
+For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 192 frames with a fixed camera. The browser test follows both linked blasts through a change of finish, checks that the waves slow down and confirms that each expires on time. The viewer prepares the opening effects while the high-resolution map loads. A late download can cause a brief pause. Phone checks use Chromium emulation. Pinch, rotation and frame pacing on physical iPhone Safari still need a device check.
 
 ## What belongs where
 
