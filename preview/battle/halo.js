@@ -1,3 +1,4 @@
+import { sectionClip } from "./section.js";
 import * as T from "three";
 import { noise } from "./detail.js";
 
@@ -87,6 +88,7 @@ export function halo(uniforms) {
                 gl_Position=projectionMatrix*center;
             }`,
             fragmentShader:
+                sectionClip +
                 noise +
                 `
             uniform float mode;
@@ -94,7 +96,7 @@ export function halo(uniforms) {
             varying vec2 pos;
             void main(){
                 float r=dot(pos,pos);
-                if(r>=1.)discard;
+                if(r>=1. || removed(localP))discard;
                 float metal=step(1.5,mode);
                 float mask=1.-smoothstep(.48,1.,r);
                 vec3 tint=mix(vec3(.287,.992,.13),vec3(.138,.883,.648),metal);

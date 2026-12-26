@@ -1,3 +1,4 @@
+import { sectionClip } from "./section.js";
 import { reverse } from "./faults.js";
 import { openingDepth } from "./cavity.js";
 import * as T from "three";
@@ -311,6 +312,7 @@ export function nightLights(plates, uniforms, fields, lamps, raised) {
             blending: T.AdditiveBlending,
             premultipliedAlpha: true,
             vertexShader:
+                sectionClip +
                 fields +
                 `
             attribute vec3 lamp;
@@ -347,6 +349,11 @@ export function nightLights(plates, uniforms, fields, lamps, raised) {
                     float mip=log2(float(textureSize(plates,0).x)/1024.);
                     float grain=textureLod(plates,uv,mip).a;
                     anchor=ledge+P*(.0035+(grain-.5)*mount.y);
+                }
+                if(removed(anchor)){
+                    gl_Position=vec4(2.,2.,2.,1.);
+                    gl_PointSize=1.;
+                    return;
                 }
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(anchor,1.);
                 beacon=teal && lamp.y<.5?1.:0.;

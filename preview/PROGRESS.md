@@ -1710,3 +1710,12 @@ The mystery starts with an unlabeled pair. The final interview leaves
 the setting open. Consent belongs to the reader and is absent from the
 URL. Next, attach these modules to the viewer and test the combined
 result in both browser engines.
+
+Tested the section plane against the main lip, opposing wall and
+three light positions. The section cap starts outside the clouds.
+Its face follows the displaced terrain and the vault stays hollow.
+The 17 section, light and tile tests passed. In Chromium the phone
+and desktop suite passed with the guides, including the original
+gold and Metal regression. The free-camera reload differed by 0.005
+on a 255-point channel scale. Next, check WebKit, isolated shell
+thickness, the generated iframe and the shipped UI before deploying.

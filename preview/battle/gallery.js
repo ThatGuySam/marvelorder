@@ -1,3 +1,4 @@
+import { sectionClip } from "./section.js";
 import * as T from "three";
 import { innerRadius } from "./cavity.js";
 import { geology } from "./detail.js";
@@ -201,6 +202,7 @@ export function gallery(uniforms) {
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
             }`,
             fragmentShader:
+                sectionClip +
                 geology +
                 illumination +
                 `
@@ -212,6 +214,7 @@ export function gallery(uniforms) {
                 float span=footprint(p);
                 Mineral m=mineral(p,span);
                 vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+                if(removed(p))discard;
                 vec3 inward=normalize(vec3(-.172,.161,.361)-p);
                 float glow=clamp(.45+.53*dot(face,inward),.07,1.);
                 float key=max(0.,dot(face,normalize(vec3(-.419,.62,.727))));

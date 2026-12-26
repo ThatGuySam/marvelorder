@@ -1,3 +1,4 @@
+import { sectionClip } from "./section.js";
 import { finishes } from "./finishes.js";
 import { illumination } from "./plasma.js";
 import * as T from "three";
@@ -408,6 +409,7 @@ export function shards(plates, uniforms) {
  ${illumination}
  ${finishes}
  ${sampling}
+ ${sectionClip}
  varying vec3 part,N,P,localP,faceN;
  varying vec2 st;
  void main(){
@@ -429,6 +431,7 @@ export function shards(plates, uniforms) {
     vec3 actual=normalize(mix(radial,cutNormal,.734*(1.-part.y)+.164*bevel));
     float relief=mode>1.5?.115:.73;
     vec3 n=rockNormal(actual,bump*relief,span,m.gradient*relief);
+    if(removed(localP))discard;
     vec3 key=${sunDirection};
     float sun=smoothstep(-.146,.30,dot(radial,key));
     float light=clamp(dot(n,key),0.,1.);

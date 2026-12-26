@@ -1,3 +1,4 @@
+import { sectionClip, sectionFace } from "./section.js";
 import { halo } from "./halo.js";
 import { gallery } from "./gallery.js";
 import { finishes } from "./finishes.js";
@@ -46,6 +47,7 @@ const fragmentShader =
     finishes +
     illumination +
     sampling +
+    sectionClip +
     `
 varying vec2 st;
 varying float innerDepth;
@@ -53,6 +55,21 @@ ${inside}
 varying vec3 normalV,worldP,localP,hillside;
 uniform sampler2D shadowAtlas;
 uniform sampler2D emission;
+uniform float hatch;
+
+// The reverse is the mapmaker's guess. Anchor its boundary to the globe,
+// keeping the line spacing readable across display scales and zoom levels.
+vec4 terrainInk(vec3 rgb){
+    vec3 lit=spill(localP,rgb);
+    if(hatch>0. && worldP.z<0.){
+        float stripe=abs(fract((gl_FragCoord.x-gl_FragCoord.y)/(hatch*15.))-.5);
+        float width=1.-smoothstep(.028,.105,stripe);
+        float edge=1.-smoothstep(.006,.014,-worldP.z);
+        vec3 ink=mode<.5?vec3(.25,.15,.04):vec3(.99,.89,.6);
+        lit=mix(lit,ink,.095+.34*width+.38*edge);
+    }
+    return vec4(lit,1.);
+}
 
 void main(){
     vec4 p=samplePlates(st);
@@ -67,7 +84,7 @@ void main(){
     // when returning to the very same camera.
     float contact=mix(1.,texture2D(shadowAtlas,.5+.5*q).r,smoothstep(.008,.131,P.z));
     float span=footprint(stone);
-    if(innerDepth>=${openingDepth})discard;
+    if(innerDepth>=${openingDepth} || removed(localP))discard;
     Mineral m=mineral(stone,span);
     if(capWeight>0.){
         vec4 cap=vec4(0.,.614,.52+.39*field3(P*13.),.51+.33*field3(P*29.));
@@ -85,7 +102,7 @@ void main(){
     if(mode<.5){
         vec3 white=porcelain(P,n,N,p,m,1.-land,p.g)*(.838+.162*contact);
         if(innerDepth>.001) white=innerWall(white,localP,m,span,innerDepth);
-        gl_FragColor=vec4(spill(localP,white),1.);
+        gl_FragColor=terrainInk(white);
         return;
     }
 
@@ -98,7 +115,7 @@ void main(){
         silver*=.563+.437*contact;
         if(innerDepth>.001) silver=innerWall(silver,localP,m,span,innerDepth);
         silver+=current(localP,p,m,span,d,innerDepth,1.)*(1.-smoothstep(.085,.46,innerDepth));
-        gl_FragColor=vec4(spill(localP,silver),1.);
+        gl_FragColor=terrainInk(silver);
         return;
     }
     float dry=smoothstep(.26,.57,h);
@@ -301,7 +318,7 @@ void main(){
     color+=vec3(.331,.172,.107)*exp(-73.*needle)*sunset*front*(.716+1.62*m.chips);
     if(innerDepth>.001) color=innerWall(color,localP,m,span,innerDepth);
     color+=current(localP,p,m,span,d,innerDepth,0.)*(1.-smoothstep(.085,.46,innerDepth));
-    gl_FragColor=vec4(spill(localP,color),1.);
+    gl_FragColor=terrainInk(color);
 }`;
 
 // The cloud deck has a slightly higher radius than the crust. Wind is fixed
@@ -323,6 +340,7 @@ function atmosphere(uniforms) {
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
               }`,
             fragmentShader:
+                sectionClip +
                 noise +
                 `
               uniform float mode;
@@ -331,7 +349,7 @@ function atmosphere(uniforms) {
               void main(){
                 vec3 p=normalize(P),n=normalize(N);
                 float span=footprint(p);
-                if(mode<.5 || mode>1.5)discard;
+                if(mode<.5 || mode>1.5 || removed(p*1.047))discard;
                 float sun=smoothstep(-.058,.39,dot(n,normalize(vec3(-.625,.73,.019))));
                 // On the night side only the narrow green limb emits light.
                 float greenRim=smoothstep(.564,.915,n.x)*smoothstep(-.638,.24,n.y);
@@ -438,7 +456,10 @@ export function surface(plates, uniforms) {
             fragmentShader,
         })
     );
+    const face = sectionFace({ ...shared, plates: { value: plates } }, fields);
+    mesh.userData.section = face;
     mesh.add(
+        face,
         vault(shared),
         gallery(shared),
         halo(shared),

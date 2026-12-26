@@ -1,3 +1,4 @@
+import { sectionClip } from "./section.js";
 import * as T from "three";
 import { innerRadius } from "./cavity.js";
 import { geology } from "./detail.js";
@@ -18,6 +19,7 @@ export function vault(uniforms) {
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
             }`,
             fragmentShader:
+                sectionClip +
                 geology +
                 illumination +
                 `
@@ -26,7 +28,7 @@ export function vault(uniforms) {
             vec3 airLight(vec3 q,vec3 eye,float metal){
                 // Integrate a thin, broken veil between the two intersections
                 // of the sight line with the shell. No screen-space halo.
-                float path=max(.0,-2.*dot(q,eye));
+                float path=sectionPath(q,eye,max(.0,-2.*dot(q,eye)));
                 vec3 fog=vec3(0.);
                 for(int i=0;i<16;i++){
                     vec3 p=q+eye*((float(i)+.5)/16.*path);
@@ -62,6 +64,7 @@ export function vault(uniforms) {
                 vec3 eye=vec3(normalMatrix[0].z,normalMatrix[1].z,normalMatrix[2].z);
                 vec3 q=localP;
                 float span=footprint(q);
+                if(removed(q))discard;
                 Mineral m=mineral(q,span);
                 float rift=field3(basis*q*21.+.249*m.chips);
                 float basin=field3(q*vec3(27.,127.,32.)+.71*rift);
