@@ -29,11 +29,10 @@ export function expansion(t, radius) {
 export function createEvents(
     group,
     lights = flashUniforms(T),
-    rand = Math.random
+    random = Math.random
 ) {
     const V = T.Vector3,
         TAU = Math.PI * 2;
-    const range = (a, b) => a + (b - a) * rand();
     const clamp = (x) => Math.max(0, Math.min(1, x));
     const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
     const ease = (x) => 1 - (1 - clamp(x)) ** 3;
@@ -160,18 +159,17 @@ export function createEvents(
         style.setXYZW(count++, w * event.scale, clamp(opacity), hot, seed);
     }
     const dot = (p, w, a, h = 1, seed) => line(p, p, w, a, h, seed);
-    function fracture(a, b, n, jitter) {
-        if (!n) return [a, b];
-        const m = a
-            .clone()
-            .lerp(b, 0.5)
-            .add(polar(rand() * TAU, jitter, range(-0.3, 0.3) * jitter));
-        return fracture(a, m, n - 1, jitter * 0.52)
-            .slice(0, -1)
-            .concat(fracture(m, b, n - 1, jitter * 0.52));
-    }
     let previousSite;
     function spawn(kind, time, view, sites, aim, allowHit) {
+        // Share links replay one chosen flight. Texture and shader setup can
+        // consume a different number of random samples on each device.
+        let seed = kind === phoenix ? 468126160 : 7413;
+        const rand = aim
+            ? () =>
+                  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) /
+                  4294967296
+            : random;
+        const range = (a, b) => a + (b - a) * rand();
         const inv = group.getWorldQuaternion(new T.Quaternion()).invert();
         // The live path samples actual visible depths. Isolated render studies
         // can provide an exact anchor instead of drawing a second pass.
@@ -229,6 +227,16 @@ export function createEvents(
                 Math.sin(e.phase) * 1.8,
                 e.length * e.rise * (e.hit ? -1 : 1)
             );
+        function fracture(a, b, n, jitter) {
+            if (!n) return [a, b];
+            const m = a
+                .clone()
+                .lerp(b, 0.5)
+                .add(polar(rand() * TAU, jitter, range(-0.3, 0.3) * jitter));
+            return fracture(a, m, n - 1, jitter * 0.52)
+                .slice(0, -1)
+                .concat(fracture(m, b, n - 1, jitter * 0.52));
+        }
         function branch(a, b, depth, width, delay) {
             const path = fracture(a, b, depth ? 6 : 4, a.distanceTo(b) * 0.145);
             e.paths.push({ path, width, delay });
@@ -672,9 +680,11 @@ export function createEvents(
                     (allowLarge || !detonation(k)) &&
                     (allowHit || !hits[k] || k === 6)
             );
-            const chosen =
-                m < 0 ? choices[Math.floor(rand() * choices.length)] : m;
-            const k = demo ? showcase : chosen;
+            const k = demo
+                ? showcase
+                : m >= 0
+                ? m
+                : choices[Math.floor(random() * choices.length)];
             const aim = demo
                 ? {
                       x: T.MathUtils.lerp(
@@ -714,7 +724,7 @@ export function createEvents(
                               ? 6.5
                               : strike.hit
                               ? 4.2
-                              : range(1.8, 3.2));
+                              : 1.8 + random() * 1.4);
             }
         }
         count = 0;

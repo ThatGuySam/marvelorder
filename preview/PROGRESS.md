@@ -1,6 +1,6 @@
 # Timeline revision · Dec 12
 
-For the current Battleworld viewer, see [one shell, three finishes](#dec-25--one-shell-three-finishes) and the [visual review](../docs/research/battleworld-v2.md#resume-the-lighting-review).
+For the current Battleworld viewer, see [the firebird and shockwaves](#dec-25--smaller-ignitions-and-a-rising-firebird), [one shell, three finishes](#dec-25--one-shell-three-finishes) and the [visual review](../docs/research/battleworld-v2.md#resume-the-lighting-review).
 
 ## Battleworld handoff · December 15, 2026
 
@@ -1383,3 +1383,27 @@ On two runs the seeded phone capture still varied in wingspan. Make
 the opening shot independent of graphics allocations while keeping
 ordinary play random. Check pins when sharing the opening view. Then
 record the public captures and retest before publishing. No deploy yet.
+
+### Reproducible openings
+
+Use a per-shot random seed only for the first linked blast. The next
+strike draws from ordinary local randomness. Embeds carry the chosen
+finish and pin visibility. Moving or resetting clears the opening pose
+from newly created embeds. Removed the global test seed so the browser
+checks the same randomness as production.
+
+q24510 passed all 39 tests, linked 10 shader pairs, checked the corners,
+UI, interactions and 19 small layouts. All 18 previous still views
+were byte-identical. At 390 × 844 and 1440 × 900 with pixel ratio 2,
+each firebird run held its launch point for 29.83 seconds. Median
+frame time was 33.3 ms, with a longest gap of 48 ms and 41 ms,
+respectively. The earlier delayed download test allowed the bird to
+launch with the base field. Slow uploads can still stall a few frames.
+
+q24522 repeated the landing test with 4,160 firebirds. All started on
+sampled rock. In the night view 400 of 520 started outside the middle
+quarter. The regular blast at the original test site measured 26.04%
+of the earlier apparent diameter. Keep these captures under
+.artifacts/battle/globe/review/firebird. Next finish the public proof
+sheets, rebuild from source and compare with flight4/release.sha256
+before deploying to the two Battleworld routes.

@@ -83,7 +83,7 @@ function viewLink(embed) {
     const params = new URLSearchParams();
     if (sharedView) params.set("view", sharedView);
     params.set("finish", finishes[color]);
-    if (!visible) params.set("pins", "0");
+    if (!visible || sharedView) params.set("pins", visible ? "1" : "0");
     if (embed) params.set("embed", "1");
     return "?" + params + location.hash;
 }

@@ -719,10 +719,6 @@ async function verifyImpact(browser, url, assert, view) {
     try {
         await page.addInitScript(() => {
             window.elapsed = 0;
-            let seed = 52139;
-            Math.random = () =>
-                ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) /
-                4294967296;
             const schedule = window.requestAnimationFrame.bind(window);
             window.requestAnimationFrame = (fn) =>
                 schedule(() => {
@@ -769,8 +765,13 @@ async function verifyImpact(browser, url, assert, view) {
                 // rendered steps, including the very first one under load.
                 while (window.elapsed < t) {
                     window.elapsed = Math.min(t, window.elapsed + 100);
+                    const deadline = performance.now() + 12000;
                     do {
                         await new Promise(requestAnimationFrame);
+                        if (performance.now() > deadline)
+                            throw Error(
+                                "No impact frame at " + window.elapsed + " ms"
+                            );
                     } while (window.pulse?.time !== window.elapsed);
                 }
             }, time);
@@ -855,6 +856,14 @@ async function verifyImpact(browser, url, assert, view) {
             assert.match(
                 await page.inputValue("textarea"),
                 /view=phoenix&amp;finish=metal&amp;pins=0&amp;embed=1/
+            );
+            await page.click("#dismiss");
+            await page.click("#markers");
+            await page.click("#notes");
+            await page.click("#embed");
+            assert.match(
+                await page.inputValue("textarea"),
+                /view=phoenix&amp;finish=metal&amp;pins=1&amp;embed=1/
             );
             await page.click("#dismiss");
             await page.click("#reset");

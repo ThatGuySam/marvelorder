@@ -375,3 +375,43 @@ test("ordinary play includes firebirds and limits simultaneous pressure fronts e
     assert.ok(lights.wave.value.every((w) => !w.z));
     play.dispose();
 });
+
+test("a replay link holds the same opening across devices, then returns to local random strikes", () => {
+    const view = new T.OrthographicCamera(-0.4, 0.4, 0.36, -0.36, 0.01, 12);
+    const pick = () => [
+        new T.Vector3(-0.323, 0.239, 0.98),
+        new T.Vector3(-0.052, -0.081, 0.96),
+        new T.Vector3(0.276, -0.223, 0.95),
+    ];
+    for (const show of [4, phoenix]) {
+        function sample(fraction) {
+            const lights = flashUniforms(T),
+                group = new T.Group();
+            const run = createEvents(group, lights, () => fraction);
+            const tick = (t) => run(t, 7.4, true, -1, view, pick, show);
+            tick(0);
+            tick(5);
+            assert.equal(lights.wave.value.filter((w) => w.z > 0).length, 1);
+            const geo = group.children[0].geometry;
+            const opening = [
+                lights.flash.value[0].toArray(),
+                lights.firelight.value.toArray(),
+                lights.wave.value[0].toArray(),
+                geo
+                    .getAttribute("aStart")
+                    .array.slice(0, 3 * geo.instanceCount),
+            ];
+            tick(durations[show] - 0.2);
+            assert.ok(lights.wave.value[0].x > 0.14);
+            assert.ok(lights.wave.value.slice(1).every((w) => w.x === 0));
+            tick(durations[show]);
+            const next = lights.flash.value[0].x;
+            run.dispose();
+            return { opening, next };
+        }
+        const a = sample(0.025),
+            b = sample(0.91);
+        assert.deepEqual(a.opening, b.opening);
+        assert.notEqual(a.next, b.next);
+    }
+});
