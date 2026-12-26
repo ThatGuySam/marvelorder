@@ -8,6 +8,14 @@ export const phoenix = 7;
 // Compress only the footprint. The height and the distance a front can
 // travel on the crust are independent of the incandescent gas.
 const footprint = 0.25;
+// A projectile can finish well before the front it leaves on the ground.
+// "at" is the instant of contact as a fraction of the projectile's life.
+const hits = {
+    0: { at: 0.16, power: 0.68 },
+    5: { at: 0.69, power: 0.74 },
+    6: { at: 1 / 1.55, power: 0.53 },
+};
+const aftershock = 18;
 const detonation = (kind) => kind === 3 || kind === 4 || kind === phoenix;
 
 // Normalized time controls cooling, but the wave travels in fixed world
@@ -116,7 +124,9 @@ export function createEvents(
     geo.instanceCount = 0;
     group.add(mesh);
     const bird = firebird(group, lights);
-    let previousKind = 6;
+    const cone = vec(1, 0.15, -0.48).normalize().multiplyScalar(8);
+    const kinds = durations.map((_, k) => k);
+    let previousKind = -1;
     let active = [],
         next = -Infinity,
         last = -Infinity,
@@ -161,7 +171,7 @@ export function createEvents(
             .concat(fracture(m, b, n - 1, jitter * 0.52));
     }
     let previousSite;
-    function spawn(kind, time, view, sites, aim) {
+    function spawn(kind, time, view, sites, aim, allowHit) {
         const inv = group.getWorldQuaternion(new T.Quaternion()).invert();
         // The live path samples actual visible depths. Isolated render studies
         // can provide an exact anchor instead of drawing a second pass.
@@ -206,6 +216,19 @@ export function createEvents(
             phase: rand() * TAU,
         };
         if (kind === phoenix) Object.assign(e, { frame: inv, normal });
+        if (kind === 6 && !allowHit && e.rise < 0.22) e.rise = range(0.48, 2.6);
+        e.hit = kind === 6 && e.rise >= 0.22 ? null : hits[kind];
+        e.end =
+            time +
+            (e.hit ? e.hit.at * durations[kind] + aftershock : durations[kind]);
+        // Aim incoming projectiles *at* the sampled point. Starting them
+        // there and adding their range would put the blast in empty space.
+        if (kind === 6)
+            e.beam = vec(
+                e.length,
+                Math.sin(e.phase) * 1.8,
+                e.length * e.rise * (e.hit ? -1 : 1)
+            );
         function branch(a, b, depth, width, delay) {
             const path = fracture(a, b, depth ? 6 : 4, a.distanceTo(b) * 0.145);
             e.paths.push({ path, width, delay });
@@ -255,10 +278,11 @@ export function createEvents(
             });
         }
         active.push(e);
-        return true;
+        return e;
     }
-    function blast(p, t, power = 1) {
+    function blast(t, power) {
         if (t <= 0 || t >= 1) return;
+        const p = vec();
         const f = smooth(t * 12) * (1 - t);
         const width = footprint * power;
         // Turbulent incandescent gas cools into a suspended ash column.
@@ -398,12 +422,20 @@ export function createEvents(
         color = ignitionColor;
         dot(vec(), footprint * 1.67, Math.exp(-seconds * 2.3), 1);
     }
+    function pressure(slot, seconds, t, reach, strength, green = false) {
+        const radius = expansion(t, reach);
+        lights.wave.value[slot].set(
+            radius,
+            0.00133 + radius * 0.033,
+            strength * smooth(seconds * 3.5) * smooth((1 - t) * 2.7),
+            green ? 1 : 0
+        );
+    }
     function draw(e, t, slot) {
         event = e;
         color = colors[e.kind];
         const k = e.kind,
-            f = smooth(t * 12) * smooth((1 - t) * 4),
-            zero = vec();
+            f = smooth(t * 12) * smooth((1 - t) * 4);
         // A fast return stroke with progressively weaker secondary discharges.
         const stroke = (u) =>
             u < 0
@@ -412,50 +444,26 @@ export function createEvents(
                   Math.exp(-16 * u) +
                   0.76 * Math.exp(-34 * Math.abs(u - 0.23)) +
                   0.49 * Math.exp(-24 * Math.abs(u - 0.47));
-        const energy =
-            k < 2
-                ? stroke(t)
-                : k < 5
-                ? 1.6 * Math.exp(-5 * t)
-                : k === 5
-                ? 0.12 + Math.exp(-18 * Math.abs(t - 0.69))
-                : 0.32;
-        const center = e.origin.clone();
-        if (k === 5)
-            center.addScaledVector(
-                vec(1, 0.15, 0.48)
-                    .normalize()
-                    .multiplyScalar(8 * Math.min(1, t / 0.69))
-                    .add(vec(-3.7, 0, 0.15))
-                    .applyQuaternion(e.q),
-                e.scale
-            );
-        lights.flash.value[slot].copy(center).setW(1 / (e.scale * 4) ** 2);
-        lights.radiance.value[slot].copy(color).multiplyScalar(energy * f);
+        const light = lights.flash.value[slot];
+        const rgb = lights.radiance.value[slot];
+        light.copy(e.origin).setW(1 / (e.scale * 4) ** 2);
         if (detonation(k)) {
             const seconds = t * durations[k];
-            const radius = expansion(t, e.scale * 13.4);
             const intensity =
                 (3.48 * Math.exp(-seconds * 3.1) +
                     0.64 * Math.exp(-seconds * 0.32) +
                     0.22 * smooth(seconds - 0.56) * Math.exp(-t * 3.1)) *
                 smooth((1 - t) * 3);
-            const rgb = lights.radiance.value[slot];
             rgb.copy(color)
                 .lerp(ignitionColor, 0.83 * Math.exp(-seconds * 3.9))
                 .multiplyScalar(intensity);
-            lights.flash.value[slot].w =
+            light.w =
                 1 /
                 (e.scale *
                     footprint *
                     (4.2 + 4.6 * Math.exp(-seconds * 1.54))) **
                     2;
-            lights.wave.value[slot].set(
-                radius,
-                0.00133 + radius * 0.033,
-                smooth(seconds * 3.5) * smooth((1 - t) * 2.7),
-                k === 3 ? 1 : 0
-            );
+            pressure(slot, seconds, t, e.scale * 13.4, 1, k === 3);
             eruption(t);
             if (k === phoenix) {
                 color = emberColor;
@@ -464,6 +472,46 @@ export function createEvents(
                 );
             }
             return;
+        }
+        if (e.hit && t >= e.hit.at) {
+            const age = (t - e.hit.at) * durations[k];
+            const power = e.hit.power;
+            light.w = 1 / (e.scale * 4 * footprint) ** 2;
+            rgb.copy(color)
+                .lerp(ignitionColor, 0.64 * Math.exp(-age * 5))
+                .multiplyScalar(
+                    power *
+                        (2.2 * Math.exp(-age * 3.2) +
+                            0.31 * Math.exp(-age * 0.82))
+                );
+            pressure(slot, age, age / aftershock, e.scale * 20, 0.74);
+            blast(age / 5.4, power);
+            if (t >= 1) return;
+        } else {
+            const energy =
+                k < 2
+                    ? stroke(t)
+                    : k === 2
+                    ? 1.6 * Math.exp(-5 * t)
+                    : k === 5
+                    ? 0.12
+                    : 0.32;
+            rgb.copy(color).multiplyScalar(energy * f);
+            if (e.hit && k !== 0) {
+                const u = t / e.hit.at;
+                const head =
+                    k === 5
+                        ? cone.clone().multiplyScalar(u - 1)
+                        : e.beam.clone().multiplyScalar(ease(u) - 1);
+                light
+                    .copy(
+                        head
+                            .applyQuaternion(e.q)
+                            .multiplyScalar(e.scale)
+                            .add(e.origin)
+                    )
+                    .setW(1 / (e.scale * 4) ** 2);
+            }
         }
         if (k < 2) {
             if (k === 1)
@@ -481,11 +529,8 @@ export function createEvents(
             for (const { path, width, delay } of e.paths) {
                 const u = (t - delay) / (1 - delay),
                     a = smooth(u * 12) * smooth((1 - u) * 2.6);
-                for (
-                    let i = 1;
-                    i < path.length && i <= ease(u * 3) * path.length;
-                    i++
-                )
+                const end = ease(k === 0 ? u / e.hit.at : u * 3) * path.length;
+                for (let i = 1; i < path.length && i <= end; i++)
                     line(
                         path[i - 1],
                         path[i],
@@ -493,8 +538,7 @@ export function createEvents(
                         a * (0.36 + stroke(u))
                     );
             }
-            if (!k) blast(zero, (t - 0.16) / 0.84, 0.68);
-            else dot(vec(0, 0, 1.5), 1.2, f * stroke(t), 0);
+            if (k === 1) dot(vec(0, 0, 1.5), 1.2, f * stroke(t), 0);
         } else if (k === 2) {
             for (let j = 0; j < 3; j++) {
                 let prev;
@@ -517,31 +561,29 @@ export function createEvents(
             }
             dot(e.spine[Math.floor(ease(t) * 32)], 0.24, f);
         } else if (k === 5) {
-            const axis = vec(1, 0.15, 0.48).normalize(),
-                base = vec(-3.7, 0, 0.15);
             // Oriented quads carry broken, turbulent compression fronts.
             for (let i = 0; i < 4; i++) {
-                const u = t / 0.69 - i * 0.126;
+                const u = t / e.hit.at - i * 0.126;
                 if (u <= 0 || u >= 1) continue;
-                const center = base.clone().addScaledVector(axis, u * 8);
+                const center = cone.clone().multiplyScalar(u - 1);
                 const size = 0.23 + u * 0.49;
                 line(
                     center,
-                    center.clone().addScaledVector(axis, size * 0.22),
+                    center.clone().addScaledVector(cone, (size * 0.22) / 8),
                     size,
                     f * smooth(u * 6) * smooth((1 - u) * 5),
                     2 + u + 0.31 * i
                 );
             }
-            blast(
-                base.clone().addScaledVector(axis, 8),
-                (t - 0.66) / 0.34,
-                0.74
-            );
         } else {
-            const dir = vec(e.length, rangeFixed(e.phase), e.length * e.rise);
-            const head = dir.clone().multiplyScalar(ease(t * 1.55));
-            const tail = dir.clone().multiplyScalar(ease((t - 0.48) * 1.93));
+            const dir = e.beam;
+            const from = e.hit ? -1 : 0;
+            const head = dir
+                .clone()
+                .multiplyScalar(from + ease(t / hits[6].at));
+            const tail = dir
+                .clone()
+                .multiplyScalar(from + ease((t - 0.48) * 1.93));
             line(tail, head, 0.38, f * 0.55, 0);
             // Hot particles shear off the central beam and fade in its wake.
             for (const spark of e.particles.slice(0, 32)) {
@@ -559,14 +601,10 @@ export function createEvents(
                 );
             }
             line(tail, head, 0.078 * (1 + t * e.rise * 0.39), f);
-            if (e.rise < 0.22) blast(dir, (t - 0.52) / 0.48, 0.53);
             dot(head, 0.66, f * 0.89, 0);
             dot(head, 0.18, f);
-            dot(zero, 0.23, f * (1 - t));
+            dot(dir.clone().multiplyScalar(from), 0.23, f * (1 - t));
         }
-    }
-    function rangeFixed(phase) {
-        return Math.sin(phase) * 1.8;
     }
     let first = true;
     const worldRotation = new T.Quaternion(),
@@ -574,7 +612,7 @@ export function createEvents(
     function inView(e, camera) {
         if (camera.right === undefined) return true;
         const p = projected.copy(e.origin).applyQuaternion(worldRotation);
-        const distance = (detonation(e.kind) ? 15 : 11) * e.scale;
+        const distance = (e.hit ? 22 : detonation(e.kind) ? 15 : 11) * e.scale;
         return (
             p.x >= camera.left - distance &&
             p.x <= camera.right + distance &&
@@ -615,9 +653,7 @@ export function createEvents(
             return;
         }
         group.getWorldQuaternion(worldRotation);
-        active = active.filter(
-            (e) => seconds - e.time < durations[e.kind] && inView(e, view)
-        );
+        active = active.filter((e) => seconds < e.end && inView(e, view));
         // While the camera moves, let existing events stay on their rocks.
         // New ones wait for a current depth buffer. Never pick from stale data.
         if (
@@ -626,20 +662,19 @@ export function createEvents(
             active.length < (m < 0 ? eventLimit : 1)
         ) {
             const demo = first && (showcase === 4 || showcase === phoenix);
-            let k =
-                m < 0
-                    ? (previousKind +
-                          1 +
-                          Math.floor(rand() * (durations.length - 1))) %
-                      durations.length
-                    : m;
-            if (demo) k = showcase;
-            else if (
-                m < 0 &&
-                detonation(k) &&
-                active.some((e) => detonation(e.kind))
-            )
-                k = rand() < 0.5 ? 1 : 5;
+            const allowHit = !active.some((e) => e.hit);
+            // Give one large burst and one smaller impact room to travel.
+            // A high beam or storm can pass overhead without another wave.
+            const allowLarge = !active.some((e) => detonation(e.kind));
+            const choices = kinds.filter(
+                (k) =>
+                    k !== previousKind &&
+                    (allowLarge || !detonation(k)) &&
+                    (allowHit || !hits[k] || k === 6)
+            );
+            const chosen =
+                m < 0 ? choices[Math.floor(rand() * choices.length)] : m;
+            const k = demo ? showcase : chosen;
             const aim = demo
                 ? {
                       x: T.MathUtils.lerp(
@@ -657,18 +692,29 @@ export function createEvents(
             const advance = detonation(k)
                 ? 0.037
                 : (m < 0 ? 0.06 : 0.22) * durations[k];
-            if (spawn(k, seconds - advance, view, sites, aim)) {
+            const strike = spawn(
+                k,
+                seconds - advance,
+                view,
+                sites,
+                aim,
+                allowHit
+            );
+            if (strike) {
                 previousKind = k;
                 first = false;
+                // Keep the linked demonstrations clear for the entire wave.
                 next =
-                    seconds +
-                    (demo
-                        ? k === phoenix
-                            ? 14.8
-                            : 9.5
-                        : m < 0
-                        ? range(1.12, 2.31)
-                        : durations[k] * 0.78);
+                    demo || m >= 0
+                        ? strike.end
+                        : seconds +
+                          (k === phoenix
+                              ? 12
+                              : detonation(k)
+                              ? 6.5
+                              : strike.hit
+                              ? 4.2
+                              : range(1.8, 3.2));
             }
         }
         count = 0;

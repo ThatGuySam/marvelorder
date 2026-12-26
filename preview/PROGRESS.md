@@ -1355,3 +1355,31 @@ and reduced motion. Check real time separately.
 Next let the smaller projectile hits leave sustained waves as well,
 test overlap, repeat the full release checks and update the visual
 guide before deploying. The old Worker is still active.
+
+### Secondary impacts and opening performance
+
+The blue strike, pressure cone and low beam now hit the sampled rock.
+Their ground fronts last 18 seconds after contact. A beam aimed into
+the sky leaves none. At most one large explosion and one projectile
+shock can overlap. The two linked demonstrations let the first wave
+finish before the next event. Field notes can replay both.
+
+q24459 timed the 30-second flight in real time on two Chromium windows.
+The median interval was 33.3 ms. q24466 traced the early pause to shader
+compilation and texture upload. q24485 compared three starts. Compile
+the offscreen terrain and onscreen effects while the fine map downloads.
+q24492 measured 423 ms in the first desktop draw after that change.
+The download can still arrive mid-flight and cause a short pause.
+
+q24472 rendered the three smaller hits. q24475 simulated six minutes of
+mixed effects. q24492 produced 192 proof frames and checked 4,160
+visible ground sites. q24493 caught an absolute link in embed mode.
+After keeping it relative, q24502 passed 38 tests, shader linking,
+layout, 19 small screen sizes, the complete browser run and both replay
+links. With the 4K file held back at the network, the bird lifted off.
+Its anchor stayed in place when the high-resolution terrain appeared.
+
+On two runs the seeded phone capture still varied in wingspan. Make
+the opening shot independent of graphics allocations while keeping
+ordinary play random. Check pins when sharing the opening view. Then
+record the public captures and retest before publishing. No deploy yet.

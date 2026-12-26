@@ -286,3 +286,92 @@ test("wings unfold above a fixed vent, turn with the terrain and dissolve before
     run.dispose();
     assert.equal(group.children.length, 0);
 });
+
+test("ground strikes leave a narrow flash and a long wave at contact, including after the projectile is gone", () => {
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    const play = createEvents(group, lights, () => 0.3);
+    const camera = new T.OrthographicCamera(-0.31, 0.31, 0.32, -0.32, 0.01, 12);
+    const point = new T.Vector3(-0.236, 0.187, 0.925);
+    const pick = () => [point];
+    const light = lights.flash.value[0],
+        wave = lights.wave.value[0];
+    const width = 0.0064 + 0.3 * 0.0026;
+    for (const [k, strike] of [
+        [0, 0.16],
+        [5, 0.69],
+        [6, 1 / 1.55],
+    ]) {
+        const hit = (strike - 0.22) * durations[k];
+        group.rotation.y = -0.04;
+        const frame = (t) => play(t, 8, true, k, camera, t === 0 ? pick : null);
+        frame(0);
+        if (hit > 0) {
+            assert.equal(wave.x, 0);
+            assert.ok(
+                new T.Vector3()
+                    .copy(light)
+                    .applyQuaternion(group.quaternion)
+                    .distanceTo(point) > 0.0033
+            );
+            frame(hit - 0.01);
+            assert.equal(wave.x, 0);
+        }
+        frame(Math.max(0, hit) + 0.04);
+        const at = light.clone();
+        const site = new T.Vector3().copy(at).applyQuaternion(group.quaternion);
+        assert.ok(site.distanceTo(point) < 0.0033);
+        assert.ok(Math.abs(1 / Math.sqrt(at.w) - width) < 1e-6);
+        assert.ok(wave.z > 0 && wave.x < 0.005);
+        let radius = wave.x;
+        group.rotation.y = 0.006;
+        for (const elapsed of [0.7, 3, 7, 11, 16, 17.9]) {
+            frame(hit + elapsed);
+            assert.ok(light.equals(at));
+            assert.ok(wave.z > 0 && wave.x > radius);
+            radius = wave.x;
+            if (elapsed > 6)
+                assert.equal(group.children[0].geometry.instanceCount, 0);
+        }
+        assert.ok(radius > 0.14);
+        frame(hit + 18.01);
+        assert.equal(wave.z, 0);
+    }
+    play.dispose();
+});
+
+test("an outbound beam has no ground shock", () => {
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    const play = createEvents(group, lights, () => 0.73);
+    for (const t of [0, 0.7, 1.1, 1.9, 4]) {
+        play(t, 9, true, 6, {}, t === 0 ? undefined : null);
+        assert.equal(lights.wave.value[0].x, 0);
+    }
+    assert.equal(group.children[0].geometry.instanceCount, 0);
+    play.dispose();
+});
+
+test("ordinary play includes firebirds and limits simultaneous pressure fronts even across many strikes", () => {
+    let seed = 321;
+    const rand = () =>
+        ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    const play = createEvents(group, lights, rand);
+    let overlap = 0,
+        flight = 0;
+    for (let tick = 0; tick < 1800; tick++) {
+        play(tick / 5, 9, true);
+        const waves = lights.wave.value.filter((w) => w.z > 0);
+        assert.ok(waves.length <= 2);
+        assert.ok(waves.filter((w) => w.z > 0.74).length <= 1);
+        if (waves.length === 2) overlap++;
+        if (lights.firelight.value.w > 1) flight++;
+    }
+    assert.ok(overlap > 100 && flight > 10);
+    play(361, 9, false);
+    assert.equal(lights.firelight.value.w, 0);
+    assert.ok(lights.wave.value.every((w) => !w.z));
+    play.dispose();
+});

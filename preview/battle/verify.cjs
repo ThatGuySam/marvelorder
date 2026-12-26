@@ -818,7 +818,11 @@ async function verifyImpact(browser, url, assert, view) {
             speeds[0] > speeds[1] && speeds[1] > speeds[2] && speeds[2] > 0
         );
         const expired = await sample(ms + 100);
-        assert.notDeepEqual(expired.center, start.center,JSON.stringify({view,early,middle,late,expired}));
+        assert.notDeepEqual(
+            expired.center,
+            start.center,
+            JSON.stringify({ view, early, middle, late, expired })
+        );
         if (flight) {
             await page.emulateMedia({ reducedMotion: "reduce" });
             await page.evaluate(
@@ -837,6 +841,28 @@ async function verifyImpact(browser, url, assert, view) {
             assert.ok(
                 still.equals(await page.screenshot()),
                 "Motion continued during reduced motion"
+            );
+            await page.click("#notes");
+            assert.deepEqual(
+                await page
+                    .locator('#journal a[href^="?view="]')
+                    .evaluateAll((links) =>
+                        links.map((link) => new URL(link.href).search)
+                    ),
+                ["?view=impact", "?view=phoenix"]
+            );
+            await page.click("#embed");
+            assert.match(
+                await page.inputValue("textarea"),
+                /view=phoenix&amp;finish=metal&amp;pins=0&amp;embed=1/
+            );
+            await page.click("#dismiss");
+            await page.click("#reset");
+            await page.click("#notes");
+            await page.click("#embed");
+            assert.doesNotMatch(
+                await page.inputValue("textarea"),
+                /view=phoenix/
             );
         }
         assert.deepEqual(errors, []);
@@ -1130,6 +1156,13 @@ server.listen(0, "127.0.0.1", async () => {
         assert.match(await page.textContent("#era"), /Fan estimate/);
         assert.match(await page.getAttribute("header a", "href"), /#helios$/);
         await page.click("#notes");
+        assert.match(
+            await page.getAttribute(
+                '#journal a[href^="?view=phoenix"]',
+                "href"
+            ),
+            /view=phoenix&embed=1$/
+        );
         await page.click("#embed");
         assert.match(
             await page.inputValue("textarea"),

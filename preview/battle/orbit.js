@@ -72,8 +72,16 @@ const pins = points.map((p) => {
         ),
     };
 });
+// A shared opening replays the same shot until the viewer leaves its pose.
+let sharedView = preview ? opening : null;
+function leaveView() {
+    if (!sharedView) return;
+    sharedView = null;
+    updateLink();
+}
 function viewLink(embed) {
     const params = new URLSearchParams();
+    if (sharedView) params.set("view", sharedView);
     params.set("finish", finishes[color]);
     if (!visible) params.set("pins", "0");
     if (embed) params.set("embed", "1");
@@ -88,6 +96,7 @@ function updateLink() {
 }
 function pick(p) {
     dialog.close();
+    sharedView = null;
     selected = p;
     dirty = true;
     $("#detail").hidden = !p;
@@ -141,6 +150,10 @@ $("#embed").onclick = () => {
     box.select();
     box.scrollIntoView();
 };
+if (initial.has("embed")) {
+    for (const link of document.querySelectorAll('#journal a[href^="?view="]'))
+        link.href = link.search + "&embed=1";
+}
 $("#index").onclick = () => open(false);
 $("#notes").onclick = () => open(true);
 $("#dismiss").onclick = () => dialog.close();
@@ -198,6 +211,7 @@ function resize() {
     project();
 }
 function scale(v, from = { x: 0, y: 0 }, to = from) {
+    leaveView();
     const oldRadius = radius;
     zoom = clamp(zoom * v, 0.73, 12);
     resize();
@@ -216,6 +230,7 @@ $("#reset").onclick = () => {
     resize();
 };
 function spin(x, y) {
+    leaveView();
     target = null;
     // Undo the photograph's roll before applying a screen-space drag.
     const c = Math.cos(roll),
@@ -330,6 +345,11 @@ try {
     reduced.addEventListener("change", () => {
         dirty = true;
     });
+    if (impact && !reduced.matches) {
+        // Start both independently. The 4K download never gates a launch.
+        refine(performance.now(), radius * renderer.getPixelRatio(), false);
+        await draw.prepare();
+    }
     $("#loading").hidden = true;
     stage.dataset.phase = "orbit";
     const v = new T.Vector3();
@@ -377,7 +397,8 @@ try {
         const changed = dirty || !!target;
         dirty = false;
         camera.userData.pixelRadius = radius * full;
-        refine(ms, camera.userData.pixelRadius, reduced.matches);
+        // No fade is needed when the detail is ready before the first paint.
+        refine(ms, camera.userData.pixelRadius, !previous || reduced.matches);
         if (target) {
             const dx = Math.atan2(
                     Math.sin(target[0] - yaw),

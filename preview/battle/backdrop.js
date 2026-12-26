@@ -177,28 +177,14 @@ export function backdrop(
         renderer.setClearAlpha(alpha);
         lights.smokePass.value = 2;
     }
-    return (active, moving, changed, update, surge = 0) => {
-        material.uniforms.surge.value = surge;
-        const composite = active || surge > 0;
-        if (changed || moving || !active) sites = undefined;
-        renderer.getDrawingBufferSize(size);
-        if (
-            cached &&
-            (!composite || cached.width !== size.x || cached.height !== size.y)
-        )
-            clear();
-        if (
-            !composite ||
-            (moving && !surge) ||
-            size.x * size.y > cachePixels ||
-            size.x > textureLimit ||
-            size.y > textureLimit
-        ) {
-            current = false;
-            update?.(active && !moving ? samples : null);
-            renderer.render(scene, camera);
-            return false;
-        }
+    function fits() {
+        return (
+            size.x * size.y <= cachePixels &&
+            size.x <= textureLimit &&
+            size.y <= textureLimit
+        );
+    }
+    function allocate() {
         if (!cached) {
             cached = new T.WebGLRenderTarget(size.x, size.y, {
                 depthTexture: new T.DepthTexture(size.x, size.y),
@@ -208,6 +194,24 @@ export function backdrop(
             material.uniforms.backdropColor.value = cached.texture;
             material.uniforms.backdropDepth.value = cached.depthTexture;
         }
+    }
+    function draw(active, moving, changed, update, surge = 0) {
+        material.uniforms.surge.value = surge;
+        const composite = active || surge > 0;
+        if (changed || moving || !active) sites = undefined;
+        renderer.getDrawingBufferSize(size);
+        if (
+            cached &&
+            (!composite || cached.width !== size.x || cached.height !== size.y)
+        )
+            clear();
+        if (!composite || (moving && !surge) || !fits()) {
+            current = false;
+            update?.(active && !moving ? samples : null);
+            renderer.render(scene, camera);
+            return false;
+        }
+        allocate();
         if (!current || changed || moving) {
             sites = undefined;
             capture(cached);
@@ -233,5 +237,25 @@ export function backdrop(
         globe.visible = true;
         quad.visible = false;
         return true;
+    }
+    // Only an opening shot starts with an immediate blast. Let the browser
+    // compile its two different color spaces while the fine terrain loads.
+    draw.prepare = async () => {
+        renderer.getDrawingBufferSize(size);
+        const ready = [renderer.compileAsync(effects, camera, scene)];
+        if (fits()) {
+            allocate();
+            ready.push(renderer.compileAsync(quad, camera, scene));
+            try {
+                renderer.setRenderTarget(cached);
+                ready.push(renderer.compileAsync(globe, camera, scene));
+                if (size.x * size.y > 2600000)
+                    ready.push(renderer.compileAsync(effects, camera, scene));
+            } finally {
+                renderer.setRenderTarget(null);
+            }
+        } else ready.push(renderer.compileAsync(globe, camera, scene));
+        await Promise.all(ready);
     };
+    return draw;
 }

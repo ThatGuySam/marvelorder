@@ -126,3 +126,52 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
     assert.equal(screen.material.uniforms.smoke.value, null);
     assert.equal(backdropDepth.value, null);
 });
+
+test("prepare the opening for the device's actual render targets and leave the screen bound", async () => {
+    const scene = new T.Scene(),
+        camera = new T.OrthographicCamera();
+    const globe = new T.Group(),
+        effects = new T.Group();
+    scene.add(globe, effects);
+    const lights = flashUniforms(T);
+    for (const [w, h, cached, smoke] of [
+        [390, 844, true, false],
+        [2880, 1800, true, true],
+        [4500, 1400, false, false],
+        [4096, 2160, false, false],
+    ]) {
+        const programs = [];
+        let target = null;
+        const renderer = {
+            domElement: new EventTarget(),
+            capabilities: { maxTextureSize: 4096 },
+            getDrawingBufferSize: (out) => out.set(w, h),
+            setRenderTarget(next) {
+                target = next;
+            },
+            async compileAsync(object, view, world) {
+                assert.equal(view, camera);
+                assert.equal(world, scene);
+                if (target)
+                    assert.deepEqual([target.width, target.height], [w, h]);
+                const name =
+                    object === globe
+                        ? "ground"
+                        : object === effects
+                        ? "effect"
+                        : "composite";
+                programs.push(name + (target ? " texture" : " screen"));
+            },
+        };
+        const draw = backdrop(renderer, scene, camera, globe, effects, lights);
+        assert.equal(programs.length, 0);
+        await draw.prepare();
+        assert.equal(target, null);
+        assert.ok(
+            programs.includes(cached ? "ground texture" : "ground screen")
+        );
+        assert.ok(programs.includes("effect screen"));
+        assert.equal(programs.includes("effect texture"), smoke);
+        assert.equal(programs.includes("composite screen"), cached);
+    }
+});

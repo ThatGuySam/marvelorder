@@ -233,6 +233,7 @@ export function firebird(group, lights) {
         }
     }
     function fly(event, t, spark) {
+        count = 0;
         embers(event, t, spark);
         if (t >= 15) return;
         count = 0;

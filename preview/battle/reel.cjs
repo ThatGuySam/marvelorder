@@ -37,7 +37,8 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  const start=last!==i
  if(start){
     update?.dispose()
-    let seed=87432+i
+    // The beam's seed chooses a low incoming hit, so its front is visible.
+    let seed=i===6 ? 87440 : 87432+i
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
     update=createEvents(fx,u,random)
     last=i
@@ -47,7 +48,15 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  draw(true,false,start,pick=>{
     const site=()=>[chooseSite(pick(),camera,null,null,aim)]
     if(start)update(0,9,true,i,camera,site)
-    if(j)update(j/24*seconds[i]*(i===3||i===4||i===7?.999:.77),9,true,i,camera,site)
+    // Sample the short approach more often, then follow the ground
+    // wave that keeps travelling after the projectile disappears.
+    const ground=i===0||i===5||i===6
+    const burst=i===3||i===4||i===7
+    const t=ground && j>=9 ?
+      .77*seconds[i]+(j-9)/14*15 :
+      j/(ground?9:24)*seconds[i]*(burst ? .999 : .77)
+    if(j)update(t,9,true,i,camera,site)
+    if(ground && j===20 && !(u.wave.value[0].x>.1))throw Error("Missing ground shock")
  })
  c.fillStyle='#12171b';c.fillRect(0,0,576,640)
  c.drawImage(render.domElement,0,0)
