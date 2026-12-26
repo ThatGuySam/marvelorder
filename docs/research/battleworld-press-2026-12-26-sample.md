@@ -24,6 +24,8 @@ Two pairs of overlapping plate ends were merged. The new back carries smaller br
 
 ## Try it on the globe
 
+[Move the divider](https://marvelorder.com/battleworld/?explore=reconstruction&step=split-50) to compare the earlier back with the current front. [Tap the three landmarks](https://marvelorder.com/battleworld/?explore=evidence) or [isolate a slice](https://marvelorder.com/battleworld/?explore=cutaway&step=study) to vary the size of the hollow. [Get the publisher guide](battleworld-publisher.md) for links, a sample embed and stills.
+
 [Start in Metal](https://marvelorder.com/battleworld/?finish=metal&pins=0). Find the pointed end of that silver shelf. Without moving the globe, switch to White & gold, then Full color. Look for the little pink tip above the green and amber glow.
 
 | [White & gold](https://marvelorder.com/battleworld/?finish=gold&pins=0) | [Full color](https://marvelorder.com/battleworld/?finish=color&pins=0) |
@@ -35,7 +37,9 @@ Two pairs of overlapping plate ends were merged. The new back carries smaller br
 <details>
 <summary>Avengers: Doomsday spoilers · Can a dinosaur tell you where you are?</summary>
 
-Reed names the [Savage Land](https://marvelorder.com/battleworld/?finish=color#savage-land). Does that locate the riders in the credits? [Jeff Spry at Space.com](https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained) thinks the setting looks like it. [Lauren Milici at GamesRadar+](https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/) favors [Greenland](https://marvelorder.com/battleworld/?finish=color#greenland) because of the Hulks.
+[Try the two clues before reading on](https://marvelorder.com/battleworld/?explore=mystery).
+
+Reed names the [Savage Land](https://marvelorder.com/battleworld/?finish=color#film-2). Does that locate the riders in the credits? [Jeff Spry at Space.com](https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained) thinks the setting looks like it. [Lauren Milici at GamesRadar+](https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/) favors [Greenland](https://marvelorder.com/battleworld/?finish=color#greenland) because of the Hulks.
 
 Here’s the wrinkle. The [preview of 2015’s *Planet Hulk* #1](https://comicbook.com/comicbook/news/exclusive-marvel-preview-planet-hulk-1/) puts a gladiator named Steve Rogers **and Devil Dinosaur** in Greenland. Even the dinosaur fits more than one reading.
 
@@ -52,7 +56,7 @@ Here’s the wrinkle. The [preview of 2015’s *Planet Hulk* #1](https://comicbo
 
 **What we can compare.** [David Harth at ComicBook.com](https://comicbook.com/movies/list/every-battleworld-realm-in-secret-wars-explained-and-which-ones-we-know-already-exist-in-the-mcu/) points to the Killiseum, a comics arena in Doomstadt. [Eric Diaz at Nerdist](https://nerdist.com/article/avengers-doomsday-3-battleworld-domains-explained-secret-wars/) sees a possible connection to Heliopolis and Egyptia in the name. Neither comparison supplies a location on this globe.
 
-**What the maker chose.** The curved rim encloses an amber basin like the wall of an arena. That resemblance is the entire case for the pin at the center of the picture. [Open Helios](https://marvelorder.com/battleworld/?finish=color#helios) and press + twice to see the same view. Where else could it go?
+**What the maker chose.** The curved rim encloses an amber basin like the wall of an arena. That resemblance is the entire case for the pin at the center of the picture. [Open Helios](https://marvelorder.com/battleworld/?finish=color#film-3) and press + twice to see the same view. Where else could it go?
 
 </details>
 

@@ -1,10 +1,21 @@
 # Battleworld · reconstruction notes
 
-25 December 2026 · [Open the globe](https://marvelorder.com/battleworld/) · [Compare all three finishes at four angles](battleworld-v2/turns.jpg)
+26 December 2026 · [Open the globe](https://marvelorder.com/battleworld/) · [Compare all three finishes at four angles](battleworld-v2/turns.jpg)
 
 This fan reconstruction uses one hollow globe. White & gold, Full color and Metal share the same rim, broken plates, supporting ribs and inner wall. Switching finishes leaves the camera, zoom and selected pin alone. The model opens in white and gold with the pins visible. Use the crosshair to hide them.
 
 Every latitude and longitude below describes our model. We use film dialogue for names and comics panels for visual references. The locations on the globe are estimates.
+
+## Explore the reconstruction
+
+[Publisher guide and embed example](battleworld-publisher.md) · [Illustrated comparison](battleworld-press-2026-12-26-sample.md)
+
+- [Reconstruction](https://marvelorder.com/battleworld/?explore=reconstruction) starts with the back of the earlier model. Tap the striped shelf to reveal the current front on the right. Drag or use the arrow keys. Both are our renders. The [fitted angles](#how-the-views-line-up) explain why we now treat the shelf as one feature.
+- [Evidence overlay](https://marvelorder.com/battleworld/?explore=evidence) follows three landmarks. Turn the [striped back](https://marvelorder.com/battleworld/?explore=evidence&step=back) to see where we continued the cracks without a matching picture. Hatching is a hemisphere marker. Unstriped features also involve interpretation.
+- [The mystery](https://marvelorder.com/battleworld/?explore=mystery) asks first about film spoilers. Follow either clue, compare the reporting, then make a choice. The final interview leaves the answer open. Locations starts with 48 comics records. The [three spoken places](https://marvelorder.com/battleworld/?explore=evidence&step=names) each have a source for the name and a separate explanation for the pin. Consent lasts for that page and never travels with a link.
+- [Cutaway](https://marvelorder.com/battleworld/?explore=cutaway) sweeps a plane inward, ending just short of the center. Its percentage tracks the movement of the tool. Switch finishes or orbit to inspect the exposed layers. [Isolate slice](https://marvelorder.com/battleworld/?explore=cutaway&step=study) hides the opposite wall and shows a section through the center. Wall thickness here runs from 20% to 40% of the diameter on each side. Adjusting this sample leaves the globe unchanged. The percentage of open space measures a length along the diameter.
+
+**Share this view** makes a direct link, responsive iframe and PNG with a suggested caption and alt text. Motion resumes from the start for a named event. The link stores a pose for free views. The [browser checks](../../preview/battle/verify-guides.cjs) compare pixels across a fresh load, exercise article focus and check that changing the thickness moves the rock itself. To verify the public release, use `node verify.cjs --live` and `node verify.cjs --live --webkit` in `preview/battle`. Both run the finish and guide tests.
 
 ## Resume the lighting review
 
@@ -150,7 +161,7 @@ For a reproducible look at each effect, `node reel.cjs OUTPUT` renders 192 frame
 
 ## What belongs where
 
-[Reed’s dialogue](https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land) supplies Avalon, the Savage Land and the fighting pits of Helios. Our placement uses cloud cover, a green projection and a copper-colored hollow. Higher Avalon and Greenland remain separate comics entries.
+[Reed’s dialogue](https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards) supplies Avalon, the Savage Land and the fighting pits of Helios. We chose a northern shelf, a sheltered notch and a basin with a curved rim. Higher Avalon and Greenland remain separate comics entries.
 
 [Joe Russo’s explanation](https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-post-credits-scene-is-meant-to-tease-the-concept-of-battleworld-in-secret-wars-the-russos-say/) ties the credits sequence to the rule of strength and Jonathan Hickman’s work. The same article identifies Greenland based on the Hulks. [Space](https://www.space.com/entertainment/space-movies-shows/avengers-doomsday-mid-credits-and-post-credits-scenes-explained) interprets the dinosaur setting as the Savage Land. We leave that identification open. [Kevin Feige](https://www.gamesradar.com/entertainment/marvel-movies/kevin-feige-confirms-what-marvel-diehards-already-suspected-avengers-secret-wars-is-set-on-battleworld-if-you-want-spoilers-look-at-the-comics/) discusses the single planet as a setting for different stories.
 
@@ -164,10 +175,10 @@ All positions are fan estimates. Positive values run east and north from the cen
 
 | Name and reference | Group | Longitude | Latitude | Visual or story cue |
 |---|---|---:|---:|---|
-| [Avalon](https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land) | Doomsday | -43 | 39 | Reed mentions witches in Avalon. We placed them on the misty northern shelf near Higher Avalon, its possible comics counterpart. |
-| [Savage Land](https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land) | Doomsday | -5 | 21 | Reed describes red inhabitants. We chose the green spur between snowy plates. The dinosaur in the credits is a clue, but the region remains disputed. |
-| [Fighting pits of Helios](https://www.cinemablend.com/movies/avengers-doomsday-made-reference-credits-scene-you-might-have-missed-savage-land) | Doomsday | -13 | -9 | Reed names the pits. The amber basin looks like a natural arena. Its association with Egyptia is speculative. |
-| [Greenland](https://youtu.be/4xv8Z0LrlPc?t=777) | Secret Wars · 01 | -65 | 18 | A population of Hulks makes this a candidate for the credits scene. Reed’s mention of the Savage Land suggests another possibility. |
+| [Avalon](https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards) | Doomsday | -43 | 39 | Reed mentions witches in Avalon. We placed them on the misty northern shelf near Higher Avalon, its possible comics counterpart. |
+| [Savage Land](https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards) | Doomsday | -5 | 21 | Reed describes red inhabitants. We chose the sheltered dark notch between two ledges. The dinosaur in the credits is a clue, but the region remains disputed. |
+| [Fighting pits of Helios](https://thedirect.com/article/avengers-doomsday-ending-explained-secret-wars-battleworld-savage-land-reed-richards) | Doomsday | -13 | -9 | Reed names the pits. The curved rim of the basin looks like an arena. The dialogue gives no coordinates. |
+| [Greenland](https://youtu.be/4xv8Z0LrlPc?t=777) | Secret Wars · 01 | -65 | 18 | A domain of Hulks on the 2015 map. The comics give it the number 1. |
 | [Dystopia](https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/) | Secret Wars · 02 | 85 | 28 | Broken towers surround the Maestro’s citadel. |
 | [Domain of Apocalypse](https://youtu.be/4xv8Z0LrlPc?t=723) | Secret Wars · 03 | 118 | 12 | Broken spires frame a ribbed archway. |
 | [Egyptia](https://youtu.be/4xv8Z0LrlPc?t=681) | Secret Wars · 04 | 39 | -18 | A narrow passage winds between mudbrick walls and broken columns. |

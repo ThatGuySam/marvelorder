@@ -1743,3 +1743,38 @@ d9a64dc1-9189-4bd8-a515-914954379859 at 100%. Sam approved the
 Battleworld-only release after checks. Next, verify the deployed files,
 the slash redirect, live phone renderings, optional spoilers and the
 generated article frame. No other routes or outreach.
+
+q25772 published a043cca as b5dd8809-6325-4198-8276-043614e89fec on
+marvelorder-battleworld. Wrangler updated the page, style, script and
+four fan renders, reused six files and reported the two Battleworld routes.
+The previous version held all traffic before release. Check live traffic,
+files, phone browsers and links next.
+
+### Dec 26 · Production guide checks
+
+q25773 confirmed all traffic on b5dd8809-6325-4198-8276-043614e89fec
+and all 13 file hashes. q25774 passed the public WebKit and Chromium
+finish and guide suites, including the iframe on a separate document,
+camera round trips, 320 × 568 and 568 × 320. q25777 matched 14 opening
+URLs to the release body and checked the publisher links. All 16 Chromium
+captures matched the local files byte for byte.
+
+Use /battleworld/?explore=… with the slash, as the share and embed
+controls do. Bare /battleworld redirects with 308. During q25773 an
+extra check of /battleworld?explore=cutaway&step=study without that
+slash reached a catalog 302. q25777 and curl reproduced it. The exact
+route excludes queries and the other pattern starts at /battleworld/.
+Cloudflare describes this at
+https://developers.cloudflare.com/workers/configuration/routing/routes/#matching-behavior.
+A broader wildcard could also intercept catalog URLs. The approved
+routes are unchanged. Publisher notes include the slash.
+
+WebKit initially differed on 513 pixels inside the 58-pixel tap ring
+on the earlier model. The cursor was over the ring in one run.
+q25784 moved the test cursor clear and all 12 guide pairs matched
+exactly. The four finish pairs already matched. No runtime change or
+second deployment. See docs/research/battleworld-publisher.md for
+the openers, screenshots, embed, caption and alt text. For the next
+reader study, try the repeated shelf and one uncertainty on a physical
+phone. Safari hardware and comprehension with new readers remain
+untested. No outreach sent.

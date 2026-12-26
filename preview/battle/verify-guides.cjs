@@ -315,6 +315,9 @@ async function verifyGuides(browser, origin, settledShot) {
 
         await start("reconstruction");
         await page.locator("#archive img").evaluate((img) => img.decode());
+        // The menu item sits over the ring. Park the cursor off it so
+        // WebKit captures the same border before comparing both hosts.
+        await page.mouse.move(2, 2);
         await snap("guide-earlier");
         await page.click("#stripe");
         const slider = page.locator("#divider input");

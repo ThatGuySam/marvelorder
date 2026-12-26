@@ -109,6 +109,8 @@ For design readers, add “Look under this plate” to the [existing interior vi
 
 ## What to fix before outreach
 
+**December 26 update after the review.** The [viewer](https://marvelorder.com/battleworld/?explore=reconstruction) now asks about film spoilers before revealing the three names, distinguishes the dialogue from the placement, replaces the green spur explanation and restores free camera angles. See the [publisher guide](battleworld-publisher.md) for the comparison, evidence overlay, cutaway, mystery and embeds. The observations below describe the earlier build. The reader study is still open.
+
 On December 26 I opened the live site in touch-enabled Chromium at 390 × 844, 2× pixel density and reduced motion. The [location register](../../preview/battle/atlas.js) has 51 entries across different eras. Ten individual links opened the expected cards, including both Avalons. The three finishes opened at the same initial angle. These are browser observations. Physical phones and unfamiliar readers remain untested.
 
 1. **Protect the surprise.** Locations reveals the warning and the film names together, even when pins start hidden. A direct link opens a named card immediately. Ask before displaying film names in search, pins, Field notes and embeds. Let readers hide them again. Until then, use the illustrated sample for the introduction.
@@ -138,7 +140,7 @@ Draft in the maker’s voice. Verify the personal account before using it. For a
 
 The [reading log](battleworld-press-2026-12-26-sources.md) records current reporting (Q1), comparable fan work (Q2), public contacts and restrictions (Q3), alternatives and objections (Q4), and reader experiments (Q5). Priority reflects editorial judgment.
 
-The [earlier outreach study](outreach-2026-12-12.md) and [route notes](outreach-hooks-2026-12-12.md) concerned watch order. The [1984 study](battleworld-1984.md) used a different selection of stops. The current [reconstruction](battleworld-v2.md), [pin register](battleworld-v2.md#pin-register) and [Field notes](../../preview/battle/index.html) establish what already ships. Suggestions above remain proposals. No outreach, viewer changes or deployment.
+The [earlier outreach study](outreach-2026-12-12.md) and [route notes](outreach-hooks-2026-12-12.md) concerned watch order. The [1984 study](battleworld-1984.md) used a different selection of stops. The current [reconstruction](battleworld-v2.md), [pin register](battleworld-v2.md#pin-register) and [Field notes](../../preview/battle/index.html) establish what already ships. At the time of the study these were proposals. The [viewer update](battleworld-publisher.md) followed the review. No outreach went out.
 
 ## Research receipt
 
