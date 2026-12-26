@@ -1429,3 +1429,27 @@ Use preview/battle/wrangler.jsonc for marvelorder-battleworld at
 marvelorder.com/battleworld and /battleworld/* only. Check the active
 version before any retry. Then confirm all eight live files, the slash
 redirect, opening links, interaction checks and browser captures.
+
+### Firebird deployment
+
+q24549 confirmed the previous 100% version and eight hashes, then
+deployed marvelorder-battleworld version e433336f-2551-487a-a0ed-2a0f3c6381a3
+to the two Battleworld routes. Only index.html and orbit.js changed.
+Six assets were reused. Next compare the live files and 19 repeatable
+screenshots with firebird/ship and run the live playback checks.
+
+### Live firebird check
+
+q24550 verified 100% on e433336f-2551-487a-a0ed-2a0f3c6381a3.
+Eight live files, 11 opening links and all 19 comparison captures
+matched the local release. The redirect returned 308. Both impacts,
+the material changes, the hollow center, pinch, pan, lighting and
+reduced motion passed. The phone-size flight took 29.82 seconds and
+the large desktop flight 30.13 seconds. Both held 33.3 ms median frame
+times on this machine. These are Chromium tests, not iPhone Safari.
+
+Unlike the local run, the desktop map arrived during ignition. Between
+0.37 and 0.87 s, three gaps of 113, 153 and 233 ms interrupted the
+unfolding wings. Try a short establishing view on the two demonstration
+links in a private build. Measure it with delayed and stalled terrain
+requests before deciding whether to change the release.
