@@ -1334,3 +1334,24 @@ screen layouts. Chromium tracked an impact as the material changed.
 The radius was 0.056 at five seconds, 0.121 at 12 and 0.168 at 21.
 Next add the firebird and verify its position, timing, wings and tail
 from orbit and the ground. The live release is unchanged.
+
+### Flight, clearance and clock
+
+The first firebird looked like wire and disappeared behind a white
+ledge. q24418 confirmed the revised wings in seven framings. A launch
+can shift by at most four local effect units from its random site to
+clear a nearby ridge. The force still starts on sampled visible rock.
+The flight holds its launch orientation in globe space. Feathers and
+the moving light drop away before 15 seconds. Cinders follow their own
+paths and the shock continues to 30. Use ?view=phoenix for the first
+flight. The scheduler also includes it during ordinary close inspection.
+
+q24425 passed 34 tests and linked all ten shader pairs. q24426 passed
+UI checks but the simulated clock ran ahead of the GPU fence while
+the texture refined. Advance the clock only once per rendered frame.
+q24442 passed the updated expiry check for both links, material changes,
+and reduced motion. Check real time separately.
+
+Next let the smaller projectile hits leave sustained waves as well,
+test overlap, repeat the full release checks and update the visual
+guide before deploying. The old Worker is still active.

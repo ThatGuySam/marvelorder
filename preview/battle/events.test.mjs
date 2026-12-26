@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
-import { surfaceSites, chooseSite } from "./sites.js";
+import { surfaceSites, chooseSite, launchSite } from "./sites.js";
 import { flashUniforms } from "./plasma.js";
-import { createEvents, expansion, durations } from "./events.js";
+import { createEvents, expansion, durations, phoenix } from "./events.js";
 
-test("all seven generated effects have distinct paths with finite 3D depth", () => {
+test("all eight generated effects have distinct paths with finite 3D depth", () => {
     const group = new T.Group();
     const update = createEvents(group);
     const mesh = group.children[0],
         geo = mesh.geometry;
     const signatures = new Set();
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < durations.length; i++) {
         update(i * 5, 9, true, i);
         const n = geo.instanceCount;
         assert.ok(n > 0 && n <= 4096);
@@ -27,7 +27,7 @@ test("all seven generated effects have distinct paths with finite 3D depth", () 
         assert.ok(Math.max(...radii) - Math.min(...radii) > 0.0001);
         signatures.add(geo.getAttribute("aTint").array.slice(0, 3).join());
     }
-    assert.equal(signatures.size, 7);
+    assert.equal(signatures.size, 8);
     update(40, 9, false);
     assert.equal(mesh.visible, false);
     assert.equal(geo.instanceCount, 0);
@@ -142,7 +142,7 @@ test("ignitions shrink to a quarter of the width without shrinking the rise or t
     const run = createEvents(group, lights, () => 0.5);
     const scale = 0.0126;
     const { geometry } = group.children[0];
-    for (const kind of [3, 4]) {
+    for (const kind of [3, 4, phoenix]) {
         run(0, 9, true, kind);
         const width = 1 / Math.sqrt(lights.flash.value[0].w);
         const previous = scale * (4.2 + 4.6 * Math.exp(-0.037 * 1.54));
@@ -193,4 +193,96 @@ test("smoke rises into the hollow and an exterior strike disappears behind the g
     assert.equal(geometry.instanceCount, 0);
     assert.equal(lights.wave.value[0].z, 0);
     play.dispose();
+});
+
+test("the firebird favors a nearby clear launch without pulling strikes to the middle", () => {
+    const camera = new T.OrthographicCamera(-0.32, 0.32, 0.32, -0.32, 0.01, 12);
+    const anchor = new T.Vector3(0.255, -0.125, 0.86);
+    const cliff = new T.Vector3(0.265, -0.065, 1.08);
+    const gap = new T.Vector3(0.235, -0.125, 0.86);
+    const middle = new T.Vector3(0.005, 0.005, 1);
+    assert.equal(
+        launchSite([middle, anchor, gap], camera, anchor, 0.01),
+        anchor
+    );
+    assert.equal(
+        launchSite([middle, anchor, gap, cliff], camera, anchor, 0.01),
+        gap
+    );
+    assert.equal(
+        launchSite([anchor, cliff, middle], camera, anchor, 0.01),
+        anchor
+    );
+});
+
+test("wings unfold above a fixed vent, turn with the terrain and dissolve before the shock", () => {
+    const group = new T.Group(),
+        lights = flashUniforms(T);
+    group.rotation.set(0.23, -0.61, 0.13);
+    const run = createEvents(group, lights, () => 0.45);
+    const bird = group.getObjectByName("Firebird");
+    const camera = new T.OrthographicCamera(
+        0.455,
+        0.895,
+        0.26,
+        -0.34,
+        0.01,
+        12
+    );
+    const spot = new T.Vector3(0.654, -0.092, 0.78);
+    const sites = () => [spot];
+    const frame = (t) => run(t, 7.4, true, phoenix, camera, sites);
+    frame(0);
+    assert.equal(bird.visible, false);
+    assert.equal(lights.firelight.value.w, 0);
+    const { geometry: g } = bird;
+    function span() {
+        assert.ok(
+            g.instanceCount > 50 &&
+                g.instanceCount <= g.getAttribute("tip").count
+        );
+        for (const name of ["root", "bend", "curl", "tip", "plume"]) {
+            const a = g.getAttribute(name);
+            assert.ok(
+                a.array
+                    .subarray(0, g.instanceCount * a.itemSize)
+                    .every(Number.isFinite)
+            );
+        }
+        const pts = g.getAttribute("tip");
+        const x = Array.from({ length: g.instanceCount }, (_, i) =>
+            pts.getX(i)
+        );
+        return Math.max(...x) - Math.min(...x);
+    }
+    frame(0.95);
+    const folded = span();
+    frame(3.5);
+    assert.ok(span() > 2.5 * folded);
+    assert.ok(lights.firelight.value.w > 1);
+    const frameAtLaunch = bird.quaternion.clone();
+    group.rotation.y -= 0.06;
+    frame(6);
+    assert.ok(bird.quaternion.equals(frameAtLaunch));
+    const hit = new T.Vector3().copy(lights.flash.value[0]);
+    assert.ok(hit.distanceTo(bird.position) < 1e-7);
+    assert.ok(
+        new T.Vector3().copy(lights.firelight.value).distanceTo(hit) > 0.055
+    );
+    frame(16);
+    assert.equal(lights.firelight.value.w, 0);
+    assert.equal(bird.visible, false);
+    assert.equal(g.instanceCount, 0);
+    assert.ok(lights.wave.value[0].z > 0.8);
+    // Rewinding the clock starts a fresh ignition.
+    frame(0);
+    assert.equal(bird.visible, false);
+    frame(4);
+    assert.ok(bird.visible);
+    run(5, 7.4, false);
+    assert.equal(lights.firelight.value.w, 0);
+    assert.equal(bird.visible, false);
+    assert.equal(g.instanceCount, 0);
+    run.dispose();
+    assert.equal(group.children.length, 0);
 });

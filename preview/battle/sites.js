@@ -75,3 +75,57 @@ export function chooseSite(sites, camera, random, previous, aim) {
     }
     return p;
 }
+
+// A visible point in a notch can have a tall cliff right above it.
+// Test the rising breast and open wings against the same sampled depths.
+// Prefer the closest clear patch within the strike's own neighborhood.
+// Off-screen and empty cells impose no penalty, even at the horizon.
+export function launchSite(sites, camera, anchor, scale) {
+    if (!anchor || sites.length < 2) return anchor;
+    const dx = size / (camera.right - camera.left);
+    const dy = size / (camera.top - camera.bottom);
+    const depths = new Float32Array(size * size).fill(-Infinity);
+    for (const p of sites) {
+        const x = Math.floor((p.x - camera.left) * dx);
+        const y = Math.floor((p.y - camera.bottom) * dy);
+        depths[x + y * size] = p.z;
+    }
+    let best = anchor,
+        score = Infinity;
+    const probes = [
+        [0, 2, 2, 3],
+        [0, 4, 4, 4],
+        [0, 6, 5, 4],
+        [0, 7, 6, 3],
+        [-2, 5, 4, 2],
+        [2, 5, 4, 2],
+        [-4, 5, 4, 1],
+        [4, 5, 4, 1],
+        [-5, 6, 4, 1],
+        [5, 6, 4, 1],
+    ];
+    for (const p of sites) {
+        const d =
+            ((p.x - anchor.x) ** 2 + (p.y - anchor.y) ** 2) / (scale * scale);
+        if (d > 16 || d >= score) continue;
+        const rise = p.z < 0 ? -1 : 1;
+        const drift = (1.8 * rise) / Math.max(0.4, p.length());
+        let cost = d;
+        for (const [x, y, z, weight] of probes) {
+            const ix = Math.floor(
+                (p.x + (x + drift * p.x) * scale - camera.left) * dx
+            );
+            const iy = Math.floor(
+                (p.y + (y + drift * p.y) * scale - camera.bottom) * dy
+            );
+            if (ix < 0 || ix >= size || iy < 0 || iy >= size) continue;
+            if (depths[ix + iy * size] > p.z + scale * z) cost += 4 * weight;
+        }
+        if (cost < score) {
+            best = p;
+            score = cost;
+            if (!cost) break;
+        }
+    }
+    return best;
+}

@@ -95,10 +95,12 @@ export function flashUniforms(T) {
         flash: slots(() => new T.Vector4(0, 0, 0, 0)),
         radiance: slots(() => new T.Color(0)),
         wave: slots(() => new T.Vector4(0, 0, 0, 0)),
+        firelight: { value: new T.Vector4(0, 0, 0, 0) },
     };
 }
 
 export const illumination = `
+uniform vec4 firelight;
 uniform vec4 flash[${eventLimit}],wave[${eventLimit}];
 uniform vec3 radiance[${eventLimit}];
 vec3 pressure(vec3 color, vec3 offset, float d, vec4 pulse){
@@ -138,6 +140,11 @@ vec3 spill(vec3 p,vec3 albedo){
    float atten=1./(1.+dot(delta,delta)*flash[i].w);
    albedo+=radiance[i]*atten*atten*(.36+.64*albedo);
    if(wave[i].z>.001)albedo=pressure(albedo,delta,length(delta),wave[i]);
+ }
+ if(firelight.w>0.){
+   vec3 d=firelight.xyz-p;
+   float falloff=1./(1.+315.*dot(d,d));
+   albedo+=vec3(1.,.245,.037)*firelight.w*falloff*falloff*(.27+.73*albedo);
  }
  return albedo;
 }`;

@@ -23,7 +23,7 @@ const out=document.createElement('canvas')
 out.width=576;out.height=640
 const c=out.getContext('2d')
 const u={mode:{value:0},time:{value:0},closeUp:{value:1}}
-const labels=['Blue strike','Violet storm','Golden braid','Green shockwave','Fireball','Sonic pressure','Optic beam']
+const labels=['Blue strike','Violet storm','Golden braid','Green shockwave','Fireball','Sonic pressure','Optic beam','Firebird']
 window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  const planet=surface(tex,u)
  world.add(planet)
@@ -33,7 +33,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  let last=-1, update
  const aim={x:.648,y:-.052}
  window.frame=(i,j)=>{
- u.mode.value=i===3 || i===4 ? 1 : i%2
+ u.mode.value=i===3 || i===4 || i===7 ? 1 : i%2
  const start=last!==i
  if(start){
     update?.dispose()
@@ -47,7 +47,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
  draw(true,false,start,pick=>{
     const site=()=>[chooseSite(pick(),camera,null,null,aim)]
     if(start)update(0,9,true,i,camera,site)
-    if(j)update(j/24*seconds[i]*(i===3||i===4?.999:.77),9,true,i,camera,site)
+    if(j)update(j/24*seconds[i]*(i===3||i===4||i===7?.999:.77),9,true,i,camera,site)
  })
  c.fillStyle='#12171b';c.fillRect(0,0,576,640)
  c.drawImage(render.domElement,0,0)
@@ -82,7 +82,7 @@ window.ready=new T.TextureLoader().loadAsync('/plates.png').then(tex=>{
         await p.goto("http://localhost/");
         await p.addScriptTag({ content: js.outputFiles[0].text });
         await p.evaluate(() => window.ready);
-        for (let i = 0; i < 168; i += Number(process.env.REEL_STEP || 1)) {
+        for (let i = 0; i < 192; i += Number(process.env.REEL_STEP || 1)) {
             const data = await p.evaluate(
                 (i) => window.frame(Math.floor(i / 24), i % 24),
                 i

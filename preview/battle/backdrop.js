@@ -30,6 +30,7 @@ export function backdrop(
             flash: lights.flash,
             radiance: lights.radiance,
             wave: lights.wave,
+            firelight: lights.firelight,
             surge: { value: 0 },
             channels: { value: channels ?? null },
             smokePass: lights.smokePass,
@@ -127,6 +128,8 @@ export function backdrop(
     function capture(target) {
         const radiance = lights.radiance.value;
         const wave = lights.wave.value;
+        const glow = lights.firelight.value.w;
+        lights.firelight.value.w = 0;
         lights.radiance.value = dark;
         lights.wave.value = still;
         effects.visible = false;
@@ -136,6 +139,7 @@ export function backdrop(
         effects.visible = true;
         lights.radiance.value = radiance;
         lights.wave.value = wave;
+        lights.firelight.value.w = glow;
     }
     function samples() {
         if (!sites) {

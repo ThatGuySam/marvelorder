@@ -15,6 +15,7 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
     const lights = flashUniforms(T);
     const hot = lights.radiance.value;
     hot[0].setRGB(1, 0.25, 0.1);
+    lights.firelight.value.w = 0.47;
     const size = new T.Vector2(780, 1688);
     const calls = [];
     let target = null,
@@ -47,10 +48,12 @@ test("reuse only stationary terrain and refresh its color, depth and pose togeth
                 assert.ok(
                     lights.radiance.value.every((color) => color.getHex() === 0)
                 );
+                assert.equal(lights.firelight.value.w, 0);
                 calls.push("save");
             } else {
                 assert.ok(effects.visible);
                 assert.equal(lights.radiance.value, hot);
+                assert.equal(lights.firelight.value.w, 0.47);
                 assert.equal(alpha, 1);
                 if (lights.smokePass.value === 2) {
                     assert.ok(

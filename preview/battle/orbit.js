@@ -1,4 +1,4 @@
-import { createEvents } from "./events.js";
+import { createEvents, phoenix } from "./events.js";
 import * as T from "three";
 import { surface } from "./surface.js";
 import { points } from "./atlas.js";
@@ -14,7 +14,9 @@ const opening = location.hash ? null : initial.get("view");
 const lights = opening === "lights";
 const tabletop = opening === "tabletop";
 const core = opening === "core";
-const impact = opening === "impact";
+const showcase =
+    opening === "phoenix" ? phoenix : opening === "impact" ? 4 : -1;
+const impact = showcase >= 0;
 const ivory = opening === "ivory";
 const metal = opening === "metal";
 const preview = lights || tabletop || core || impact || ivory || metal;
@@ -431,7 +433,7 @@ try {
             moving,
             changed,
             (sites) =>
-                events(effectTime, zoom, active, -1, camera, sites, impact),
+                events(effectTime, zoom, active, -1, camera, sites, showcase),
             remaining ? 1 - remaining / surgeDuration : 0
         );
         // Very large displays retain the steady glow without forcing a

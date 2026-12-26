@@ -1,12 +1,14 @@
 import { plasma, flashUniforms, eventLimit } from "./plasma.js";
-import { chooseSite } from "./sites.js";
+import { firebird } from "./firebird.js";
+import { chooseSite, launchSite } from "./sites.js";
 import * as T from "three";
 
-export const durations = [1.68, 3.25, 2.4, 27, 24, 3.75, 1.62];
+export const durations = [1.68, 3.25, 2.4, 27, 24, 3.75, 1.62, 30];
+export const phoenix = 7;
 // Compress only the footprint. The height and the distance a front can
 // travel on the crust are independent of the incandescent gas.
 const footprint = 0.25;
-const detonation = (kind) => kind === 3 || kind === 4;
+const detonation = (kind) => kind === 3 || kind === 4 || kind === phoenix;
 
 // Normalized time controls cooling, but the wave travels in fixed world
 // units. A fast onset gives way to a long, decelerating pressure front.
@@ -15,7 +17,7 @@ export function expansion(t, radius) {
 }
 
 // forcedKind: 0 hammer, 1 storm, 2 cosmic, 3 green blast,
-// 4 orange blast, 5 pressure cone, 6 laser.
+// 4 orange blast, 5 pressure cone, 6 laser, 7 firebird.
 export function createEvents(
     group,
     lights = flashUniforms(T),
@@ -29,9 +31,11 @@ export function createEvents(
     const ease = (x) => 1 - (1 - clamp(x)) ** 3;
     const vec = (x = 0, y = 0, z = 0) => new V(x, y, z);
     const polar = (a, r, z = 0) => vec(Math.cos(a) * r, Math.sin(a) * r, z);
+    const emberColor = new T.Color(0xff9a24);
     const ignitionColor = new T.Color(0xfff5da);
     const colors = [
         0x61aaff, 0x978ced, 0xffbd62, 0x49c559, 0xff691e, 0x95c5db, 0xff2330,
+        0xff4509,
     ].map((c) => new T.Color(c));
     const capacity = 4096,
         geo = new T.InstancedBufferGeometry();
@@ -111,6 +115,7 @@ export function createEvents(
     mesh.name = "Planet battle events";
     geo.instanceCount = 0;
     group.add(mesh);
+    const bird = firebird(group, lights);
     let previousKind = 6;
     let active = [],
         next = -Infinity,
@@ -121,15 +126,23 @@ export function createEvents(
     let event, color;
     const A = vec(),
         B = vec();
-    function line(a, b, w, opacity = 1, hot = 1, seed = event.phase) {
+    function line(
+        a,
+        b,
+        w,
+        opacity = 1,
+        hot = 1,
+        seed = event.phase,
+        frame = event.q
+    ) {
         if (opacity < 0.008 || w <= 0 || count >= capacity) return;
         A.copy(a)
             .multiplyScalar(event.scale)
-            .applyQuaternion(event.q)
+            .applyQuaternion(frame)
             .add(event.origin);
         B.copy(b)
             .multiplyScalar(event.scale)
-            .applyQuaternion(event.q)
+            .applyQuaternion(frame)
             .add(event.origin);
         starts.setXYZ(count, A.x, A.y, A.z);
         ends.setXYZ(count, B.x, B.y, B.z);
@@ -152,8 +165,9 @@ export function createEvents(
         const inv = group.getWorldQuaternion(new T.Quaternion()).invert();
         // The live path samples actual visible depths. Isolated render studies
         // can provide an exact anchor instead of drawing a second pass.
-        const site = sites
-            ? chooseSite(sites(), view, rand, previousSite, aim)
+        const visible = sites?.();
+        let site = visible
+            ? chooseSite(visible, view, rand, previousSite, aim)
             : new V(
                   view.x || 0,
                   view.y || 0,
@@ -165,20 +179,24 @@ export function createEvents(
                   )
               );
         if (!site) return false;
+        const angle = rand() * TAU;
+        const scale = detonation(kind)
+            ? range(0.0108, 0.0144)
+            : range(0.0064, 0.009);
+        if (kind === phoenix && visible)
+            site = launchSite(visible, view, site, scale);
         previousSite = site;
         const normal = site.clone().normalize();
         // Looking through the shell, outward from the rock means inward.
         if (normal.z < 0) normal.negate();
         const q = new T.Quaternion().setFromUnitVectors(vec(0, 0, 1), normal);
         q.multiply(
-            new T.Quaternion().setFromAxisAngle(vec(0, 0, 1), rand() * TAU)
+            new T.Quaternion().setFromAxisAngle(vec(0, 0, 1), angle)
         ).premultiply(inv);
         const e = {
             kind,
             time,
-            scale: detonation(kind)
-                ? range(0.0108, 0.0144)
-                : range(0.0064, 0.009),
+            scale,
             q,
             origin: site.clone().add(vec(0, 0, 0.0032)).applyQuaternion(inv),
             paths: [],
@@ -187,6 +205,7 @@ export function createEvents(
             rise: rand() < 0.44 ? range(0.06, 0.21) : range(0.48, 2.6),
             phase: rand() * TAU,
         };
+        if (kind === phoenix) Object.assign(e, { frame: inv, normal });
         function branch(a, b, depth, width, delay) {
             const path = fracture(a, b, depth ? 6 : 4, a.distanceTo(b) * 0.145);
             e.paths.push({ path, width, delay });
@@ -438,6 +457,12 @@ export function createEvents(
                 k === 3 ? 1 : 0
             );
             eruption(t);
+            if (k === phoenix) {
+                color = emberColor;
+                bird.fly(e, seconds, (a, b, w, opacity) =>
+                    line(a, b, w, opacity, 0.97, e.phase, e.frame)
+                );
+            }
             return;
         }
         if (k < 2) {
@@ -565,11 +590,13 @@ export function createEvents(
         forcedKind = -1,
         view = { x: 0, y: 0 },
         sites,
-        showcase = false
+        showcase = -1
     ) {
         if (dead) return;
         const m =
-            Number.isInteger(forcedKind) && forcedKind >= 0 && forcedKind <= 6
+            Number.isInteger(forcedKind) &&
+            forcedKind >= 0 &&
+            forcedKind < durations.length
                 ? forcedKind
                 : -1;
         if (!enabled || m !== mode || seconds < last) {
@@ -580,6 +607,7 @@ export function createEvents(
         mode = m;
         last = seconds;
         mesh.visible = !!enabled;
+        bird.clear();
         for (const light of lights.radiance.value) light.setScalar(0);
         for (const front of lights.wave.value) front.set(0, 0, 0, 0);
         if (!enabled) {
@@ -597,9 +625,15 @@ export function createEvents(
             (seconds >= next || !active.length) &&
             active.length < (m < 0 ? eventLimit : 1)
         ) {
-            const demo = showcase && first;
-            let k = m < 0 ? (previousKind + 1 + Math.floor(rand() * 6)) % 7 : m;
-            if (demo) k = 4;
+            const demo = first && (showcase === 4 || showcase === phoenix);
+            let k =
+                m < 0
+                    ? (previousKind +
+                          1 +
+                          Math.floor(rand() * (durations.length - 1))) %
+                      durations.length
+                    : m;
+            if (demo) k = showcase;
             else if (
                 m < 0 &&
                 detonation(k) &&
@@ -608,8 +642,16 @@ export function createEvents(
                 k = rand() < 0.5 ? 1 : 5;
             const aim = demo
                 ? {
-                      x: 0.6 * view.left + 0.4 * view.right,
-                      y: 0.45 * view.top + 0.55 * view.bottom,
+                      x: T.MathUtils.lerp(
+                          view.left,
+                          view.right,
+                          k === phoenix ? 0.45 : 0.4
+                      ),
+                      y: T.MathUtils.lerp(
+                          view.bottom,
+                          view.top,
+                          k === phoenix ? 0.39 : 0.45
+                      ),
                   }
                 : null;
             const advance = detonation(k)
@@ -621,7 +663,9 @@ export function createEvents(
                 next =
                     seconds +
                     (demo
-                        ? 5.2
+                        ? k === phoenix
+                            ? 14.8
+                            : 9.5
                         : m < 0
                         ? range(1.12, 2.31)
                         : durations[k] * 0.78);
@@ -639,6 +683,7 @@ export function createEvents(
         for (const light of lights.radiance.value) light.setScalar(0);
         for (const front of lights.wave.value) front.set(0, 0, 0, 0);
         active = [];
+        bird.dispose();
         mesh.removeFromParent();
         geo.dispose();
         mat.dispose();
