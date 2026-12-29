@@ -1778,3 +1778,7 @@ the openers, screenshots, embed, caption and alt text. For the next
 reader study, try the repeated shelf and one uncertainty on a physical
 phone. Safari hardware and comprehension with new readers remain
 untested. No outreach sent.
+
+## Dec 28 · History and shared views
+
+Back and Forward now restore the requested Battleworld view, including guide and camera state. Run `node build.mjs` in `preview/battle`, then `node verify.cjs --links` and repeat with `--webkit` with Playwright Core and sharp available. Both engines passed four history scenarios plus illustrated sharing, competing readings and spoiler gates on the local minified build. All 78 Battleworld Node tests and 185 project Vitest tests passed. Vitest excludes archived copies under .artifacts. Physical Safari and the live build remain unverified.

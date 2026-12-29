@@ -1,7 +1,8 @@
 const { chromium, webkit } = require("playwright-core");
 const fs = require("node:fs");
 const server = require("node:http").createServer((req, res) => {
-    const file = req.url.slice(1).split("?")[0] || "index.html";
+    const file =
+        req.url.replace(/^\/(?:battleworld\/)?/, "").split("?")[0] || "index.html";
     if (
         !/^[\w.-]+$/.test(file) ||
         !fs.existsSync(__dirname + "/dist/v2/" + file)
@@ -1456,6 +1457,11 @@ server.listen(0, "127.0.0.1", async () => {
                         ],
               });
         const assert = require("node:assert/strict");
+        if (process.argv.includes("--links")) {
+            const local =
+                "http://127.0.0.1:" + server.address().port + "/battleworld/";
+            return await require("./verify-links.cjs")(browser, local);
+        }
         const live = process.argv.includes("--live");
         const origin = live
             ? "https://marvelorder.com/battleworld/"

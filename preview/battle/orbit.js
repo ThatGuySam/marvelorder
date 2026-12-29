@@ -14,37 +14,21 @@ const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
     dialog = $("dialog");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const initial = new URLSearchParams(location.search);
-const requested = guideName(initial.get("explore"));
-const opening = location.hash || requested ? null : initial.get("view");
-const lights = opening === "lights";
-const tabletop = opening === "tabletop";
-const core = opening === "core";
-const showcase =
-    opening === "phoenix" ? phoenix : opening === "impact" ? 4 : -1;
-const impact = showcase >= 0;
-const ivory = opening === "ivory";
-const metal = opening === "metal";
-const preview = lights || tabletop || core || impact || ivory || metal;
 const finishes = ["gold", "color", "metal"];
 const clamp = T.MathUtils.clamp,
     rad = Math.PI / 180;
 let previous = 0,
-    zoom = impact ? 7.4 : lights ? 4 : core ? 2.72 : 1,
-    [yaw, pitch, roll] = (
-        Object.hasOwn(poses, opening) ? poses[opening] : [0, 0, 0]
-    ).map((v) => v * rad),
+    zoom,
+    yaw,
+    pitch,
+    roll,
     target = null,
     color = 0,
     selected,
     visible = true,
     radius,
     cy,
-    focus = impact
-        ? { x: 0.675, y: -0.04 }
-        : lights
-        ? { x: 0.733, y: -0.022 }
-        : { x: 0, y: 0 },
+    focus,
     dirty = true;
 function underRim(pitch, yaw, roll) {
     // Look under the upper ledge into the hollow. Rotating the target too
@@ -54,7 +38,6 @@ function underRim(pitch, yaw, roll) {
     );
     return { x: center.x, y: center.y };
 }
-if (core) focus = underRim(pitch, yaw, roll);
 const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
 camera.position.z = 4;
@@ -68,16 +51,15 @@ const uniforms = {
 };
 const canvas = document.createElement("canvas");
 stage.append(canvas);
-const embedded = initial.get("embed") === "1";
+const embedded = new URLSearchParams(location.search).get("embed") === "1";
 const framed = embedded && window.parent !== window;
 let starting = true;
-const preset = finishes.indexOf(initial.get("finish"));
-let sharedView = preview ? opening : null;
+let sharedView, showcase;
 let guide, beforeGuide, exportStill, frameBox, cx;
 const invalidate = () => {
     dirty = true;
 };
-const { pins, open, guard } = locations({
+const { pins, open, guard, endPrompt } = locations({
     pick,
     go,
     share,
@@ -152,16 +134,25 @@ function afterGesture() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(reflectURL, 190);
 }
+// Mark entries we can restore from their full URL. A fresh fragment
+// navigation has no state and should still fly to the new location.
+function remember(local = location.pathname + location.search + location.hash) {
+    if (
+        history.state?.battleworld &&
+        local === location.pathname + location.search + location.hash
+    )
+        return;
+    try {
+        history.replaceState({ battleworld: true }, "", local);
+    } catch {
+        // A sandboxed frame may allow display but restrict history.
+    }
+}
 function reflectURL() {
     clearTimeout(saveTimer);
     const url = new URL(projectURL({ ...linkState(), embed: embedded }));
     const local = location.pathname + url.search + url.hash;
-    if (local !== location.pathname + location.search + location.hash)
-        try {
-            history.replaceState(null, "", local);
-        } catch {
-            // A sandboxed frame may allow display but restrict history.
-        }
+    remember(local);
     updateLink();
 }
 function leaveView() {
@@ -274,12 +265,15 @@ function go(name, step, cut, restored) {
     if (needsSpoilers(name, step)) guard(enter, reflectURL);
     else enter();
 }
-function leaveGuide(focusStage = true) {
-    if (!guide) return;
-    const prior = beforeGuide;
+function resetGuide() {
     beforeGuide = guide = null;
     clearGuide();
     $("#guide").before($("#tools"));
+}
+function leaveGuide(focusStage = true) {
+    if (!guide) return;
+    const prior = beforeGuide;
+    resetGuide();
     aim(prior.camera);
     selected = prior.selected;
     locationCard(selected);
@@ -333,19 +327,6 @@ finishes.forEach(
             reflectURL();
         })
 );
-mode(
-    preset >= 0
-        ? preset
-        : tabletop || metal
-        ? 2
-        : ivory
-        ? 0
-        : preview || initial.get("color") === "1"
-        ? 1
-        : 0
-);
-if (initial.get("pins") === "0" || (preview && initial.get("pins") !== "1"))
-    $("#markers").click();
 function project() {
     Object.assign(camera, {
         left: focus.x - cx / radius,
@@ -523,23 +504,76 @@ const atHash = (camera) =>
         points.find((p) => p.id === readSlug(location.hash.slice(1))),
         camera
     );
-window.onhashchange = () => atHash();
-const custom = preview ? null : decodeCamera(initial.get("pose"));
-resize();
-if (requested) {
-    const depth = initial.get("cut");
-    go(
-        requested,
-        readSlug(initial.get("step")),
-        /^(100|\d{1,2})$/.test(depth) ? Number(depth) : undefined,
-        { camera: custom, finish: preset >= 0 ? preset : undefined }
+function restoreURL() {
+    const params = new URLSearchParams(location.search);
+    const requested = guideName(params.get("explore"));
+    const opening = location.hash || requested ? null : params.get("view");
+    const lights = opening === "lights";
+    const tabletop = opening === "tabletop";
+    const core = opening === "core";
+    showcase =
+        opening === "phoenix" ? phoenix : opening === "impact" ? 4 : -1;
+    const impact = showcase >= 0;
+    const ivory = opening === "ivory";
+    const metal = opening === "metal";
+    const preview = lights || tabletop || core || impact || ivory || metal;
+    const preset = finishes.indexOf(params.get("finish"));
+    sharedView = preview ? opening : null;
+    zoom = impact ? 7.4 : lights ? 4 : core ? 2.72 : 1;
+    [yaw, pitch, roll] = (
+        Object.hasOwn(poses, opening) ? poses[opening] : [0, 0, 0]
+    ).map((v) => v * rad);
+    focus = impact
+        ? { x: 0.675, y: -0.04 }
+        : lights
+        ? { x: 0.733, y: -0.022 }
+        : { x: 0, y: 0 };
+    if (core) focus = underRim(pitch, yaw, roll);
+    const pinSetting = params.get("pins");
+    visible = pinSetting !== "0" && (!preview || pinSetting === "1");
+    $("#markers").ariaPressed = String(visible);
+    mode(
+        preset >= 0
+            ? preset
+            : tabletop || metal
+            ? 2
+            : ivory
+            ? 0
+            : preview || params.get("color") === "1"
+            ? 1
+            : 0
     );
-} else if (location.hash) atHash(custom);
-else if (custom) {
-    aim(custom);
+    const custom = preview ? null : decodeCamera(params.get("pose"));
     resize();
-    updateLink();
+    if (requested) {
+        const depth = params.get("cut");
+        go(
+            requested,
+            readSlug(params.get("step")),
+            /^(100|\d{1,2})$/.test(depth) ? Number(depth) : undefined,
+            { camera: custom, finish: preset >= 0 ? preset : undefined }
+        );
+    } else if (location.hash) atHash(custom);
+    else if (custom) {
+        aim(custom);
+        resize();
+        updateLink();
+    }
 }
+window.onpopstate = (event) => {
+    clearTimeout(saveTimer);
+    if (!event.state?.battleworld) return;
+    endPrompt();
+    if (guide) resetGuide();
+    selected = target = null;
+    locationCard(null);
+    restoreURL();
+};
+window.onhashchange = () => {
+    if (!history.state?.battleworld) atHash();
+};
+remember();
+restoreURL();
 starting = false;
 document.body.classList.remove("starting");
 new ResizeObserver(() => {
@@ -593,7 +627,7 @@ try {
     reduced.addEventListener("change", () => {
         dirty = true;
     });
-    let establishing = impact && !reduced.matches;
+    let establishing = showcase >= 0 && !reduced.matches;
     let openedAt;
     if (establishing) {
         // Start both independently. The 4K download never gates a launch.

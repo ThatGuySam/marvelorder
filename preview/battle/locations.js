@@ -137,7 +137,7 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
     $("#embed").onclick = () => share(true);
     $("#share").onclick = () => share(false);
     consent(false);
-    return { pins, guard, open };
+    return { pins, guard, open, endPrompt };
 }
 
 export function locationCard(point) {

@@ -521,3 +521,4 @@ async function verifyGuides(browser, origin, settledShot) {
 }
 
 module.exports = verifyGuides;
+module.exports.photograph = photograph;

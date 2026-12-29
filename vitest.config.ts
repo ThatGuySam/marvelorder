@@ -12,7 +12,7 @@ export default defineConfig( {
         // https://github.com/vitest-dev/vitest/issues/740#issuecomment-1042648373
         threads: false,
         // The tests in preview/ are for Node's own runner: node --test
-        exclude: [ ...configDefaults.exclude, 'preview/**' ],
+        exclude: [ ...configDefaults.exclude, 'preview/**', '.artifacts/**' ],
         // ...
         testTimeout: 30_000,
     },
