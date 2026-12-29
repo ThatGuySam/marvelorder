@@ -10,7 +10,7 @@ Every latitude and longitude below describes our model. We use film dialogue for
 
 On 26 December 2026 we published [the four guides and sharing tools](https://github.com/ThatGuySam/marvelorder/commit/a043cca664a671368099a1760e34d6186fac3e63) to Battleworld. The [release record at a84b992](../../preview/PROGRESS.md#dec-26--production-guide-checks) covers the 13 deployed files and all 32 matching Chromium and WebKit captures. Physical phone checks remain with the device owner.
 
-For a visual review, start with [the comparison](https://marvelorder.com/battleworld/?explore=reconstruction&step=split-50) and [the evidence behind the match](#how-the-views-line-up). For a story, the [editorial research](battleworld-press-2026-12-26.md) explains the audience and the [publisher guide](battleworld-publisher.md) supplies the embed and stills. Keep the slash in `/battleworld/?…` when sharing a view. No outreach was sent.
+For a visual review, start with [the comparison](https://marvelorder.com/battleworld/?explore=reconstruction&step=split-50) and [the evidence behind the match](#how-the-views-line-up). For a story, the [publisher guide](battleworld-publisher.md) supplies the embed and stills. Keep the slash in `/battleworld/?…` when sharing a view.
 
 ## Explore the reconstruction
 

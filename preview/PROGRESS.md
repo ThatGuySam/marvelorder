@@ -1696,7 +1696,7 @@ Build the comparison using the two model generations in
 docs/research/battleworld-press. Keep the photographs out of the bundle.
 The reader should be able to inspect evidence, try the optional film
 mystery, move a section through the imagined shell, and share the view.
-See docs/research/battleworld-press-2026-12-26.md for the story and sources.
+See docs/research/battleworld-press-2026-12-26-sample.md for the story.
 
 Split the 48 comics records from the three names in the dialogue. Each
 film record now separates the transcript from the reason for choosing

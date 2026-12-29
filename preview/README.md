@@ -15,7 +15,7 @@ The release eras begin in April 2008, April 2013, April 2016, January 2021, Janu
 
 Only deploy preview/wrangler.jsonc to the preview Worker. Preview responses request no indexing. Production would need the same routes and assets on the canonical domain before search engines can use them.
 
-[Creator research](creator-notes.md) · [Verification log](PROGRESS.md)
+[Export formats](creator-notes.md) · [Verification log](PROGRESS.md)
 
 ### Release data
 
