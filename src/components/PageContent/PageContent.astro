@@ -2,6 +2,7 @@
 // @ts-ignore
 import { getSingleListingFromUrl } from '~/src/helpers/node/listing-files'
 import { getPageTitle, getUpcomingDates } from '~/src/helpers/node/release-pages'
+import { getWatchGuides } from '~/src/helpers/node/watch-guides'
 
 
 import MoreMenu from '../RightSidebar/MoreMenu.astro';
@@ -18,6 +19,7 @@ const rawListing = {
 	...pageListing,
 	title: getPageTitle( pageListing.title, Astro.url.pathname ),
 }
+const watchGuides = getWatchGuides( Astro.url.pathname )
 
 ---
 
@@ -45,6 +47,17 @@ const rawListing = {
 			upcomingDates={ getUpcomingDates( pageListing ) }
 			class="relative h-full px-8"
 		/>
+
+		{ watchGuides.length > 0 && (
+			<div id="watch-guides" class="relative px-8">
+				<h2 class="content-title text-2xl md:text-4xl font-black mt-12 mb-6">Watch guides</h2>
+				<ul role="list" class="flex flex-col gap-y-4">
+					{ watchGuides.map( guide => (
+						<li><a class="underline" href={ guide.url }>{ guide.title }</a></li>
+					) ) }
+				</ul>
+			</div>
+		) }
 
         <div id="timeline">
             <ListingTimeline listing={ rawListing } />
