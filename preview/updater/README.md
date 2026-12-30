@@ -2,6 +2,8 @@
 
 [How updates work](../../README.md#how-updates-work) shows where this fits in.
 
+[Homepage and release updates](../../docs/handoffs/homepage-and-release-updates-2026-12-30.md) says where the work stands and what is still open.
+
 marvelorder-updater is a Cloudflare Worker that runs at 01:41, 07:41, 13:41 and 19:41 UTC. It
 has no address. It needs no key, no AI and no personal machine.
 
