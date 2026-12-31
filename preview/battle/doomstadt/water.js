@@ -43,7 +43,10 @@ export function reflectingPools(renderer, camera, uniforms, blocks, small) {
         }
         return false;
     }
-    function reflect(scene, sample) {
+    let reflectedDusk;
+    function reflect(scene, sample, dusk) {
+        if (reflectedDusk !== dusk) captured = false;
+        reflectedDusk = dusk;
         if (sample < 0) {
             const factor = captured
                 ? 1 -

@@ -15,7 +15,7 @@ uniform sampler2D panorama;
 uniform sampler2D clouds;
 uniform float coverMix;
 uniform vec3 sun;
-uniform vec3 key;
+
 uniform float disc;
 uniform float dusk;
 const float TAU=6.28318530718;
@@ -59,7 +59,7 @@ vec3 overcast(vec3 d,vec3 clear,float lod) {
 vec3 skyAt(vec3 d,float roughness) {
     vec3 sampleColor=textureLod(panorama,sphere(d),roughness).rgb;
     vec3 radiance=overcast(d,sampleColor*sampleColor*7.,roughness);
-    return dusk>.5?twilight(d,radiance):radiance;
+    return mix(radiance,twilight(d,radiance),dusk);
 }
 vec3 horizon(vec3 ray) {
     float alignment=max(0.,dot(normalize(ray.xz+vec2(1.e-6)),normalize(sun.xz)));
@@ -79,10 +79,10 @@ vec3 atmosphere(vec3 p,vec3 dir,vec3 color) {
     od*=1.-.19*high;
     float forward=pow(max(0.,dot(dir,sun)),26.);
     vec3 haze=mix(vec3(.113,.18,.293),horizon(dir),.052+.182*forward);
-    if(dusk>.5) {
-        haze=vec3(.032,.054,.066)+vec3(.157,.088,.043)*forward;
+    if(dusk>0.) {
+        haze=mix(haze,vec3(.032,.054,.066)+vec3(.157,.088,.043)*forward,dusk);
         float low=1.-smoothstep(68.,325.,p.y);
-        od+=low*.48*smoothstep(820.,2780.,distanceToEye);
+        od+=dusk*low*.48*smoothstep(820.,2780.,distanceToEye);
     }
     return mix(color,haze,1.-exp(-od));
 }
@@ -126,7 +126,7 @@ void main(){
     float r=sep/disc;
     color+=vec3(22.,13.,4.)*edge*(1.-.35*square(min(r,1.)))+
         vec3(2.7,1.65,.64)*exp(-r*.43)+vec3(.61,.36,.14)*exp(-r*.13);
-    if(dusk>.5) color=twilight(d,color);
+    color=mix(color,twilight(d,color),dusk);
     gl_FragColor=vec4(film(color*.86),1.);
 }`;
 
@@ -142,7 +142,7 @@ uniform float texel;
 float sunVisibility(vec3 p,vec3 n) {
     vec3 q=(sunMatrix*vec4(p+n*texel*2000.,1.)).xyz*.5+.5;
     if(max(abs(q.x-.5),abs(q.y-.5))>.498 || q.z>=1. || q.z<=0.) return 1.;
-    float bias=texel*mix(.64,.17,max(0.,dot(n,key)));
+    float bias=texel*mix(.64,.17,max(0.,dot(n,sun)));
     vec2 uv=q.xy/texel-.5, b=(floor(uv)+.5)*texel;
     vec2 f=fract(uv);
     vec4 z=vec4(texture2D(sunMap,b).r,texture2D(sunMap,b+vec2(texel,0.)).r,
@@ -164,9 +164,9 @@ float skyVisibility(vec3 p,vec3 n){
 }
 vec3 directLight(vec3 n,float beam,float ao){
     vec3 ambient=mix(vec3(.075,.059,.047),vec3(.175,.224,.324),max(0.,n.y*.5+.5));
-    float incidence=max(0.,dot(n,key));
-    if(dusk>.5)return ambient*vec3(.141,.216,.275)*ao+vec3(.181,.102,.054)*beam*incidence;
-    return ambient*ao+vec3(3.06,2.363,1.68)*beam*incidence;
+    float incidence=max(0.,dot(n,sun));
+    vec3 diffuse=mix(vec3(3.06,2.363,1.68),vec3(.181,.102,.054),dusk);
+    return ambient*mix(vec3(1.),vec3(.141,.216,.275),dusk)*ao+diffuse*beam*incidence;
 }
 `;
 const building = `
@@ -316,7 +316,7 @@ void main(){
         color*=1.-.19*band-.16*lower;
         float windows=mix(.137,hole,fade);
         color=mix(color,interior,windows);
-        if(dusk>.5){
+        if(dusk>0.){
             vec3 lit=mix(vec3(.31,.73,1.),vec3(1.,.54,.19),step(.38,hash(floor(grid)+seed*47.)));
             // Individual windows merge to a dim average in the distance.
             lamps=mix(.029,.11+room*room*.78,fade)*lit*windows;
@@ -346,7 +346,7 @@ void main(){
             float channel=grain(coords*vec2(.62,.044));
             float stains=(channel-.48)*(.26+.79*edge)+(.5-grain(coords*.14))*.52;
             float pores=grain(coords*1.28)-.48;
-            color*=1.+(stains+.21*pores)*(dusk>.5?.45:.067);
+            color*=1.+(stains+.21*pores)*mix(.067,.45,dusk);
         }
         if(mat==JAMB)color*=.52;
         if(mat==PALACE) {
@@ -355,10 +355,9 @@ void main(){
             color*=mix(.9,1.,inset);
         }
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
-        if(dusk>.5 && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<165.))){
-            color*=vec3(.083,.117,.124);
-            color*=1.+.079*fleck-.37*joints;
-            metal=.34;
+        if(dusk>0. && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<165.))){
+            color*=mix(vec3(1.),vec3(.083,.117,.124)*(1.+.079*fleck-.37*joints),dusk);
+            metal=.34*dusk;
         }
         rough=mat==PALACE?.42:.27;
         spec=.083;
@@ -394,7 +393,9 @@ void main(){
         float att=1.-smoothstep(2.,21.,d);
         extra=(.52+att*1.61)*(.82+caustic*caustic);
         if(abs(p.y-${ROSE}.)>26.) extra*=.77;
-        if(dusk>.5){
+        if(dusk>0.){
+            vec3 dayColor=color;
+            float dayExtra=extra;
             color=mix(vec3(.002,.095,.058),vec3(.045,.813,.46),smoothstep(.2,1.38,caustic));
             // The round green lens is the source in the earlier view.
             // The surround is dimmer and the channel reads as vertical bars.
@@ -409,6 +410,8 @@ void main(){
                 color=mix(color,vec3(.83,1.,.91),bottom);
                 extra*=.119+.52*stripe+.83*bottom;
             }
+            color=mix(dayColor,color,dusk);
+            extra=mix(dayExtra,extra,dusk);
         }
         rough=.2;
     } else if(mat==BRASS || mat==GOLD || mat==BRONZE || mat==SEAL) {
@@ -423,9 +426,11 @@ void main(){
             color=mat==GOLD?vec3(1.,.656,.2):vec3(1.,.79,.35);
             rough=mat==GOLD?.18:.10;
             extra=mat==SEAL?1.94:.082;
-            if(dusk>.5 && mat==SEAL)color=vec3(.134,1.,.643);
+            if(dusk>0. && mat==SEAL)color=mix(color,vec3(.134,1.,.643),dusk);
         }
-        if(dusk>.5 && mat!=SEAL){
+        if(dusk>0. && mat!=SEAL){
+            vec3 dayColor=color;
+            float dayExtra=extra;
             color*=vec3(.52,.72,.83);extra*=.23;
             if (p.z>31. && p.z<47. && p.y>108.) {
                 float r=length(vec2(p.x,p.y-${ROSE}.));
@@ -438,6 +443,8 @@ void main(){
                     extra+=inner*1.41;
                 }
             }
+            color=mix(dayColor,color,dusk);
+            extra=mix(dayExtra,extra,dusk);
         }
     } else if(mat==RECESS || mat==CLERESTORY || mat==FABRIC || mat==SLATE || mat==IRON){
         color=mat==SLATE?vec3(.21,.195,.173):vec3(.018,.033,.026);
@@ -454,7 +461,7 @@ void main(){
             float metalwork=max(border,max(lead*.72,bar));
             color=mix(pane,vec3(.71,.408,.13),metalwork);
             color*=.59+.41*smoothstep(.03,.22,1.-st.y);
-            if(dusk>.5)lamps=vec3(.98,.42,.124)*(.19+fragmentLight*.26)*(1.-metalwork);
+            if(dusk>0.)lamps=vec3(.98,.42,.124)*(.19+fragmentLight*.26)*(1.-metalwork);
             rough=.21;spec=.163;metal=.41*metalwork;
         }
         if(mat==FABRIC)color=vec3(.014,.123,.075)*(.8+.24*sin(uv.x*6.));
@@ -497,7 +504,7 @@ void main(){
             lit*=mix(1.,(.52+.48*backLight)*(1.-.44*curtain)*(1.-.98*returnWall),close);
             spec+=.055*close;
         }
-        if(dusk>.5) lamps=vec3(.44,.207,.061)*lit;
+        if(dusk>0.) lamps=vec3(.44,.207,.061)*lit;
     } else if(mat==TILE || mat==AWNING || mat==SHINGLE) {
         if(mat==AWNING){
             color=mix(vec3(.213,.027,.018),vec3(.72,.575,.376),step(.77,fract(plane.x*1.17)));
@@ -533,9 +540,13 @@ void main(){
         rough=.143;spec=.123;
     } else if(mat==LAMP) {
         color=vec3(1.,.72,.31); extra=.56;
-        if (dusk>.5) {
+        if (dusk>0.) {
+            vec3 dayColor=color;
+            float dayExtra=extra;
             if(max(abs(p.x),abs(p.z))<208. || (p.z<308. && p.z>202. && abs(p.x)<23.))color=vec3(.83,.953,1.);
             extra=3.25;
+            color=mix(dayColor,color,dusk);
+            extra=mix(dayExtra,extra,dusk);
         }
     } else if(mat==SAND){
         color=mix(vec3(.274,.147,.068),vec3(.61,.428,.235),grain(p.xz*.26));
@@ -562,35 +573,31 @@ void main(){
     color*=1.+(mat==PALACE?.123:.239)*relief;
     // The palace sits in a shaft of light. Darker cloud shadows pass
     // over the west and eastern districts, at the scale of the cloud bank.
-    vec2 shadowXZ=p.xz-key.xz*p.y/key.y;
+    vec2 shadowXZ=p.xz-sun.xz*p.y/sun.y;
     float clearing=1.-smoothstep(195.,910.,length(shadowXZ*vec2(.97,.68))+142.*(grain(shadowXZ*.004)-.5));
     beam*=mix(.35,1.15,clearing);
     vec3 light=directLight(N,beam,ao);
-    light+=vec3(.089,.058,.029)*ao*clearing;
+    light+=vec3(.089,.058,.029)*ao*clearing*(1.-dusk);
     if(mat==PALACE){
         float side=pow(1.-max(0.,dot(-eye,N)),2.2);
-        light+=vec3(.064,.067,.101)+vec3(.2,.165,.16)*side;
-        light+=vec3(.47,.365,.22)*max(0.,N.x);
+        vec3 fill=vec3(.064,.067,.101)+vec3(.2,.165,.16)*side;
+        vec3 night=vec3(.044,.095,.134)+vec3(.017,.223,.123)*exp2(-abs(p.x)*.078);
+        light+=mix(fill,night,dusk);
+        float crown=smoothstep(100.,430.,p.y);
+        vec3 rim=mix(vec3(.47,.365,.22),vec3(.385,.206,.087)+vec3(1.24,.785,.427)*crown,dusk);
+        light+=rim*max(0.,dot(N,sun))*beam;
     }else if(mat==MARBLE || mat==JAMB){
-        light+=vec3(.086,.067,.048);
-        if(mat==JAMB) light+=vec3(.254,.13,.052)*exp(-abs(p.z-38.)*.15)*max(0.,N.x*sign(-p.x));
+        light+=vec3(.086,.067,.048)*(1.-dusk);
+        if(mat==JAMB) light+=vec3(.254,.13,.052)*exp(-abs(p.z-38.)*.15)*max(0.,N.x*sign(-p.x))*(1.-dusk);
     }
-    if(dusk>.5){
-        light=directLight(N,beam,ao);
-        if(mat==PALACE){
-            float crown=smoothstep(100.,430.,p.y);
-            light+=vec3(.044,.095,.134)+vec3(.385,.206,.087)*max(0.,N.x);
-            light+=vec3(1.24,.785,.427)*max(0.,N.x)*crown;
-            light+=vec3(.017,.223,.123)*exp2(-abs(p.x)*.078);
-        }
-        light+=illumination(p,N,mat);
-    }
-    vec3 outgoing=color*light*(1.-.62*metal)+color*extra+lamps;
+    float power=smoothstep(.28,1.,dusk);
+    if(power>0.)light+=illumination(p,N,mat)*power;
+    vec3 outgoing=color*light*(1.-.62*metal)+color*extra+lamps*power;
     float fresnel=pow(1.-max(0.,dot(N,-eye)),5.);
-    float highlight=pow(max(0.,dot(R,key)),mix(180.,6.,rough*rough));
+    float highlight=pow(max(0.,dot(R,sun)),mix(180.,6.,rough*rough));
     float disk=pow(max(0.,dot(R,sun)),mix(1600.,32.,rough*rough));
     vec3 mirror=mix(vec3(.26,.214,.171)*ao,skyAt(R,1.+rough*6.),smoothstep(-.24,.17,R.y));
-    if(dusk>.5)mirror*=mix(.12,1.,smoothstep(-.21,.24,R.y));
+    mirror*=mix(1.,mix(.12,1.,smoothstep(-.21,.24,R.y)),dusk);
     if(mat==WATER && poolMix>.0){
         vec4 clip=poolMatrix*vec4(p.x,1.52,p.z,1.);
         vec2 at=clip.xy/clip.w*.5+.5;
@@ -599,7 +606,7 @@ void main(){
         mirror=mix(mirror,view*view*7.,poolMix*fade);
         spec=.23;
     }
-    if(dusk>.5)beam*=.033;
+    beam*=mix(1.,.033,dusk);
     vec3 gloss=(mirror*(.47+.53*ao)+beam*vec3(1.4,1.,.64)*(highlight+disk*3.6));
     // Wet polished flagstones and pale roofs catch the low, obscured sun.
     float glint=smoothstep(.2,.94,N.y)*pow(max(dot(R,sun),.0),46.);
@@ -655,20 +662,21 @@ void main(){
     vec3 dust=mix(vec3(.41,.332,.24),vec3(.22,.18,.132),smoothstep(1060.,1850.,r));
     dust*=.82+.43*a.g+.24*b.g-.11*smoothstep(.09,.78,delta/width);
     mountain=mix(mountain,dust,road);
-    float beam=sunVisibility(p,N)*mix(.66,1.,smoothstep(.05,.68,dot(N,key)));
+    float beam=sunVisibility(p,N)*mix(.66,1.,smoothstep(.05,.68,dot(N,sun)));
     float lightCloud=smoothstep(.155,.51,texture2D(forest,p.xz/4160.).g);
     vec3 color=mountain*directLight(N,beam*(.4+.61*lightCloud),.79);
-    vec3 sideLight=normalize(vec3(.946,.36,.702));
-    color+=cold*mountain*(.047+.679*max(0.,dot(N,sideLight)))*vec3(.85,.9,1.);
+    color+=cold*mountain*(.047+.679*max(0.,dot(N,sun)*beam))*vec3(.85,.9,1.);
     color+=(.012+scar*.041)*vec3(.486,.549,.69)*smoothstep(980.,3200.,r);
     color*=.52+.48*smoothstep(920.,966.,r);
-    if(dusk>.5)color*=vec3(.33,.54,.64);
+    color*=mix(vec3(1.),vec3(.33,.54,.64),dusk);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.9),1.);
 }`;
 
 // One depth-writing cutout per crown. Lift the top towards the zenith
 // for overhead views while the foot stays rooted at its original position.
 export const treeVertex = `
+uniform vec3 sun;
+uniform sampler2D canopyHeight;
 attribute vec4 origin;
 attribute vec4 volume;
 varying vec2 st;
@@ -685,7 +693,17 @@ void main(){
     p=origin.xyz+offset+vec3(0.,origin.w*.5,0.);
     float outer=smoothstep(924.,938.,length(center.xz));
     p+=right*outer*volume.x*position.y*(volume.z-.5)*.34;
-    exposure=mix(1.,abs(volume.w-.5)*2.,outer);
+    exposure=1.;
+    if(outer>0.){
+        vec2 extent=vec2(textureSize(canopyHeight,0))*6.;
+        float rise=-32.;
+        for(int i=0;i<9;i++){
+            vec3 point=origin.xyz+sun*(9.+6.*float(i));
+            float h=textureLod(canopyHeight,.5+point.xz/extent,0.).r;
+            rise=max(rise,h-point.y-origin.w);
+        }
+        exposure-=outer*.88*smoothstep(-5.,4.,rise);
+    }
     st=vec2(volume.w<.5?uv.x:1.-uv.x,uv.y);
     if (kind<3.5)
         st=clamp(st,.017,.983)*.5+vec2(mod(kind,2.),1.-floor(kind*.5))*.5;
@@ -717,12 +735,10 @@ void main(){
     vec4 leaf=canopy(uv);
     if(leaf.a<.47) discard;
     vec3 eye=normalize(p-cameraPosition);
-    // The distant forest has a daylight-only bake. In the lee of the
-    // western ridge its crowns receive diffuse twilight instead.
-    float light=sunVisibility(center,vec3(0.,1.,0.))*(dusk>.5?1.:exposure);
-    if(dusk>.5)light*=1.-smoothstep(920.,1042.,length(center.xz));
+    float light=sunVisibility(center,vec3(0.,1.,0.))*exposure;
+    light*=1.-dusk*smoothstep(920.,1042.,length(center.xz));
     vec3 n=normalize(p-center-eye*4.);
-    float d=max(0.,dot(key,n));
+    float d=max(0.,dot(sun,n));
     float rim=pow(max(0.,dot(sun,eye)),6.);
     float tint=smoothstep(.0,.6,uv.y);
     vec3 color=leaf.rgb*leaf.rgb;
@@ -742,7 +758,7 @@ void main(){
     float rimTint=mix(.98,.22+detail*1.26,wild);
     color+=vec3(.365,.29,.091)*rimEdge*rimEdge*mix(.36,1.3,factor)*rimTint;
     color=mix(color,vec3(luma(color)),wild*.18);
-    if(dusk>.5)color*=vec3(.046,.083,.15);
+    color*=mix(vec3(1.),vec3(.046,.083,.15),dusk);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.94),1.);
 }`;
 export const treeShadow =

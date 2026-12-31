@@ -1,3 +1,4 @@
+import { daylightCycle } from "./sunlight.js";
 import { generate, makeCity, prepareTextures } from "./view.js";
 import { quality } from "./quality.js";
 import { controls } from "./controls.js";
@@ -59,6 +60,7 @@ export function cityVisit({
         timeout,
         expire;
     let dark = false;
+    const cycle = daylightCycle();
     let pose = views.skyline,
         shot = "skyline",
         flight,
@@ -246,6 +248,8 @@ export function cityVisit({
         invalidate();
     }
     function showStudy(enabled, inside) {
+        if (!visible || dark !== enabled || inside)
+            cycle.set(enabled, performance.now(), !visible || inside || reduced.matches);
         dark = enabled;
         const button = $("#cityDusk");
         button.hidden = !!inside;
@@ -418,7 +422,7 @@ export function cityVisit({
     function frame(ms, stamp) {
         if (
             !visible ||
-            (!dirty && !flight && !turning && detail.done && !stamp)
+            (!dirty && !cycle.moving && !flight && !turning && detail.done && !stamp)
         )
             return false;
         try {
@@ -437,7 +441,9 @@ export function cityVisit({
                 }
                 invalidate();
             } else if (turning && !stamp) turn(ms);
-            const moving = !stamp && (flight || turning || ms < moveUntil);
+            if (cycle.moving) invalidate();
+            const dusk = cycle.advance(ms, stamp || reduced.matches);
+            const moving = !stamp && (cycle.moving || flight || turning || ms < moveUntil);
             if (!dirty && moving) return false;
             const pass = detail.next(
                 ms,
@@ -458,7 +464,7 @@ export function cityVisit({
                     heights
                 );
                 dirty = false;
-                world.render(pass.index, pose.inside, dark);
+                world.render(pass.index, pose.inside, dusk);
             } else {
                 // The browser may discard its canvas between frames.
                 // Copy the complete accumulation for sharing without jitter.

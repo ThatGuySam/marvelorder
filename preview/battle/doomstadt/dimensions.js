@@ -3,8 +3,6 @@ export const RADIUS = 920,
     HEIGHT = 410,
     DECK = 36,
     BODY = 168;
-export const SUN_BEARING = 0.813;
-export const SUN_SLOPE = 0.325;
 export const MARKET = { x: 114, z: 489 };
 export const ARENA = { x: -661, z: 261, yaw: -Math.PI / 2 };
 // The guardians flanking the avenue project beyond the clipped corners.

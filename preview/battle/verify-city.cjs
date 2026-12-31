@@ -148,9 +148,10 @@ async function visit(browser, url) {
         const locate = gl.getUniformLocation;
         const names = new WeakMap();
         window.lightProbe = {};
+        window.sweep = [];
         gl.getUniformLocation = function (program, name) {
             const location = locate.call(this, program, name);
-            if (location && ["sun", "key", "sunMatrix"].includes(name))
+            if (location && ["sun", "sunMatrix"].includes(name))
                 names.set(location, name);
             return location;
         };
@@ -160,6 +161,8 @@ async function visit(browser, url) {
                 const name = names.get(location);
                 if (name)
                     lightProbe[name] = method === "uniform3f" ? args : Array.from(args[1]);
+                if (name === "sunMatrix" && lightProbe.sun)
+                    sweep.push({ ...lightProbe });
                 return upload.call(this, location, ...args);
             };
         }
@@ -190,15 +193,25 @@ async function visit(browser, url) {
         console.log("Handoff", JSON.stringify(await timings(page)));
         const day = await page.evaluate(() => lightProbe);
         assert.ok(day.sun[0] > 0);
+        await page.evaluate(() => sweep.length = 0);
         await page.click("#cityDusk");
+        await page.waitForFunction(() => lightProbe.sun[1] < .028);
         await settle(page);
+        const samples = await page.evaluate(() => sweep);
+        assert.ok(samples.some(({ sun }) => Math.abs(sun[0]) < .65));
+        for (const { sun, sunMatrix: m } of [day, ...samples]) {
+            // The depth row of an orthographic projection points away from the light.
+            const length = Math.hypot(m[2], m[6], m[10]);
+            sun.forEach((v, i) => assert.ok(Math.abs(v + m[2 + 4*i] / length) < 1e-5));
+        }
+        console.log("PASS aligned solar and shadow directions", samples.length);
         await inspect(page, "dusk-skyline");
         const dusk = await page.evaluate(() => lightProbe);
         assert.ok(dusk.sun[0] < 0 && dusk.sun[1] < day.sun[1]);
-        assert.deepEqual(dusk.key, dusk.sun);
         assert.equal(dusk.sunMatrix.length, 16);
         assert.notDeepEqual(dusk.sunMatrix, day.sunMatrix);
         await page.click("#cityDusk");
+        await page.waitForFunction(y => lightProbe.sun[1] === y, day.sun[1]);
         await settle(page);
         assert.deepEqual(await page.evaluate(() => lightProbe), day);
         console.log("PASS western dusk, shadow projection and daylight return");
@@ -217,6 +230,7 @@ async function visit(browser, url) {
             if (name === "gate" || name === "crown") {
                 if (name === "crown") await checkMarble(page);
                 await page.click("#cityDusk");
+                await page.waitForFunction(() => lightProbe.sun[1] < .028);
                 await settle(page);
                 await inspect(page, "dusk-" + name);
                 assert.equal(

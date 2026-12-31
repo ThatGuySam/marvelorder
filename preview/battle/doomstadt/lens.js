@@ -219,7 +219,7 @@ export function lens(renderer, camera, sun) {
             p.applyMatrix4(camera.projectionMatrix)
                 .multiplyScalar(0.5)
                 .addScalar(0.5);
-            p.z = inside || dusk ? 0 : visibility;
+            p.z = inside ? 0 : visibility * (1 - dusk);
             quad.material = material;
             material.blending = T.NoBlending;
             if (sample) {

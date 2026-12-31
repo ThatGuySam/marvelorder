@@ -1,4 +1,4 @@
-import { RADIUS, SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
+import { RADIUS } from "./dimensions.js";
 import { highGround } from "./relief.js";
 import { randomStream } from "./random.js";
 import { clearOfOutpost } from "./outposts.js";
@@ -78,12 +78,12 @@ export function elevation(x, z, r = Math.hypot(x, z)) {
     );
 }
 
-// The distant forest is outside the city shadow map. Estimate the sun
-// reaching each crown from a height grid, packed beside its mirror sign.
-function canopyLight(trees) {
+// The distant forest is outside the city shadow map. Keep crown heights
+// so the vertex shader can check occlusion along the current solar bearing.
+function canopyHeights(trees) {
     const dim = 896,
         cell = 6;
-    const field = new Int16Array(dim * dim);
+    const field = new Float32Array(dim * dim);
     const grid = (x) => floor(x / cell + dim / 2);
     for (let i = 0; i < trees.length; i += 8) {
         const u = grid(trees[i]),
@@ -97,22 +97,7 @@ function canopyLight(trees) {
                 field[at] = max(field[at], h - (x * x + z * z) * 1.84);
             }
     }
-    const dx = sin(SUN_BEARING),
-        dz = -cos(SUN_BEARING);
-    for (let i = 0; i < trees.length; i += 8) {
-        const x = trees[i],
-            z = trees[i + 2],
-            h = trees[i + 1] + trees[i + 3];
-        let rise = -32;
-        for (let d = 9; d < 63; d += cell) {
-            const at = grid(x + d * dx) + dim * grid(z + d * dz);
-            rise = max(rise, field[at] - h - d * SUN_SLOPE);
-        }
-        // Values below 0.5 and above 0.5 still flip the texture.
-        const sun = 1 - step(-5, 4, rise);
-        trees[i + 7] =
-            0.5 + (trees[i + 7] > 0.5 ? 1 : -1) * (0.06 + sun * 0.44);
-    }
+    return field;
 }
 export function valley(small, relief) {
     const sides = small ? 432 : 768,
@@ -176,6 +161,6 @@ export function valley(small, relief) {
             random()
         );
     }
-    canopyLight(trees);
-    return { positions, indices, trees: new Float32Array(trees) };
+    const crowns = canopyHeights(trees);
+    return { positions, indices, crowns, trees: new Float32Array(trees) };
 }

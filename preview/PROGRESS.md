@@ -1848,3 +1848,9 @@ q30729 found no layout faults at 390 or 1280 px. q30732 passed guide navigation 
 q30733 published 6aa8c61 as ce4d7215-f042-48ea-95aa-edb04d5f37f0. Only index.html and orbit.js changed.
 
 q30734 and q30736 passed the live Chromium and WebKit checks immediately before and at the March 31 cutoff, including denial, persistence, revocation, blocked storage and embedded guides. q30735 matched all 56 files. No March deployment is needed.
+
+## Dec 31 · Continuous Doomstadt sunlight
+
+The exterior follows a reversible 1.8 second arc. The sun disc, material highlights, directional light, canopy occlusion and depth camera now use one direction. The palace and peaks no longer have fixed directional accents. The sky, lamps, tower finish and haze blend with the moving sun. Stale pool captures are dropped while lighting changes. Reduced motion, shared stills and direct entries resolve to the selected light immediately. The throne room keeps its own indoor lighting.
+
+q30936 built Battleworld. q30939 passed 107 tests. q30937 and q30942 verified the sun direction against the shadow matrix through the sweep in Chromium and WebKit, including daylight restoration, camera changes and orbit. q30940 checked corners. q30943 confirmed ce4d7215-f042-48ea-95aa-edb04d5f37f0 on the live Worker. Next, finish layout checks, publish only preview/battle/wrangler.jsonc and verify live.

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { reflectingPools } from "./water.js";
-import { SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
+import { sunDirection } from "./sunlight.js";
 import { lens } from "./lens.js";
 import { createCourt } from "./court.js";
 import * as shaders from "./shaders.js";
@@ -73,7 +73,6 @@ export function prepareTextures(small) {
 export function makeCity(renderer, data, textures, small, invalidate) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(27, 1, 0.8, 18000);
-    const key = new T.Vector3();
     const sun = new T.Vector3();
     const optical = lens(renderer, camera, sun);
     const sunCamera = new T.OrthographicCamera(
@@ -97,7 +96,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
     const uniforms = {
         sun: { value: sun },
         dusk: { value: 0 },
-        key: { value: key },
+        canopyHeight: { value: empty },
         sunMap: { value: depth },
         sunMatrix: { value: new T.Matrix4() },
         texel: { value: 1 / dim },
@@ -207,6 +206,12 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         );
         await yieldToInput();
         if (disposed) return;
+        const crowns = data.land.crowns;
+        const width = Math.sqrt(crowns.length);
+        const canopyHeight = new T.DataTexture(crowns, width, width, T.RedFormat, T.FloatType);
+        canopyHeight.needsUpdate = true;
+        uniforms.canopyHeight.value = canopyHeight;
+        resources.add(canopyHeight);
         hills = add(geometry(data.land), terrain, 2);
         cityTrees = add(
             instanced(new T.PlaneGeometry(), data.trees),
@@ -280,16 +285,10 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             invalidate();
         })
     );
-    // Keep the daylight composition. At dusk the last warm light comes
-    // from just above the western horizon, behind the mountain ridges.
-    // The sky, lens, reflections and shadow camera share these vectors.
+    // One direction for the disc, lens, surface shading and depth pass.
     function aimSun(dusk) {
-        const bearing = dusk ? -1.37 : SUN_BEARING;
-        const x = Math.sin(bearing), z = -Math.cos(bearing);
-        sun.set(x, dusk ? 0.028 : 0.072, z).normalize();
-        if (dusk) key.copy(sun);
-        else key.set(x, SUN_SLOPE, z).normalize();
-        sunCamera.position.copy(key).multiplyScalar(1540);
+        sun.set(...sunDirection(dusk));
+        sunCamera.position.copy(sun).multiplyScalar(1540);
         sunCamera.lookAt(0, 0, 0);
         sunCamera.updateMatrixWorld();
         uniforms.sunMatrix.value.multiplyMatrices(
@@ -349,7 +348,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 Math.tan((camera.fov * Math.PI) / 360) /
                     Math.tan((8.4 * Math.PI) / 180)
             );
-        pools.reflect(scene, sample);
+        pools.reflect(scene, sample, uniforms.dusk.value);
         optical.draw(scene, sample, false, false, dusk);
     }
     // Each WebGL upload registers cleanup against the context that owns
