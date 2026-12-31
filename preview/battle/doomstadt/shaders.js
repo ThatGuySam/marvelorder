@@ -130,7 +130,7 @@ void main(){
     gl_FragColor=vec4(film(color*.86),1.);
 }`;
 
-// A single sun pass when the city is prepared. No per-frame shadow render.
+// Bake once on preparation or a change of light, never per camera move.
 const lit =
     air +
     `
@@ -717,7 +717,10 @@ void main(){
     vec4 leaf=canopy(uv);
     if(leaf.a<.47) discard;
     vec3 eye=normalize(p-cameraPosition);
-    float light=sunVisibility(center,vec3(0.,1.,0.))*exposure;
+    // The distant forest has a daylight-only bake. In the lee of the
+    // western ridge its crowns receive diffuse twilight instead.
+    float light=sunVisibility(center,vec3(0.,1.,0.))*(dusk>.5?1.:exposure);
+    if(dusk>.5)light*=1.-smoothstep(920.,1042.,length(center.xz));
     vec3 n=normalize(p-center-eye*4.);
     float d=max(0.,dot(key,n));
     float rim=pow(max(0.,dot(sun,eye)),6.);

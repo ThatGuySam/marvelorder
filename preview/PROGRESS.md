@@ -1820,3 +1820,13 @@ q30662 found no layout faults at 390 and 1280 px. q30664 and q30665 passed delay
 q30667 published 5bc1d1e as c201a648-a96e-485d-829d-729558e0c724. Only orbit.js changed among the 56 assets. Live verification follows.
 
 q30671 confirmed 100% traffic and q30669 matched all 56 live files. q30668 and q30670 reached 1170 × 2532 on the emulated phone skyline after 691 ms in Chromium and 532 ms in WebKit from the preview. Both reached 4K in the hall. The desktop skyline reached 2752 × 1548 and 3840 × 2160 respectively. q30672 and q30673 passed all eight views, navigation, entry, downloads and mobile checks. From the prepared planet the first frame completed in 373 ms and 327 ms including the camera move. Next useful check is sustained orbit on a physical handset. The browser runs do not measure phone heat or battery draw.
+
+## Dec 31 · Orbit across Doomstadt views and western dusk
+
+Automatic orbit stays enabled when a view or the lighting changes. Motion resumes from the arrival pose after the flight or 240 ms hall fade. Inside, a 0.31 radian arc keeps the camera on the audience side of the dais. Manual control, pausing and sharing still stop orbit. Throne is last in the view strip.
+
+The daytime composition stays unchanged. Dusk uses a west-northwest bearing about 11.5 degrees north of west and elevation 1.6 degrees above horizontal, low enough to set behind the mountains. This is an artistic lighting choice. The sky, reflections, warm light and shadow projection follow that direction. Only a lighting switch requires a fresh shadow pass during a normal orbit. Distant trees drop their baked daytime highlights.
+
+q30694 built the page. q30696 passed 105 tests. q30697 and q30701 passed the Chromium and WebKit city checks including WebGL sunlight and shadow matrix changes, daylight restoration, orbit through the throne room and all eight views. The corner tool rejects HTML as a directory. q30702 and q30703 checked supported files and the associated city stylesheet. Next, verify the updated manual controls and layouts, deploy the Battleworld routes and check the live views.
+
+q30704 and q30706 passed the two input suites and 15 layouts per engine. q30708 found no layout issues on the throne room at 390 and 1280 px. q30705 confirmed the current version is c201a648-a96e-485d-829d-729558e0c724 before publishing.

@@ -142,6 +142,27 @@ async function visit(browser, url) {
         viewport: { width: 1366, height: 768 },
     });
     await observe(page);
+    await page.addInitScript(() => {
+        const gl = WebGL2RenderingContext.prototype;
+        const locate = gl.getUniformLocation;
+        const names = new WeakMap();
+        window.lightProbe = {};
+        gl.getUniformLocation = function (program, name) {
+            const location = locate.call(this, program, name);
+            if (location && ["sun", "key", "sunMatrix"].includes(name))
+                names.set(location, name);
+            return location;
+        };
+        for (const method of ["uniform3f", "uniformMatrix4fv"]) {
+            const upload = gl[method];
+            gl[method] = function (location, ...args) {
+                const name = names.get(location);
+                if (name)
+                    lightProbe[name] = method === "uniform3f" ? args : Array.from(args[1]);
+                return upload.call(this, location, ...args);
+            };
+        }
+    });
     try {
         await page.goto(url);
         await page.waitForSelector("[data-phase=orbit]");
@@ -166,6 +187,20 @@ async function visit(browser, url) {
         await settle(page);
         await inspect(page, "skyline");
         console.log("Handoff", JSON.stringify(await timings(page)));
+        const day = await page.evaluate(() => lightProbe);
+        assert.ok(day.sun[0] > 0);
+        await page.click("#cityDusk");
+        await settle(page);
+        await inspect(page, "dusk-skyline");
+        const dusk = await page.evaluate(() => lightProbe);
+        assert.ok(dusk.sun[0] < 0 && dusk.sun[1] < day.sun[1]);
+        assert.deepEqual(dusk.key, dusk.sun);
+        assert.equal(dusk.sunMatrix.length, 16);
+        assert.notDeepEqual(dusk.sunMatrix, day.sunMatrix);
+        await page.click("#cityDusk");
+        await settle(page);
+        assert.deepEqual(await page.evaluate(() => lightProbe), day);
+        console.log("PASS western dusk, shadow projection and daylight return");
         for (const name of [
             "gate",
             "crown",
@@ -218,6 +253,26 @@ async function visit(browser, url) {
         await settle(page);
         assert.ok(page.url().includes("city=map"));
         console.log("History", JSON.stringify(await timings(page)));
+        const play = page.locator("#cityOrbit");
+        assert.equal(await page.locator("[data-shot]").last().getAttribute("data-shot"), "court");
+        await play.click();
+        for (const name of ["gate", "court", "garden"]) {
+            await page.click("[data-shot=" + name + "]");
+            assert.equal(await play.getAttribute("aria-pressed"), "true");
+            await page.waitForFunction(
+                () => !document.querySelector("[data-shot][aria-pressed=true]"),
+                null,
+                { timeout: 4000 }
+            );
+            assert.equal(await play.getAttribute("aria-pressed"), "true");
+        }
+        await page.click("#cityDusk");
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
+        await play.click();
+        await page.waitForFunction(() => location.search.includes("328,") || location.search.includes("328%2C"));
+        const garden = new URL(page.url()).searchParams.get("city").split(",").map(Number);
+        assert.ok(garden[0] > -2.637 && garden[2] === 328);
+        console.log("PASS orbit through flight, throne, exterior and lighting change");
     } finally {
         await page.close();
     }

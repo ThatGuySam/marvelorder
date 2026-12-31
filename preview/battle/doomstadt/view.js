@@ -73,17 +73,8 @@ export function prepareTextures(small) {
 export function makeCity(renderer, data, textures, small, invalidate) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(27, 1, 0.8, 18000);
-    const bearing = SUN_BEARING;
-    const key = new T.Vector3(
-        Math.sin(bearing),
-        SUN_SLOPE,
-        -Math.cos(bearing)
-    ).normalize();
-    const sun = new T.Vector3(
-        Math.sin(bearing),
-        0.072,
-        -Math.cos(bearing)
-    ).normalize();
+    const key = new T.Vector3();
+    const sun = new T.Vector3();
     const optical = lens(renderer, camera, sun);
     const sunCamera = new T.OrthographicCamera(
         -1030,
@@ -93,9 +84,6 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         40,
         3040
     );
-    sunCamera.position.copy(key).multiplyScalar(1540);
-    sunCamera.lookAt(0, 0, 0);
-    sunCamera.updateMatrixWorld();
     const dim = Math.min(
         small ? 2048 : 4096,
         renderer.capabilities.maxTextureSize
@@ -111,12 +99,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         dusk: { value: 0 },
         key: { value: key },
         sunMap: { value: depth },
-        sunMatrix: {
-            value: new T.Matrix4().multiplyMatrices(
-                sunCamera.projectionMatrix,
-                sunCamera.matrixWorldInverse
-            ),
-        },
+        sunMatrix: { value: new T.Matrix4() },
         texel: { value: 1 / dim },
         tops: { value: empty },
         reach: { value: empty },
@@ -297,6 +280,26 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             invalidate();
         })
     );
+    // Keep the daylight composition. At dusk the last warm light comes
+    // from just above the western horizon, behind the mountain ridges.
+    // The sky, lens, reflections and shadow camera share these vectors.
+    function aimSun(dusk) {
+        const bearing = dusk ? -1.37 : SUN_BEARING;
+        const x = Math.sin(bearing), z = -Math.cos(bearing);
+        sun.set(x, dusk ? 0.028 : 0.072, z).normalize();
+        if (dusk) key.copy(sun);
+        else key.set(x, SUN_SLOPE, z).normalize();
+        sunCamera.position.copy(key).multiplyScalar(1540);
+        sunCamera.lookAt(0, 0, 0);
+        sunCamera.updateMatrixWorld();
+        uniforms.sunMatrix.value.multiplyMatrices(
+            sunCamera.projectionMatrix,
+            sunCamera.matrixWorldInverse
+        );
+        uniforms.dusk.value = Number(dusk);
+        shadowsDirty = true;
+    }
+    aimSun(false);
     function bakeSun() {
         // Do not bind the shadow sampler while its depth texture is attached.
         // Switch materials for the single static bake, leaving the globe intact.
@@ -331,13 +334,13 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         return interior;
     }
     function render(sample, inside = false, dusk = false) {
-        uniforms.dusk.value = dusk ? 1 : 0;
         if (inside) {
             const hall = court();
             hall.illuminate();
             optical.draw(hall.space, sample, false, true);
             return;
         }
+        if (uniforms.dusk.value !== Number(dusk)) aimSun(dusk);
         if (shadowsDirty) bakeSun();
         uniforms.disc.value =
             0.00465 *

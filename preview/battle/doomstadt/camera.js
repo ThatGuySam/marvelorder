@@ -17,11 +17,11 @@ export const views = {
     skyline: pose([-0.738, 0.065, 2296, 0, 119, 0, 24.78]),
     gate: pose([0, 0.052, 791, 0, 186, 0, 46.4]),
     crown: pose([-0.229, 0.086, 352, 0, 340, 37, 32.1]),
-    court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
     garden: pose([-2.637, 0.313, 328, 0, 26, -212, 43]),
     market: pose([-0.69, 0.46, 82, MARKET.x - 4, 17, MARKET.z - 16, 47]),
     arena: pose([-0.63, 0.53, 297, ARENA.x, 18, ARENA.z, 40.8]),
     map: pose([-0.127, 1.43, 3630, -6, 19, 57, 39.6]),
+    court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
 };
 
 export function constrain(p) {

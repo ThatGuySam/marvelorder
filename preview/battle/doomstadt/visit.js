@@ -196,7 +196,21 @@ export function cityVisit({
     // frame. The angle belongs to the visitor when they stop or share it.
     const play = $("#cityOrbit");
     let turning = false,
-        turnTime = 0;
+        turnTime = 0,
+        hallPhase = 0,
+        hallCenter = 0;
+    // The throne has a wall behind it. Sweep the audience side of the
+    // dais, reversing gently before the eye reaches the colonnade.
+    const arc = 0.31;
+    function startTurn(delay = 0) {
+        turnTime = performance.now() + delay;
+        if (pose.inside) {
+            hallCenter = Math.max(-1.32 + arc, Math.min(1.32 - arc, pose.yaw));
+            hallPhase = Math.asin(
+                Math.max(-1, Math.min(1, (pose.yaw - hallCenter) / arc))
+            );
+        }
+    }
     function pauseOrbit() {
         if (!turning) return false;
         turning = false;
@@ -207,10 +221,10 @@ export function cityVisit({
         return true;
     }
     play.onclick = () => {
-        if (!visible || pose.inside) return;
+        if (!visible) return;
         if (turning) return pauseOrbit();
         turning = true;
-        turnTime = performance.now();
+        startTurn();
         play.ariaPressed = "true";
         play.title = "Pause orbit";
         invalidate();
@@ -219,16 +233,19 @@ export function cityVisit({
         // Limit the angle of a single frame when returning from a hidden
         // tab. Reduce the speed along with the field of view at close zoom.
         const dt = Math.max(0, Math.min(83, ms - turnTime));
-        turnTime = ms;
         if (!dt) return;
+        turnTime = ms;
         if (shot) highlight(null);
         const speed = 0.000031 * Math.min(1, pose.distance / 65);
-        pose = constrain({ ...pose, yaw: pose.yaw + dt * speed });
+        let yaw = pose.yaw + dt * speed;
+        if (pose.inside) {
+            hallPhase += (dt * speed) / arc;
+            yaw = hallCenter + arc * Math.sin(hallPhase);
+        }
+        pose = constrain({ ...pose, yaw });
         invalidate();
     }
     function showStudy(enabled, inside) {
-        pauseOrbit();
-        play.hidden = !!inside;
         dark = enabled;
         const button = $("#cityDusk");
         button.hidden = !!inside;
@@ -254,13 +271,17 @@ export function cityVisit({
             // between the cameras instead of flying through solid walls.
             flight = null;
             pose = next;
+            if (turning) startTurn(reduced.matches ? 0 : 240);
             invalidate();
             if (!reduced.matches)
                 canvas.animate([{ opacity: 0.36 }, { opacity: 1 }], {
                     duration: 240,
                     easing: "ease-out",
                 });
-        } else fly(next, 770);
+        } else {
+            fly(next, 770);
+            if (turning && !flight) startTurn();
+        }
         changed();
     }
     function steer(to) {
@@ -410,10 +431,12 @@ export function cityVisit({
                               Math.min(1, (ms - flight.start) / flight.duration)
                           );
                 pose = t === 1 ? flight.to : between(flight.from, flight.to, t);
-                if (t === 1) flight = null;
+                if (t === 1) {
+                    flight = null;
+                    if (turning) startTurn();
+                }
                 invalidate();
-            }
-            if (turning && !flight && !stamp) turn(ms);
+            } else if (turning && !stamp) turn(ms);
             const moving = !stamp && (flight || turning || ms < moveUntil);
             if (!dirty && moving) return false;
             const pass = detail.next(

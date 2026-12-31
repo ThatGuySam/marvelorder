@@ -236,9 +236,10 @@ async function interaction(browser, url, { observe, inspect }) {
         assert.ok(Math.hypot(back[3], back[5]) < 0.001);
         await play.click();
         await camera(page, () => page.click('[data-shot="court"]'));
-        assert.ok(await play.isHidden());
-        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        assert.ok(await play.isVisible());
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
         await camera(page, () => page.keyboard.press("ArrowLeft"));
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
         const court = savedView(page);
         assert.match(court, /^court,/);
         await page.click("#cityShare");
