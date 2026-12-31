@@ -386,3 +386,38 @@ test("The 24 outlying courts have level foundations and keep the passes clear", 
     }
     assert.equal(count, 24);
 });
+import { generate } from "./doomstadt/generate.js";
+test("A silent or blocked geometry worker falls back once, and a successful worker stops", async () => {
+    let stopped = 0;
+    const source = new URL(
+        "data:text/javascript,export function buildCity(small){return small ? 2 : 1}"
+    );
+    class Worker {
+        postMessage({ small }) {
+            this.onmessage({ data: small ? 4 : 3 });
+        }
+        terminate() {
+            stopped++;
+        }
+    }
+    class Silent extends Worker {
+        postMessage() {}
+    }
+    class Broken extends Worker {
+        postMessage() {
+            this.onmessageerror();
+            this.onmessage({ data: 4 });
+        }
+    }
+    class Blocked {
+        constructor() {
+            throw new Error("Worker blocked");
+        }
+    }
+    assert.equal(await generate(true, source, Worker), 4);
+    assert.equal(await generate(true, source, Silent, 10), 2);
+    assert.equal(await generate(false, source, Broken), 1);
+    assert.equal(await generate(false, source, Blocked), 1);
+    assert.equal(await generate(true, source, null), 2);
+    assert.equal(stopped, 3);
+});

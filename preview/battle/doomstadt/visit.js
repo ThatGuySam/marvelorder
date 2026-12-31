@@ -31,7 +31,13 @@ export function cityVisit({
         navigator.deviceMemory <= 4;
     const network = navigator.connection;
     const conserve = network?.saveData || /2g|3g/.test(network?.effectiveType);
-    let renderer, releaseGlobe, load, inputs, world, heights, resolve;
+    let renderer, releaseGlobe, load, inputs, world, heights, connect, resolve;
+    const graphics = new Promise((done) => {
+        connect = (globe) => {
+            renderer = globe;
+            done();
+        };
+    });
     const attached = new Promise((done) => {
         resolve = done;
     });
@@ -67,33 +73,53 @@ export function cityVisit({
             load
         )
             return;
-        terrain().catch(() => {
-            inputs = null;
-        });
+        terrain().then(
+            () => {
+                if (!load) scheduleRelease();
+            },
+            () => {
+                if (!load) inputs = null;
+            }
+        );
     }
-    function attach(globe, release) {
-        renderer = globe;
+    function attach(release) {
+        performance.mark("doomstadt-attached");
         releaseGlobe = release;
         resolve();
         if ("requestIdleCallback" in window)
             requestIdleCallback(idle, { timeout: 4500 });
+        else setTimeout(idle, 900);
     }
     async function build() {
         performance.mark("doomstadt-intent");
         const textures = prepareTextures(small);
-        const [data] = await Promise.all([terrain(), attached]);
-        performance.mark("doomstadt-geometry");
-        heights = data.heights;
+        await graphics;
+        const data = terrain().then((result) => {
+            performance.mark("doomstadt-geometry");
+            return result;
+        });
         const model = makeCity(renderer, data, textures, small, invalidate);
+        let deadline;
         try {
-            await model.prepare();
-            world = model;
+            await Promise.race([
+                model.prepare(),
+                new Promise((_, reject) => {
+                    deadline = setTimeout(
+                        () => reject(new Error("City preparation timed out")),
+                        15500
+                    );
+                }),
+            ]);
+            heights = (await data).heights;
             // Decoding may complete later. Don't gate a visit on a slow image.
-            await Promise.race([world.ready, later(185)]);
+            await Promise.race([model.ready, later(185)]);
+            world = model;
             performance.mark("doomstadt-prepared");
         } catch (error) {
             model.dispose();
             throw error;
+        } finally {
+            clearTimeout(deadline);
         }
     }
     function release() {
@@ -103,9 +129,12 @@ export function cityVisit({
     }
     function scheduleRelease() {
         clearTimeout(expire);
-        if (!active) expire = setTimeout(release, small ? 45000 : 120000);
+        if (!active && (!load || world))
+            expire = setTimeout(release, small ? 45000 : 120000);
     }
     function prepare() {
+        clearTimeout(expire);
+        if (world) scheduleRelease();
         load ??= build().then(scheduleRelease, (error) => {
             release();
             throw error;
@@ -198,10 +227,15 @@ export function cityVisit({
         }
         const point = focusAt(world.camera, heights, u, v);
         if (!point) return;
-        const distance = Math.max(123, pose.distance * 0.42);
+        const distance = pose.distance * 0.42;
         highlight(null);
         fly(
-            { ...pose, ...point, distance, pitch: Math.max(0.18, pose.pitch) },
+            constrain({
+                ...pose,
+                ...point,
+                distance,
+                pitch: Math.max(0.18, pose.pitch),
+            }),
             610
         );
         changed();
@@ -259,7 +293,7 @@ export function cityVisit({
         }
         timeout = setTimeout(() => fail("timeout", id), 18000);
         try {
-            await Promise.all([prepare(), later(duration)]);
+            await Promise.all([prepare(), attached, later(duration)]);
             if (!active || id !== session) return;
             clearTimeout(timeout);
             canvas.getAnimations().forEach((animation) => animation.cancel());
@@ -348,6 +382,7 @@ export function cityVisit({
         }
     }
     return {
+        connect,
         attach,
         warm,
         enter,

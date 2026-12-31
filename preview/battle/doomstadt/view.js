@@ -27,33 +27,7 @@ function placeholder() {
     return t;
 }
 
-export function generate(small) {
-    const source = new URL("doomstadt-worker.js", document.baseURI);
-    const fallback = () =>
-        import(source.href).then((module) => module.buildCity(small));
-    if (typeof Worker === "undefined") return fallback();
-    return new Promise((resolve, reject) => {
-        let worker;
-        function retry() {
-            worker?.terminate();
-            fallback().then(resolve, reject);
-        }
-        try {
-            worker = new Worker(source, { type: "module" });
-            worker.onmessage = (e) => {
-                worker.terminate();
-                resolve(e.data);
-            };
-            worker.onerror = (e) => {
-                e.preventDefault();
-                retry();
-            };
-            worker.postMessage({ small });
-        } catch {
-            retry();
-        }
-    });
-}
+export { generate } from "./generate.js";
 
 export function prepareTextures(small) {
     const loader = new T.TextureLoader();
@@ -126,8 +100,8 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             ),
         },
         texel: { value: 1 / dim },
-        tops: { value: field(data.light.tops) },
-        reach: { value: field(data.light.reach) },
+        tops: { value: empty },
+        reach: { value: empty },
         clouds: { value: empty },
         coverMix: { value: 0 },
         disc: { value: 0.008 },
@@ -177,47 +151,81 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         scene.add(mesh);
         return mesh;
     }
-    for (const [key, rows] of Object.entries(data.batches))
-        add(instanced(forms[key](data), rows), stone);
-    const palace = geometry(data.palace);
-    palace.setAttribute("finish", new T.BufferAttribute(data.palace.finish, 1));
-    add(instanced(palace, new Float32Array([0, 0, 0, 0, 1, 1, 1, 0])), stone);
-    const ground = add(
-        instanced(
-            new T.CylinderGeometry(0.5, 0.5, 1, 160),
-            new Float32Array([
-                0,
-                -3.1,
-                0,
-                0,
-                RADIUS * 2,
-                6,
-                RADIUS * 2,
-                surface.walk + 0.28,
-            ])
-        ),
-        stone,
-        1
-    );
-    const hills = add(geometry(data.land), terrain, 2);
-    const cityTrees = add(
-        instanced(new T.PlaneGeometry(), data.trees),
-        canopy,
-        3
-    );
-    const outerTrees = add(
-        instanced(new T.PlaneGeometry(), data.land.trees),
-        canopy,
-        4
-    );
-    const skyBox = add(new T.BoxGeometry(), sky, 5);
+    const materials = [stone, terrain, sky, canopy, sunSolid, sunTree];
+    const resources = new Set([empty]);
+    let ground, hills, cityTrees, outerTrees, skyBox, pools;
     let shadowsDirty = true,
         disposed = false;
-    const resources = new Set([
-        uniforms.tops.value,
-        uniforms.reach.value,
-        empty,
-    ]);
+    function assemble(data) {
+        if (disposed) return;
+        for (const name of ["tops", "reach"]) {
+            const texture = field(data.light[name]);
+            resources.add(texture);
+            uniforms[name].value = texture;
+        }
+        for (const [key, rows] of Object.entries(data.batches))
+            add(instanced(forms[key](data), rows), stone);
+        const palace = geometry(data.palace);
+        palace.setAttribute(
+            "finish",
+            new T.BufferAttribute(data.palace.finish, 1)
+        );
+        add(
+            instanced(palace, new Float32Array([0, 0, 0, 0, 1, 1, 1, 0])),
+            stone
+        );
+        ground = add(
+            instanced(
+                new T.CylinderGeometry(0.5, 0.5, 1, 160),
+                new Float32Array([
+                    0,
+                    -3.1,
+                    0,
+                    0,
+                    RADIUS * 2,
+                    6,
+                    RADIUS * 2,
+                    surface.walk + 0.28,
+                ])
+            ),
+            stone,
+            1
+        );
+        hills = add(geometry(data.land), terrain, 2);
+        cityTrees = add(
+            instanced(new T.PlaneGeometry(), data.trees),
+            canopy,
+            3
+        );
+        outerTrees = add(
+            instanced(new T.PlaneGeometry(), data.land.trees),
+            canopy,
+            4
+        );
+        skyBox = add(new T.BoxGeometry(), sky, 5);
+        pools = reflectingPools(
+            renderer,
+            camera,
+            uniforms,
+            data.batches.block,
+            small
+        );
+        performance.mark("doomstadt-assembled");
+    }
+    async function compile() {
+        // These are all regular meshes with custom vertex attributes.
+        // Program keys are independent of the number of instances. Link
+        // the six real materials while the worker is building their meshes.
+        const probe = new T.Scene();
+        const plane = new T.PlaneGeometry();
+        for (const m of materials) probe.add(new T.Mesh(plane, m));
+        try {
+            await optical.prepare(probe);
+            performance.mark("doomstadt-linked");
+        } finally {
+            plane.dispose();
+        }
+    }
     const ready = Promise.all(
         Object.entries(textures).map(async ([name, request]) => {
             const tex = await request;
@@ -281,13 +289,6 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                     true;
         }
     }
-    const pools = reflectingPools(
-        renderer,
-        camera,
-        uniforms,
-        data.batches.block,
-        small
-    );
     let interior;
     function court() {
         interior ??= createCourt(renderer, camera, uniforms, small);
@@ -321,12 +322,15 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             return ray.intersectObjects(court().space.children)[0]?.point;
         },
         release() {
-            pools.release();
+            pools?.release();
             optical.release();
             interior?.release();
         },
         prepare: async () => {
-            await optical.prepare(scene);
+            await Promise.all([
+                compile(),
+                Promise.resolve(data).then(assemble),
+            ]);
             if (!disposed) {
                 camera.position.set(-1180, 380, 1900);
                 camera.lookAt(0, 109, 0);
@@ -334,23 +338,23 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 camera.updateProjectionMatrix();
                 bakeSun();
                 optical.warm(scene);
+                performance.mark("doomstadt-warmed");
             }
         },
         restore: () => {
-            pools.release();
+            pools?.release();
             interior?.restore();
             shadowsDirty = true;
         },
         dispose() {
             disposed = true;
             interior?.dispose();
-            pools.dispose();
+            pools?.dispose();
             shadow.dispose();
             optical.dispose();
             for (const map of resources) map.dispose();
             for (const mesh of scene.children) mesh.geometry.dispose();
-            for (const m of [stone, terrain, sky, canopy, sunSolid, sunTree])
-                m.dispose();
+            for (const m of materials) m.dispose();
         },
     };
 }
