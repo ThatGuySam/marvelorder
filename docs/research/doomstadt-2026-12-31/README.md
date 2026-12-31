@@ -4,12 +4,35 @@
 
 Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Share saves the camera and the light.
 
+[![White tower and city at the far edge of a forest](render-skyline.webp)](render-skyline.webp)
+
+### Compare the views
+
+[Drag between finishes](https://marvelorder.com/battleworld/doomstadt.html#tower) or open either full-size portrait. The camera, four figures, walls and trees stay fixed. Both pictures are WebGL renders of the model.
+
+| Dark stone at dusk | White marble in daylight |
+| --- | --- |
+| [![Dark tower](render-latveria.webp)](render-latveria.webp) | [![White tower](render-white.webp)](render-white.webp) |
+
+The left column below shows generated design studies. The right column shows the live 3D geometry from similar positions. The later frontal and interior references changed the roofline, base and glass in the first two studies.
+
+| Generated study | Model |
+| --- | --- |
+| [![Plan from above](aerial.webp)](aerial.webp) | [![Wall, valley and approaches](render-aerial.webp)](render-aerial.webp) |
+| [![From the gate](gate.webp)](gate.webp) | [![The south avenue](render-avenue.webp)](render-avenue.webp) |
+| [![Facade study](split.webp)](split.webp) | [![The folded stone planes](render-terrace.webp)](render-terrace.webp) |
+| [![The empty hall](court.webp)](court.webp) | [![The steps, floor and throne](render-court.webp)](render-court.webp) |
+
+Explore the [map](render-map.webp), [crossing](render-crossing.webp), [market](render-market.webp), [arena](render-arena.webp), [garden](render-garden.webp) and [front](render-gate.webp). Compare the [amber crown](render-crown.webp) and [green lens](render-emerald.webp) or see the [whole city at dusk](render-evening.webp).
+
+To recapture these views, run `HARDWARE=1 node render-city.cjs` from `preview/battle` with Playwright Core, Sharp and Chromium available. Supply one or more names such as `latveria white` for a subset. Omit `HARDWARE` for software rendering. See [the list of cameras](../../../preview/battle/doomstadt/references.js) for the exact settings.
+
 ### Download the geometry
 
 | Model | File | Contents |
 | --- | --- | --- |
-| [Walled city](https://marvelorder.com/battleworld/doomstadt.glb) | 6.3 MB | Seven camera positions, the citadel, streets, market, arena, garden, walls and planting. Use a viewer that supports [EXT_mesh_gpu_instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing) for the repeated parts. |
-| [Tower and approaches](https://marvelorder.com/battleworld/doomstadt-tower.glb) | 1.55 MB | Two cameras, the split tower, glass, statues and terraced plinth. No instancing extension needed. |
+| [Walled city](https://marvelorder.com/battleworld/doomstadt.glb) | 6.39 MB | Seven camera positions, the citadel, streets, market, arena, garden, walls and planting. Use a viewer that supports [EXT_mesh_gpu_instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing) for the repeated parts. |
+| [Tower and approaches](https://marvelorder.com/battleworld/doomstadt-tower.glb) | 1.56 MB | Two cameras, the split tower, glass, statues and terraced plinth. No instancing extension needed. |
 | [Throne room](https://marvelorder.com/battleworld/throne-room.glb) | 2.31 MB | The white interior with its own camera, dais, carved surround, curtains, stained glass and geometric floor inlays. No instancing extension needed. |
 
 These are separate binary glTF 2.0 models in metres with Y up and embedded materials. In the exterior, positive Z runs toward the south gate. The 410 m tower height and 1,840 m span across the city set a consistent scale for the model. They are estimates. The web version adds the valley, lodges, sky, light field, reflective water and polished floors. Its vegetation uses photographic cutouts, while the downloads have solid tree crowns. A viewer's environment lighting affects the gold, glass and stone. None of the GLBs are needed for the interactive site. To reproduce them, install the Bun dependencies in the repository root and in `preview/battle`, then run `node build.mjs` there. The builder writes the models to `dist/v2`.
@@ -63,18 +86,11 @@ These are design comparisons for our model. I found no statement from the filmma
 
 ### Alternate views
 
-Generated with the built-in image tool on December 31, 2026. Both use the same supplied image. These are planning illustrations. Neither is a second film still or a texture on the city.
+We generated four alternate views with the built-in image tool on December 31, 2026. The first two use the same supplied aerial. We used them to plan the city and kept them out of the 3D model.
 
-[![An aerial study of the street plan](aerial.webp)](aerial.webp)
-[![A view from the main gate](gate.webp)](gate.webp)
+The [third study](split.webp) uses the frontal tower, distant white tower and court details together. It supersedes the earlier guesses about the roof and the window.
 
-A third study uses the frontal tower, distant white tower and court details together. This supersedes the earlier guesses about the roof and the window.
-
-[![Study of the white tower's split roof, window and guardian plinths](split.webp)](split.webp)
-
-For the fourth view, removing the people clarifies the stepped aisle, folding screen and the cut of each glass opening. The top, depth and far bays are extrapolations.
-
-[![Empty court study viewed from the aisle](court.webp)](court.webp)
+For the [fourth view](court.webp), removing the people clarifies the stepped aisle, folding screen and the cut of each glass opening. The top, depth and far bays are extrapolations.
 
 ### The mountain basin
 
@@ -150,3 +166,4 @@ Cloud layer
 - December 31. Aligned the coping, slit, ring and all four guardians with the 640 × 797 frontal image. The nearer pair now stand on projecting corner bays. Protected the facade proportions and the map margins with two projection tests. Kept the globe buffer steady while shaders link, decoded images asynchronously and divided setup across browser tasks. The prepared transition measured 334 ms plus 40 ms in hardware Chromium and 316 ms plus 13 ms in WebKit, including the 285 ms move. Both engines passed all eight views. The full Battleworld suite passed 94 checks. Next, verify the portable geometry and compare it with the site.
 - December 31. Added separate city, tower and interior GLBs. Opened each through a separate glTF loader, checked all ten named cameras and counted 971,288 triangles in the instanced city. The Khronos validator reported no errors or warnings and one informational note about the instancing extension, which the validator itself does not evaluate. Both browser engines verified zero model transfers during a normal visit, then all three binary downloads. All 96 automated checks passed. Next, check the side-by-side render, small screens and the complete globe before publishing.
 - December 31. Compared the two full-height portraits at the same camera offset as the source. Corrected a 44 px offset in the capture caused by the subpixel pass, adjusted both jambs and raised the sill and rose. Recarved the four figures with braced legs and crossed arms. Added five pairs of approach lamps, grazing light under the flared feet and a central green lens. The projection tests now hold within five pixels, all 96 checks passed again and the standalone loader drew 975,576 city triangles. The root site passed 189 tests. Both 390 and 1280 px layout checks passed on the globe, prompt and open city. Next, review the sky from the avenue and publish the front comparison and alternate views with the release.
+- December 31. Finished the south avenue with folded banners, flower beds, gilded stairs and the diamond floor pattern from the throne room. Softened a seam in the cloud layer above it. Captured 16 views from the model, including two portraits and four construction comparisons. The independent viewer drew 1,001,648 city triangles from 44,991 parts and reproduced the three models and ten cameras. Validation was unchanged and 96 checks passed. Next, make the comparison available without a GPU and verify the full release.

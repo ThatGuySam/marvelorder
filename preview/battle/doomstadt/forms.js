@@ -3,6 +3,7 @@ import { surface as mat } from "./plan.js";
 import { hip, portal } from "./quarters.js";
 import { dial } from "./market.js";
 import { monument } from "./memorials.js";
+import { standard } from "./avenue.js";
 import { arena } from "./arena.js";
 import { carving } from "./carve.js";
 
@@ -238,6 +239,7 @@ export const forms = {
     lancet,
     orbitals: () => relief(monument(mat, true), [1, 1, 1]),
     halo: () => relief(monument(mat, false), [1, 1, 1]),
+    standard: () => relief(standard(mat), [1, 1, 1]),
     arena: () => relief(arena(mat), [1, 1, 1]),
     trunk: ({ wood }) => surface(wood.positions, wood.indices, wood.uv),
 };

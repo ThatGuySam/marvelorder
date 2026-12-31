@@ -37,14 +37,24 @@ vec2 sphere(vec3 d) {
 vec3 overcast(vec3 d,vec3 clear,float lod) {
     float a=atan(d.z,d.x)-atan(sun.z,sun.x);
     float x=fract(a/TAU+.5)-.5;
-    vec2 uv=vec2(x*5.61+.488,(asin(clamp(d.y,-1.,1.))-asin(sun.y))*3.07+.466);
-    float edge=min(uv.x,1.-uv.x);
-    float alpha=smoothstep(.01,.189,edge)*(1.-smoothstep(.69,.97,uv.y))*smoothstep(.04,.29,uv.y)*coverMix;
-    vec3 cloudsRgb=textureLod(clouds,clamp(uv,0.,1.),lod).rgb;
+    // Keep the plate undistorted around the sun. Away from it, ease
+    // towards the skybox over the flanks of the cloud bank. A rectangular
+    // edge is particularly conspicuous looking north from the avenue.
+    vec2 bearing=vec2(x*5.61,(asin(clamp(d.y,-1.,1.))-asin(sun.y))*3.07);
+    vec2 margin=vec2(.262,.211);
+    vec2 excess=max(abs(bearing)-margin,vec2(0.));
+    vec2 shoulder=min(margin,abs(bearing))+excess/(1.+excess/vec2(.218,.249));
+    vec2 uv=sign(bearing)*shoulder+vec2(.488,.466);
+    vec3 cloudsRgb=textureLod(clouds,uv,lod).rgb;
+    float border=length(bearing*vec2(.862,1.21));
+    float alpha=(1.-smoothstep(.243,1.043,border))*coverMix;
     // Restore the extra stops in the bright lining before tone mapping.
     vec3 p=cloudsRgb*cloudsRgb;
     vec3 front=mix(p,vec3(luma(p)),.19)*(.327+.17*luma(p)+2.49*pow(luma(p),7.));
-    return mix(clear,front,alpha);
+    // Match exposure in log space so bright cirrus does not cut a
+    // sharp patch of blue out of the darker clouds below it.
+    vec3 encoded=mix(sqrt(clear),sqrt(front),alpha);
+    return encoded*encoded;
 }
 vec3 skyAt(vec3 d,float roughness) {
     vec3 sampleColor=textureLod(panorama,sphere(d),roughness).rgb;
@@ -238,6 +248,16 @@ void main(){
     float mat=floor(sizeKind.w);
     float seed=fract(sizeKind.w);
     vec3 N=normalize(n);
+    // From the far side of the square individual treads are narrower
+    // than a pixel. Shade them as the same sloping flight as they recede.
+    float distant=0.;
+    if(mat==STAIR && max(abs(p.x),abs(p.z))<200.){
+        distant=smoothstep(108.,658.,length(p-cameraPosition));
+        vec2 side=abs(p.z)>abs(p.x)?vec2(0.,sign(p.z)):vec2(sign(p.x),0.);
+        vec3 incline=normalize(vec3(side.x,.0,side.y)*.79+vec3(.0,1.,.0));
+        N=normalize(mix(N,incline,distant));
+        seed=mix(seed,.57,distant);
+    }
     vec3 eye=normalize(p-cameraPosition);
     vec3 R=reflect(eye,N);
     vec3 pos=p;
@@ -454,7 +474,7 @@ void main(){
         color=mix(vec3(.29,.248,.217),vec3(.55,.498,.44),seed);
         rough=.62;
         masonry=uv/vec2(2.8,1.43);
-        if(mat==STAIR) color*=.9+.1*up;
+        if(mat==STAIR) color*=1.012+.1*up;
     } else if(mat==GRASS || mat==LEAF){
         color=mix(vec3(.04,.073,.017),vec3(.233,.268,.073),seed);
         color*=.58+.52*grain(uv*1.3)+.35*grain(uv*.12);

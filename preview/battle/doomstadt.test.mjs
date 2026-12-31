@@ -56,6 +56,7 @@ test("The palace and four avenues survive both geometry budgets", () => {
     assert.equal(counts.arenas, 1);
     assert.equal(counts.squares, 1);
     assert.equal(batches.dial.length, 8);
+    assert.equal(batches.standard.length, 14 * 8);
     assert.equal(counts.gates, 4);
     assert.deepEqual(Array.from(batches.arena.slice(0, 3)), [
         ARENA.x,
@@ -129,6 +130,7 @@ test("The arena and cut-glass ornaments keep a valid finish on every face", () =
         "rosette",
         "lancet",
         "halo",
+        "standard",
         "orbitals",
         "dial",
         "portal",

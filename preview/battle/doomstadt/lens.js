@@ -177,9 +177,22 @@ export function lens(renderer, camera, sun) {
             ? dims.set(96, 54)
             : renderer.getDrawingBufferSize(dims);
         const sample = samples[index];
+        // Photo comparisons use a shifted lens. Offset the whole frustum
+        // by a subpixel and restore the photographer's crop after the draw.
+        const crop = sample && camera.view?.enabled ? { ...camera.view } : null;
         buffer.setSize(w, h);
         try {
-            if (sample) camera.setViewOffset(w, h, sample[0], sample[1], w, h);
+            if (crop)
+                camera.setViewOffset(
+                    crop.fullWidth,
+                    crop.fullHeight,
+                    crop.offsetX + (sample[0] * crop.width) / w,
+                    crop.offsetY + (sample[1] * crop.height) / h,
+                    crop.width,
+                    crop.height
+                );
+            else if (sample)
+                camera.setViewOffset(w, h, sample[0], sample[1], w, h);
             renderer.setRenderTarget(buffer);
             renderer.render(scene, camera);
             uniforms.pixel.value.set(1 / w, 1 / h);
@@ -222,7 +235,16 @@ export function lens(renderer, camera, sun) {
             renderer.setRenderTarget(previous);
             renderer.render(stage, screen);
         } finally {
-            if (sample) camera.clearViewOffset();
+            if (crop)
+                camera.setViewOffset(
+                    crop.fullWidth,
+                    crop.fullHeight,
+                    crop.offsetX,
+                    crop.offsetY,
+                    crop.width,
+                    crop.height
+                );
+            else if (sample) camera.clearViewOffset();
             renderer.autoClear = clearing;
             renderer.setRenderTarget(previous);
         }

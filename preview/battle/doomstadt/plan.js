@@ -1,3 +1,4 @@
+import { processionalWay } from "./avenue.js";
 import { ramparts } from "./ramparts.js";
 import { randomStream } from "./random.js";
 import { outskirts } from "./outposts.js";
@@ -226,6 +227,19 @@ export function plan({ towerOnly = false } = {}) {
                 ((i + 1) * rise) / n,
                 run / n + 0.04
             );
+            if (balustrade && (i + 1) % 8 === 0) {
+                box(
+                    surface.brass,
+                    x,
+                    y + ((i + 1) * rise) / n - 0.126,
+                    z - (i * run) / n,
+                    w,
+                    0.154,
+                    0.26,
+                    0,
+                    0.44
+                );
+            }
         }
         if (balustrade)
             for (const side of [-1, 1]) {
@@ -1007,6 +1021,8 @@ export function plan({ towerOnly = false } = {}) {
         streets();
         walls();
         outskirts({ place, part, box }, surface, elevation);
+        random = randomStream(7303);
+        processionalWay({ part, box, tree }, surface);
     }
     return {
         batches: Object.fromEntries(
