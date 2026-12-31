@@ -1,3 +1,4 @@
+import { worldTree } from "./arbor.js";
 import { buildArena } from "./arena.js";
 import { ARENA, DECK, HEIGHT, RADIUS } from "./dimensions.js";
 export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
@@ -41,7 +42,8 @@ export function randomStream(seed) {
 }
 
 export function plan() {
-    const random = randomStream(191915);
+    let random = randomStream(191915),
+        wood;
     const detail = randomStream(3107);
     const range = (lo, hi) => lo + (hi - lo) * random();
     const pick = (list) => list[Math.floor(random() * list.length)];
@@ -232,23 +234,6 @@ export function plan() {
         box(surface.recess, x, y + 0.55, z, w, 0.23, d);
         box(surface.water, x, y + 0.79, z, w - 0.82, 0.09, d - 0.82);
     }
-    function memorial(x, z) {
-        place(x, z, 0, () => {
-            for (let i = 0; i < 4; i++)
-                box(
-                    surface.stone,
-                    0,
-                    i * 0.55,
-                    0,
-                    14 - i * 2,
-                    0.58,
-                    14 - i * 2
-                );
-            box(surface.bronze, 0, 2.2, 0, 5.8, 6, 5.8);
-            box(surface.brass, 0, 8, 0, 7, 0.55, 7);
-            part("jewel", surface.gold, 0, 8.55, 0, 5.6, 10.8, 5.6);
-        });
-    }
     function citadel() {
         // The sculpted walls and plinth are one indexed mesh in fortress.js.
         // Keep the regular parts with the other instances.
@@ -310,8 +295,60 @@ export function plan() {
                             );
                     }
                     pool(0, 0, 72, 38, 0.64);
-                    if (j < 0) memorial(0, 0);
-                    else {
+                    for (const side of [-1, 1]) {
+                        for (const k of [-1, 1]) {
+                            box(
+                                surface.marble,
+                                side * 37,
+                                0.61,
+                                k * 20,
+                                3.15,
+                                1.66,
+                                3.15
+                            );
+                            box(
+                                surface.brass,
+                                side * 37,
+                                2.26,
+                                k * 20,
+                                2.54,
+                                0.43,
+                                2.54
+                            );
+                            part(
+                                "jewel",
+                                surface.lamp,
+                                side * 37,
+                                2.66,
+                                k * 20,
+                                1.65,
+                                2.81,
+                                1.65
+                            );
+                        }
+                        for (let t = -10; t <= 10; t++) {
+                            const sign = t % 2 ? 1 : -1;
+                            tree(
+                                t * 3.77,
+                                side * (25.6 + 0.31 * sign),
+                                2.2 + random() * 0.76,
+                                5,
+                                0.61
+                            );
+                        }
+                    }
+                    if (j < 0) {
+                        relief(
+                            i < 0 ? "halo" : "orbitals",
+                            0,
+                            -0.5,
+                            0,
+                            1,
+                            1,
+                            1
+                        );
+                        occlude(0, 0, 9, 9, 18);
+                    } else {
                         round(surface.stone, 0, 1, 0, 11, 2);
                         round(surface.brass, 0, 3, 0, 9, 1.1);
                         part("jewel", surface.seal, 0, 4, 0, 5, 9, 5);
@@ -340,17 +377,17 @@ export function plan() {
         round(surface.brass, 0, 1.2, -238, 33, 1.1);
         round(surface.grass, 0, 2.3, -238, 31, 1.1);
         part("trunk", surface.bark, 0, 3.4, -238, 1, 1, 1);
-        for (let i = 0; i < 38; i++) {
-            const a = i * 2.4,
-                r = 35 * sqrt((i + 0.5) / 38);
-            tree(
-                sin(a) * r,
-                cos(a) * r - 238,
-                range(17, 29),
-                3,
-                51 - r * 0.53 + range(-4, 4)
-            );
-        }
+        wood = worldTree(randomStream(771), ([x, y, z], h) => {
+            tree(x, z - 238, h, 4, 3.4 + y - 0.47 * h);
+        });
+        place(0, -238, 0, () => {
+            around(32, 27.3, (k) => {
+                if (k % 8 < 2) return;
+                tree(0, 0, 2.55 + random() * 1.3, 4, 2.93);
+                tree(2.47, -0.61, 2.65, 5, 3.02);
+                tree(-2.36, -0.16, 2.71, 5, 3.12);
+            });
+        });
         around(4, 0, (index) => {
             const front = !index;
             const start = index === 2 ? 303 : 198;
@@ -1160,6 +1197,9 @@ export function plan() {
     }
     citadel();
     gardens();
+    // Garden planting changes must not move the street grid or the parcel
+    // reserved for the amphitheater.
+    random = randomStream(2841677943);
     streets();
     walls();
     return {
@@ -1170,6 +1210,7 @@ export function plan() {
             ])
         ),
         trees: new Float32Array(trees),
+        wood,
         solids: new Float32Array(solids),
         counts,
     };

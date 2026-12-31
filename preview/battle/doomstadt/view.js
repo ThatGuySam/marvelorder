@@ -1,4 +1,5 @@
 import * as T from "three";
+import { reflectingPools } from "./water.js";
 import { lens } from "./lens.js";
 import { createCourt } from "./court.js";
 import * as shaders from "./shaders.js";
@@ -72,6 +73,7 @@ export function prepareTextures(small) {
         band: photo(band),
         forest: photo("canopy.webp"),
         profiles: photo("trees.webp"),
+        ash: photo("ash.webp"),
         marble: photo("calacatta.webp"),
     };
 }
@@ -134,10 +136,15 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         bandWidth: { value: 4096 },
         forest: { value: empty },
         profiles: { value: empty },
+        ash: { value: empty },
+        ashLoaded: { value: 0 },
         treesLoaded: { value: 0 },
         forestLoaded: { value: 0 },
         marble: { value: empty },
         marbleMix: { value: 0 },
+        poolMix: { value: 0 },
+        poolMatrix: { value: new T.Matrix4() },
+        poolMap: { value: null },
     };
     const material = (vertexShader, fragmentShader, options = {}) =>
         new T.ShaderMaterial({
@@ -170,7 +177,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         return mesh;
     }
     for (const [key, rows] of Object.entries(data.batches))
-        add(instanced(forms[key](), rows), stone);
+        add(instanced(forms[key](data), rows), stone);
     const palace = geometry(data.palace);
     palace.setAttribute("finish", new T.BufferAttribute(data.palace.finish, 1));
     add(instanced(palace, new Float32Array([0, 0, 0, 0, 1, 1, 1, 0])), stone);
@@ -221,6 +228,11 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             resources.add(tex);
             uniforms[name].value = tex;
             if (name === "clouds") uniforms.coverMix.value = 1;
+            if (name === "ash") {
+                tex.wrapS = T.ClampToEdgeWrapping;
+                uniforms.ashLoaded.value = 1;
+                shadowsDirty = true;
+            }
             if (name === "profiles") {
                 uniforms.treesLoaded.value = 1;
                 shadowsDirty = true;
@@ -268,6 +280,13 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                     true;
         }
     }
+    const pools = reflectingPools(
+        renderer,
+        camera,
+        uniforms,
+        data.batches.block,
+        small
+    );
     let interior;
     function court() {
         interior ??= createCourt(renderer, camera, uniforms, small);
@@ -288,6 +307,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 Math.tan((camera.fov * Math.PI) / 360) /
                     Math.tan((8.4 * Math.PI) / 180)
             );
+        pools.reflect(scene, sample);
         optical.draw(scene, sample);
     }
     return {
@@ -300,6 +320,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             return ray.intersectObjects(court().space.children)[0]?.point;
         },
         release() {
+            pools.release();
             optical.release();
             interior?.release();
         },
@@ -315,12 +336,14 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             }
         },
         restore: () => {
+            pools.release();
             interior?.restore();
             shadowsDirty = true;
         },
         dispose() {
             disposed = true;
             interior?.dispose();
+            pools.dispose();
             shadow.dispose();
             optical.dispose();
             for (const map of resources) map.dispose();

@@ -103,7 +103,7 @@ test("The palace and four avenues survive both geometry budgets", () => {
 });
 
 test("The arena and cut-glass ornaments keep a valid finish on every face", () => {
-    for (const key of ["arena", "rosette", "lancet"]) {
+    for (const key of ["arena", "rosette", "lancet", "halo", "orbitals"]) {
         const g = forms[key]();
         const { position, normal, finish } = g.attributes;
         assert.ok(position.array.every(Number.isFinite));
@@ -116,6 +116,18 @@ test("The arena and cut-glass ornaments keep a valid finish on every face", () =
             )
         );
     }
+});
+test("The World Tree has finite, indexed branches and independent leaf clusters", () => {
+    const data = plan();
+    const tree = forms.trunk(data);
+    const { position, normal, uv } = tree.attributes;
+    assert.ok(tree.index.array.every((v) => v < position.count));
+    for (const att of [normal, position, uv]) {
+        assert.equal(att.count, position.count);
+        assert.ok(att.array.every(Number.isFinite));
+    }
+    const leaves = data.trees.filter((v, i) => i % 8 === 5 && v === 4);
+    assert.ok(leaves.length >= 128);
 });
 test("Every index on both mountain meshes lands on a vertex, with outward slopes", () => {
     for (const small of [true, false]) {

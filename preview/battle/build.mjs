@@ -21,6 +21,7 @@ for (const file of [
     "city.css",
     ...[
         "canopy",
+        "ash",
         "trees",
         "clouds",
         "calacatta",

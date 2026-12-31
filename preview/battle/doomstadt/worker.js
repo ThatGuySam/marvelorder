@@ -4,13 +4,14 @@ import { valley } from "./valley.js";
 import { cityHeight, horizons } from "./light.js";
 
 export function buildCity(small) {
-    const { batches, trees, solids, counts } = plan();
+    const { batches, trees, solids, counts, wood } = plan();
     const heights = cityHeight(solids);
     const light = horizons(heights);
     const land = valley(small);
     return {
         batches,
         trees,
+        wood,
         counts,
         heights,
         light,
@@ -28,6 +29,7 @@ if (
         const arrays = [
             ...Object.values(city.batches),
             city.trees,
+            ...Object.values(city.wood),
             city.heights,
             ...Object.values(city.light),
             ...Object.values(city.land),

@@ -192,6 +192,9 @@ varying vec2 st, wallSpan;
 
 uniform sampler2D marble;
 uniform float marbleMix;
+uniform sampler2D poolMap;
+uniform mat4 poolMatrix;
+uniform float poolMix;
 float unitLine(float x,float width,float px) {
     float d=abs(fract(x+.5)-.5);
     return (1.-smoothstep(width-px*.5,width+px*.5,d))*(1.-smoothstep(.32,.75,px));
@@ -221,6 +224,7 @@ void main(){
     vec3 eye=normalize(p-cameraPosition);
     vec3 R=reflect(eye,N);
     vec3 pos=p;
+    vec2 ripples=vec2(0.);
     float up=abs(N.y);
     vec2 plane=abs(N.z)>abs(N.x)?p.xy:p.zy;
     vec2 uv=up>.62 ? p.xz:plane;
@@ -341,17 +345,28 @@ void main(){
         if(mat==LEAF) color*=.59;
         rough=1.;
     } else if(mat==WATER){
-        vec2 wave=vec2(grain(p.xz*1.42),grain(p.zx*4.35))-.5;
-        R=reflect(eye,normalize(N+vec3(wave.x,.0,wave.y)*.066));
-        color=vec3(.014,.115,.104);
-        rough=.183;spec=.14;
+        ripples=vec2(grain(p.xz*vec2(1.42,3.23)),grain(p.zx*vec2(5.32,1.29)))-.5;
+        ripples+=.31*(vec2(grain(p.zx*.68),grain(p.xz*.87))-.5);
+        R=reflect(eye,normalize(N+vec3(ripples.x,.0,ripples.y)*.089));
+        color=vec3(.006,.039,.028)*(.87+.34*grain(uv*.47));
+        rough=.143;spec=.123;
     } else if(mat==LAMP) {
         color=vec3(1.,.72,.31); extra=.56;
     } else if(mat==SAND){
         color=mix(vec3(.274,.147,.068),vec3(.61,.428,.235),grain(p.xz*.26));
         rough=.965;
     } else if(mat==BARK) {
-        color=vec3(.265,.172,.098);
+        // A periodic fluted grain travels around each tapered limb.
+        vec2 flow=vec2(cos(st.x),sin(st.x));
+        float bend=grain(flow*2.3+st.y*.19);
+        float flake=grain(flow*29.+vec2(.5*st.y,3.1*bend));
+        float groove=grain(flow*9.41+vec2(1.7*bend,st.y*.19));
+        color=mix(vec3(.047,.028,.018),vec3(.221,.137,.076),
+            (.08+.72*groove+.24*flake)*smoothstep(2.64,7.,p.y));
+        float moss=grain(p.xz*.75+p.y*.19)*smoothstep(.31,.82,N.y)*.76;
+        color=mix(color,vec3(.081,.122,.031),.82*moss);
+        color*=mix(.46,1.,smoothstep(3.,5.42,p.y));
+        rough=.98;spec=.012;
     }
     float relief=mottling(uv,pixel);
     if(mat==STONE || mat==HOUSE || mat==STAIR || mat==ROOF || mat==WALK) {
@@ -380,6 +395,14 @@ void main(){
     float highlight=pow(max(0.,dot(R,key)),mix(180.,6.,rough*rough));
     float disk=pow(max(0.,dot(R,sun)),mix(1600.,32.,rough*rough));
     vec3 mirror=mix(vec3(.26,.214,.171)*ao,skyAt(R,1.+rough*6.),smoothstep(-.24,.17,R.y));
+    if(mat==WATER && poolMix>.0){
+        vec4 clip=poolMatrix*vec4(p.x,1.52,p.z,1.);
+        vec2 at=clip.xy/clip.w*.5+.5;
+        float fade=smoothstep(0.,.021,min(min(at.x,at.y),min(1.-at.x,1.-at.y)));
+        vec3 view=textureLod(poolMap,at+ripples*.011,0.).rgb;
+        mirror=mix(mirror,view*view*7.,poolMix*fade);
+        spec=.23;
+    }
     vec3 gloss=(mirror*(.47+.53*ao)+beam*vec3(1.4,1.,.64)*(highlight+disk*3.6));
     // Wet polished flagstones and pale roofs catch the low, obscured sun.
     float glint=smoothstep(.2,.94,N.y)*pow(max(dot(R,sun),.0),66.);
@@ -439,31 +462,42 @@ attribute vec4 volume;
 varying vec2 st;
 varying vec3 center, p;
 varying float factor;
+flat varying float kind;
 void main(){
-    center=origin.xyz+vec3(0.,origin.w*.66,0.);
+    kind=volume.y;
+    center=origin.xyz+vec3(0.,origin.w*(kind>3.5?.5:.66),0.);
     vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
     vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     vec3 axis=mix(vec3(0,1,0),up,smoothstep(.16,.85,abs(viewMatrix[1][2])));
     vec3 offset=axis*(position.y*origin.w)+right*position.x*volume.x;
     p=origin.xyz+offset+vec3(0.,origin.w*.5,0.);
     st=vec2(volume.w<.5?uv.x:1.-uv.x,uv.y);
-    st=clamp(st,.017,.983)*.5+vec2(mod(volume.y,2.),1.-floor(volume.y*.5))*.5;
+    if (kind<3.5)
+        st=clamp(st,.017,.983)*.5+vec2(mod(kind,2.),1.-floor(kind*.5))*.5;
     factor=volume.z;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
+const leaves = `
+uniform sampler2D profiles;
+uniform sampler2D ash;
+uniform float treesLoaded, ashLoaded;
+flat varying float kind;
+varying vec2 st;
+vec4 canopy(vec2 uv){
+    if((kind>3.5?ashLoaded:treesLoaded)<.5)
+        return vec4(.24,.32,.135,1.-step(.408,length(uv-vec2(.5,.56))));
+    return kind>3.5 ? texture2D(ash,uv):texture2D(profiles,st);
+}
+`;
 export const treeFragment =
     lit +
+    leaves +
     `
-uniform sampler2D profiles;
-uniform float treesLoaded;
-varying vec2 st;
 varying vec3 center,p;
 varying float factor;
 void main(){
-    vec4 leaf=texture2D(profiles,st);
-    vec2 uv=fract(st*2.);
-    float shape=length(uv-vec2(.5,.56));
-    if(treesLoaded<.5) leaf=vec4(.24,.32,.135,1.-step(.385,shape));
+    vec2 uv=kind>3.5?st:fract(st*2.);
+    vec4 leaf=canopy(uv);
     if(leaf.a<.47) discard;
     vec3 eye=normalize(p-cameraPosition);
     float light=sunVisibility(center,vec3(0.,1.,0.));
@@ -473,17 +507,22 @@ void main(){
     float tint=smoothstep(.0,.6,uv.y);
     vec3 color=leaf.rgb*leaf.rgb;
     color*=mix(vec3(.56,.55,.47),vec3(1.,.84,.68),factor);
-    color*=mix(.19,.97,tint);
+    color*=mix(kind>3.5?.58:.19,.97,tint);
+    if(kind>3.5) color*=vec3(1.51,1.09,.73)*mix(.83,1.43,factor);
+    if(kind>4.5){
+        float flower=smoothstep(.34,.51,leaf.g)*smoothstep(.46,.84,hash(floor(uv*39.)));
+        vec3 petal=mix(vec3(.67,.092,.051),vec3(.98,.85,.66),step(.43,factor));
+        color=mix(color,petal,flower);
+    }
     color*=vec3(.2,.238,.32)+vec3(.75,.53,.39)*light*(.14+d+.46*rim);
     float rimEdge=smoothstep(.46,.96,uv.y)*light*rim;
     color+=vec3(.337,.269,.087)*rimEdge*rimEdge*factor;
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.94),1.);
 }`;
-export const treeShadow = `
-uniform sampler2D profiles;
-uniform float treesLoaded;
-varying vec2 st;
+export const treeShadow =
+    leaves +
+    `
 void main(){
-    if(treesLoaded<.5 || texture2D(profiles,st).a<.55) discard;
+    if(canopy(kind>3.5?st:fract(st*2.)).a<.55) discard;
     gl_FragColor=vec4(1.);
 }`;
