@@ -1,4 +1,4 @@
-import { ROSE } from "./dimensions.js";
+import { ROSE, SILL } from "./dimensions.js";
 import { surface } from "./plan.js";
 import { span } from "./light.js";
 import { duskSky, cityLights } from "./dusk.js";
@@ -69,7 +69,11 @@ vec3 atmosphere(vec3 p,vec3 dir,vec3 color) {
     od*=1.-.19*high;
     float forward=pow(max(0.,dot(dir,sun)),26.);
     vec3 haze=mix(vec3(.113,.18,.293),horizon(dir),.052+.182*forward);
-    if(dusk>.5) haze=vec3(.019,.034,.055)+vec3(.047,.028,.012)*forward;
+    if(dusk>.5) {
+        haze=vec3(.032,.054,.066)+vec3(.157,.088,.043)*forward;
+        float low=1.-smoothstep(68.,325.,p.y);
+        od+=low*.48*smoothstep(820.,2780.,distanceToEye);
+    }
     return mix(color,haze,1.-exp(-od));
 }
 // Same square-root encoding as the sky keeps highlights for the lens
@@ -315,6 +319,15 @@ void main(){
         float fleck=hash(floor(slab))*2.-1.;
         color=vec3(.986,.947,.903)*mix(vec3(1.),rock*1.09,scale*marbleMix);
         color*=1.+fleck*.021-.24*joints;
+        // Pores and thin runoff lines catch at the horizontal joints.
+        // Pale cladding keeps them subtle. The dark finish is weathered.
+        if(mat==PALACE) {
+            float edge=1.-smoothstep(.0,.24,1.-fract(slab.y));
+            float channel=grain(coords*vec2(.62,.044));
+            float stains=(channel-.48)*(.26+.79*edge)+(.5-grain(coords*.14))*.52;
+            float pores=grain(coords*1.28)-.48;
+            color*=1.+(stains+.21*pores)*(dusk>.5?.45:.067);
+        }
         if(mat==JAMB)color*=.52;
         if(mat==PALACE) {
             float v=abs(p.x);
@@ -323,7 +336,7 @@ void main(){
         }
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
         if(dusk>.5 && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<165.))){
-            color*=vec3(.067,.111,.125);
+            color*=vec3(.083,.117,.124);
             color*=1.+.079*fleck-.37*joints;
             metal=.34;
         }
@@ -363,7 +376,19 @@ void main(){
         if(abs(p.y-${ROSE}.)>26.) extra*=.77;
         if(dusk>.5){
             color=mix(vec3(.002,.095,.058),vec3(.045,.813,.46),smoothstep(.2,1.38,caustic));
-            extra*=.36+.35*att;
+            // The round green lens is the source in the earlier view.
+            // The surround is dimmer and the channel reads as vertical bars.
+            if(d<26.) {
+                float core=1.-smoothstep(5.,8.6,d);
+                color=mix(color,vec3(.178,1.,.759),.69*core);
+                extra*=.061+.51*core;
+            } else {
+                float mullion=abs(abs(p.x)-3.38);
+                float stripe=1.-smoothstep(.32,1.09,mullion);
+                float bottom=1.-smoothstep(0.,8.,p.y-${SILL}.);
+                color=mix(color,vec3(.83,1.,.91),bottom);
+                extra*=.119+.52*stripe+.83*bottom;
+            }
         }
         rough=.2;
     } else if(mat==BRASS || mat==GOLD || mat==BRONZE || mat==SEAL) {
@@ -380,7 +405,20 @@ void main(){
             extra=mat==SEAL?1.94:.082;
             if(dusk>.5 && mat==SEAL)color=vec3(.134,1.,.643);
         }
-        if(dusk>.5 && mat!=SEAL){color*=vec3(.52,.72,.83);extra*=.23;}
+        if(dusk>.5 && mat!=SEAL){
+            color*=vec3(.52,.72,.83);extra*=.23;
+            if (p.z>31. && p.z<47. && p.y>108.) {
+                float r=length(vec2(p.x,p.y-${ROSE}.));
+                float ring=1.-smoothstep(1.,4.,abs(r-13.));
+                extra+=ring*.16;
+                color=mix(color,vec3(.87,.792,.574),.52*ring);
+                if(r<8.) {
+                    float inner=1.-smoothstep(4.,8.,r);
+                    color=mix(color,vec3(.168,.88,.72),.76*inner);
+                    extra+=inner*1.41;
+                }
+            }
+        }
     } else if(mat==RECESS || mat==FABRIC || mat==SLATE || mat==IRON){
         color=mat==SLATE?vec3(.21,.195,.173):vec3(.018,.033,.026);
         if(mat==FABRIC)color=vec3(.014,.123,.075)*(.8+.24*sin(uv.x*6.));
@@ -431,7 +469,7 @@ void main(){
     } else if(mat==LAMP) {
         color=vec3(1.,.72,.31); extra=.56;
         if (dusk>.5) {
-            if(max(abs(p.x),abs(p.z))<208.)color=vec3(.83,.953,1.);
+            if(max(abs(p.x),abs(p.z))<208. || (p.z<308. && p.z>202. && abs(p.x)<23.))color=vec3(.83,.953,1.);
             extra=3.25;
         }
     } else if(mat==SAND){
@@ -477,10 +515,10 @@ void main(){
         if(mat==PALACE){
             float crown=smoothstep(100.,430.,p.y);
             light+=vec3(.044,.095,.134)+vec3(.385,.206,.087)*max(0.,N.x);
-            light+=vec3(.975,.66,.292)*max(0.,N.x)*crown;
+            light+=vec3(1.24,.785,.427)*max(0.,N.x)*crown;
             light+=vec3(.017,.223,.123)*exp2(-abs(p.x)*.078);
         }
-        light+=illumination(p,N);
+        light+=illumination(p,N,mat);
     }
     vec3 outgoing=color*light*(1.-.62*metal)+color*extra+lamps;
     float fresnel=pow(1.-max(0.,dot(N,-eye)),5.);

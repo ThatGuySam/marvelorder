@@ -2,7 +2,7 @@
 export const RADIUS = 920,
     HEIGHT = 410,
     DECK = 36,
-    BODY = 162;
+    BODY = 168;
 export const SUN_BEARING = 0.813;
 export const SUN_SLOPE = 0.325;
 export const MARKET = { x: 114, z: 489 };
@@ -10,12 +10,12 @@ export const ARENA = { x: -661, z: 261, yaw: -Math.PI / 2 };
 // The guardians flanking the avenue project beyond the clipped corners.
 // The pair facing the garden stand slightly closer together.
 export const GUARDS = [
-    { x: 139, z: 146, scale: 1.43 },
+    { x: 139, z: 146, scale: 1.54 },
     { x: 122, z: -127, scale: 1.36 },
 ];
-export const ROOF_FALL = 1.75,
-    SILL = DECK + 77;
-export const ROSE = 338,
+export const ROOF_FALL = 0.95,
+    SILL = DECK + 82;
+export const ROSE = 342,
     APERTURE = 29.6,
     SLIT = 10.2,
     FRONT = 58;
@@ -33,9 +33,9 @@ export function slot(y) {
 export function footprint(y) {
     const f = flare(y);
     return {
-        outer: BODY * 0.5 + 46 * f,
+        outer: BODY * 0.5 + 56 * f,
         front: FRONT + 66 * f,
-        edge: 1 + 66 * f,
+        edge: 1 + 76 * f,
         back: -61 - 53 * f,
     };
 }

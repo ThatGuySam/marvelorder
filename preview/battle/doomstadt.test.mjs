@@ -459,12 +459,9 @@ test("Gate matches the relative landmarks of the 640 by 797 front reference", ()
     const ratio = 590 / (crown.y - project(0, DECK, 152).y);
     function near(point, x, y) {
         const p = project(...point);
+        assert.ok(Math.abs(p.x * ratio * (640 / 797) - x) < 5, "X of " + point);
         assert.ok(
-            Math.abs(p.x * ratio * (640 / 797) - x) < 11,
-            "X of " + point
-        );
-        assert.ok(
-            Math.abs(26 + (crown.y - p.y) * ratio - y) < 11,
+            Math.abs(26 + (crown.y - p.y) * ratio - y) < 5,
             "Y of " + point
         );
     }

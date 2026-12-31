@@ -400,6 +400,29 @@ export function plan({ towerOnly = false } = {}) {
         round(surface.brass, 0, 1.2, -238, 33, 1.1);
         round(surface.grass, 0, 2.3, -238, 31, 1.1);
         part("trunk", surface.bark, 0, 3.4, -238, 1, 1, 1);
+        // Five pairs of lamps in the approach, before the long colonnade.
+        // The shader uses the same 24 metre spacing for their pools of light.
+        for (const side of [-1, 1]) {
+            const x = 21.9 * side;
+            for (let z = 209; z <= 305; z += 24) {
+                box(surface.marble, x, 0.11, z, 1.64, 1.5, 1.64, 0, 0.3);
+                box(surface.brass, x, 1.61, z, 1.37, 0.45, 1.37, 0, 0.3);
+                box(surface.lamp, x, 2.06, z, 0.94, 2.4, 0.94, 0, 0.3);
+                box(surface.brass, x, 4.46, z, 1.37, 0.33, 1.37, 0, 0.3);
+                part(
+                    "jewel",
+                    surface.gold,
+                    x,
+                    4.79,
+                    z,
+                    0.97,
+                    1.06,
+                    0.97,
+                    0,
+                    0.3
+                );
+            }
+        }
         wood = worldTree(randomStream(771), ([x, y, z], h) => {
             tree(x, z - 238, h, 4, 3.4 + y - 0.47 * h);
         });

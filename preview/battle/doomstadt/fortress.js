@@ -385,119 +385,166 @@ function shaft(mesh, m) {
         }
     }
 }
-// The sentinels are architectural effigies. Broad mantle, folded sleeves,
-// alternating convex and recessed pleats. The rear pair face the orchard.
+// These four statues mark the corners in the earlier frontal view.
+// Their legs are braced apart and the folded arms cross at the chest.
+// Reuse the diamond and rib detailing of the white court in their armor.
 function sentinel(m) {
     const mesh = carving();
     const { shell, rod, path, face } = mesh;
     const base = (y, r) => terrace(r, 1.9, y);
-    shell(m.marble, [base(0, 8.5), base(0.82, 8.5), base(3.5, 7.64)]);
-    shell(m.brass, [base(3.5, 7.8), base(4, 7.8)]);
-    shell(m.marble, [base(4, 7.35), base(4.7, 7.3)]);
+    shell(m.marble, [base(0, 8.5), base(0.52, 8.5), base(1.09, 7.99)]);
+    shell(m.brass, [base(1.09, 8.08), base(1.46, 8.08)]);
+    shell(m.marble, [base(1.46, 7.85), base(1.87, 7.82)]);
     const ring = (y, w, d, offset, count = 12, fold = 0) =>
         Array.from({ length: count }, (_, i) => {
             const a = (tau * i) / count;
             const r = i % 2 ? 1 - fold : 1;
             return [sin(a) * r * w, y, offset + cos(a) * d * r];
         });
-    shell(m.marble, [
-        ring(4.62, 6.1, 4.7, -0.7, 28, 0.23),
-        ring(12, 5.75, 4.47, -0.72, 28, 0.15),
-        ring(25.8, 4.44, 3.1, 0, 28, 0.1),
-        ring(32, 4.81, 2.68, 0, 28, 0.03),
-    ]);
-    // Carved shoulder plates, with a deep folded line running to the clasp.
-    const mantle = ring(26.6, 7.95, 4.99, 0);
-    for (let i = 0; i < 12; i++)
-        mantle[i][1] -= 3.7 * Math.abs(sin((i * PI) / 6));
-    shell(m.marble, [
-        mantle,
-        ring(31, 8.15, 5.21, -0.17),
-        ring(34.8, 3.36, 2.87, 0),
-    ]);
-    path(m.brass, mantle, 0.25, 0.4, true);
     for (const side of signs) {
-        rod(
+        // Greaves with a relief down the shin, cuisses and kneecaps. Keep
+        // daylight visible between the legs all the way up to the belt.
+        function limb(x, y, w, d, z = 0) {
+            return ring(y, w, d, z, 10).map(([u, v, p]) => [
+                u + side * x,
+                v,
+                p,
+            ]);
+        }
+        const leg = (mat, ...rows) =>
+            shell(
+                mat,
+                rows.map((r) => limb(...r))
+            );
+        leg(
             m.marble,
-            [side * 6.64, 29.35, 1.69],
-            [side * 4.62, 24.5, 4.82],
-            3.48,
-            4.84,
-            7
+            [4.94, 1.81, 1.86, 3.29, 1.11],
+            [4.94, 2.84, 1.92, 3.32, 1.13],
+            [4.86, 4.14, 1.55, 2.09, 0.31]
         );
-        rod(
+        leg(
+            m.brass,
+            [4.97, 1.86, 1.84, 3.32, 1.16],
+            [4.97, 2.13, 1.93, 3.35, 1.17]
+        );
+        leg(
             m.marble,
-            [side * 4.62, 24.32, 4.65],
-            [-side * 0.4, 28.97, 5.25],
-            4.13,
-            3.68,
-            7,
-            0.62
+            [4.97, 3.71, 1.78, 2.07, 0.24],
+            [4.36, 8.81, 2.12, 2.26, -0.17],
+            [3.76, 11.52, 1.89, 1.91, 0.2]
+        );
+        leg(
+            m.marble,
+            [3.78, 10.68, 1.62, 1.86, 0.36],
+            [2.99, 15.93, 2.37, 2.46, -0.47],
+            [2.42, 20.58, 2.31, 2.67, -0.42]
+        );
+        leg(
+            m.brass,
+            [3.95, 10.56, 2.01, 2.16, 0.27],
+            [3.83, 11.45, 2.06, 2.33, 0.38]
+        );
+        leg(
+            m.marble,
+            [3.97, 9.63, 0.67, 0.86, 2.09],
+            [3.79, 11.44, 1.72, 1.21, 2.07],
+            [3.64, 12.52, 1.34, 0.69, 1.96]
         );
         rod(
             m.brass,
-            [side * 1.65, 27.29, 5],
-            [side * 1.07, 27.77, 5.15],
-            3.1,
-            3.1,
-            7
+            [4.86 * side, 3.97, 2.46],
+            [4.02 * side, 10.26, 2.04],
+            0.36,
+            0.32,
+            5
         );
-        rod(
+        leg(
             m.marble,
-            [side * 1.25, 27.8, 5.15],
-            [-side * 0.55, 29.62, 5.19],
-            2.09,
-            2,
-            8
-        );
-        path(
-            m.brass,
-            [
-                [side * 6.27, 32.44, 2.96],
-                [0, 28.7, 5.32],
-                [side * 1.64, 21.72, 3.29],
-                [side * 2.61, 5.08, 3.38],
-            ],
-            0.31,
-            0.41
+            [3.29, 15.12, 2.42, 2.68, -0.33],
+            [2.96, 18.93, 2.61, 3.06, -0.42],
+            [2.76, 20.23, 2.02, 2.87, -0.41]
         );
     }
     shell(m.marble, [
-        ring(33, 3.69, 3, -0.24),
-        ring(38, 2.64, 2.72, 0.26),
-        ring(39.37, 1.58, 1.86, 0),
-        ring(39.81, 0.48, 0.89, 0),
-    ]);
-    shell(m.recess, [
-        ring(33.69, 2.63, 0.84, 2.42),
-        ring(37.12, 1.81, 1.07, 2.68),
-        ring(38.3, 0.52, 0.42, 2.47),
+        ring(17.73, 4.77, 3.16, -0.28),
+        ring(21, 4.01, 2.93, -0.31),
+        ring(27, 5.74, 3.42, -0.07),
+        ring(31, 6.78, 3.81, -0.09),
+        ring(33.89, 2.97, 2.71, 0),
     ]);
     shell(m.brass, [
-        ring(34.18, 0.92, 0.45, 3.08, 6),
-        ring(36.89, 1.58, 0.68, 3.27, 6),
-        ring(37.34, 0.84, 0.44, 3.26, 6),
+        ring(19.13, 4.68, 3.36, -0.19),
+        ring(20.4, 4.44, 3.2, -0.14),
     ]);
-    for (const s of signs)
-        path(
-            m.marble,
-            [
-                [0, 38.7, 2.42],
-                [s * 2.27, 37.11, 3.22],
-                [s * 2.78, 34, 3.0],
-                [s * 6.31, 32.42, 3.1],
-            ],
-            0.77,
-            0.95
-        );
-    // The pleats on the back meet in an inset bronze diamond.
+    rod(m.gold, [0, 19.76, 3.03], [0, 19.76, 3.51], 2.04, 2.04, 8);
+    for (let k = 0; k < 3; k++) {
+        const y = 21 + k * 1.29;
+        shell(m.marble, [
+            ring(y, 4.28 + 0.31 * k, 3.2 + 0.11 * k, -0.21),
+            ring(y + 1.44, 4.94 + 0.36 * k, 3.68 + 0.11 * k, -0.18),
+        ]);
+    }
     for (const s of signs) {
+        // Overlapping pauldrons, a recessed elbow and a vambrace. The
+        // two wrists meet opposite shoulders, one in front of the other.
+        rod(
+            m.marble,
+            [6.32 * s, 30.79, 0],
+            [7.5 * s, 25.01, 2.35],
+            4.09,
+            4.51,
+            9,
+            0.87
+        );
+        rod(
+            m.brass,
+            [6.76 * s, 28, 1.76],
+            [7.01 * s, 27.47, 1.96],
+            4.8,
+            4.93,
+            9
+        );
+        rod(
+            m.marble,
+            [5.34 * s, 32.01, 0.12],
+            [6.93 * s, 28.07, 1.13],
+            5.08,
+            6.68,
+            9,
+            1.05
+        );
+        const z = s > 0 ? 5.71 : 3.84;
+        const a = [6.97 * s, 25.36, z - 1.32],
+            b = [1.13 * s, 28.16, z],
+            c = [-3.94 * s, 30.09, z - 0.42];
+        rod(m.marble, a, b, 4.16, 4.18, 8, 0.89);
+        rod(m.marble, b, c, 3.78, 3.97, 8, 0.82);
+        rod(
+            m.brass,
+            [-2.97 * s, 29.68, z - 0.23],
+            [-3.96 * s, 30.16, z - 0.42],
+            3.56,
+            3.76,
+            8
+        );
+        rod(m.marble, c, [-6.09 * s, 30.64, 3.65], 2.99, 3.29, 8, 0.83);
+        for (let k = 0; k < 3; k++) {
+            rod(
+                m.marble,
+                [-4.93 * s, 29.77 + 0.74 * k, 4.52],
+                [-6.96 * s, 30.02 + 0.74 * k, 3.84],
+                0.72,
+                0.94,
+                6,
+                0.85
+            );
+        }
         path(
             m.brass,
             [
-                [s * 6.44, 31.8, -3.12],
-                [0, 25.3, -3.56],
-                [s * 4.19, 8.6, -4.28],
+                [s * 5.36, 30.64, -2.94],
+                [0, 26.98, -3.57],
+                [s * 3.36, 21.27, -2.51],
             ],
             0.36,
             0.42
@@ -505,23 +552,56 @@ function sentinel(m) {
         path(
             m.gold,
             [
-                [0, 30.94, -5.22],
-                [s * 2.16, 28.02, -5.03],
-                [0, 25.3, -3.56],
+                [0, 31.69, -3.43],
+                [s * 2.39, 29.12, -3.71],
+                [0, 26.98, -3.57],
             ],
-            0.35,
-            0.31
+            0.29,
+            0.32
         );
     }
-    const tip = [0, 28, 7.32];
+    // Faceted helm. The dark eye band stays recessed below its rim.
+    shell(m.brass, [ring(32.6, 3.39, 3.27, 0), ring(33.63, 3.22, 3.11, 0)]);
+    shell(m.marble, [
+        ring(32.88, 2.68, 2.62, 0.09),
+        ring(36.3, 3.23, 2.97, 0.47),
+        ring(38.52, 2.31, 2.49, 0.44),
+        ring(39.81, 0.74, 0.83, 0.18),
+    ]);
+    shell(m.recess, [
+        ring(34.91, 2.48, 0.91, 2.28),
+        ring(36.61, 2.74, 1.14, 2.51),
+    ]);
+    shell(m.brass, [
+        ring(36.4, 3.25, 3.15, 0.61),
+        ring(36.96, 3.16, 3.1, 0.58),
+    ]);
+    shell(m.marble, [
+        ring(33.37, 1.14, 0.54, 2.62, 6),
+        ring(35.03, 2.27, 1.03, 2.43, 6),
+        ring(35.62, 0.46, 0.64, 3.33, 6),
+    ]);
+    for (const s of signs) {
+        path(
+            m.marble,
+            [
+                [0, 38.81, 2.31],
+                [s * 2.11, 37.43, 2.71],
+                [s * 2.84, 34.67, 2.44],
+                [s * 3.78, 32.73, 2.26],
+            ],
+            0.79,
+            0.74
+        );
+    }
+    const tip = [0, 28, 7.98];
     const q = [
-        [-1.94, 28, 6.41],
-        [0, 24.77, 6.38],
-        [1.94, 28, 6.41],
-        [0, 30.86, 6.41],
+        [-1.38, 28, 7.44],
+        [0, 26.26, 7.46],
+        [1.38, 28, 7.45],
+        [0, 29.61, 7.43],
     ];
     for (let i = 0; i < 4; i++) face(m.gold, [q[i], q[(i + 1) % 4], tip]);
-    rod(m.brass, [0, 4.65, 5.74], [0, 26, 5.8], 0.82, 0.82, 6);
     return mesh.pack();
 }
 
@@ -620,7 +700,7 @@ function podium(mesh, m) {
                 ]);
                 mesh.path(m.brass, base(14.2, DECK + 0.15), 0.47, 0.24, true);
             }
-            const span = Math.sign(z) * scale;
+            const span = Math.sign(z) * 0.91 * scale;
             mesh.place(guardian, (u, y, v) => [
                 s * x + u * span,
                 DECK + y * scale,

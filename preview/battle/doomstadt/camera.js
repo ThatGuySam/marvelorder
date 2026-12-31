@@ -12,7 +12,7 @@ const pose = (values) => Object.fromEntries(axes.map((k, i) => [k, values[i]]));
 export const views = {
     skyline: pose([-0.738, 0.065, 2296, 0, 119, 0, 24.78]),
     gate: pose([0, 0.052, 791, 0, 186, 0, 46.4]),
-    crown: pose([-0.229, 0.086, 352, 0, 336, 37, 32.1]),
+    crown: pose([-0.229, 0.086, 352, 0, 340, 37, 32.1]),
     court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
     garden: pose([-2.637, 0.313, 328, 0, 26, -212, 43]),
     market: pose([-0.69, 0.46, 82, MARKET.x - 4, 17, MARKET.z - 16, 47]),
@@ -167,7 +167,7 @@ export function applyView(camera, p, aspect, heights) {
     // Allow a plan view over the roof and a grazing view along its face.
     // Blend toward the nearest safe surface as the camera approaches it.
     const flat = T.MathUtils.smoothstep(abs(p.pitch), 0.99, 1.34);
-    const limit = 93 + 64 * flare(eye.y - 6);
+    const limit = 98 + 72 * flare(eye.y - 6);
     if (r < limit && eye.y < HEIGHT + 14) {
         const over =
             flat * (1 - T.MathUtils.smoothstep(r, limit * 0.78, limit));
