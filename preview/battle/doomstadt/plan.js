@@ -1,6 +1,7 @@
 import { worldTree } from "./arbor.js";
 import { buildArena } from "./arena.js";
-import { ARENA, DECK, HEIGHT, RADIUS } from "./dimensions.js";
+import { marketSquare } from "./market.js";
+import { ARENA, MARKET, DECK, HEIGHT, RADIUS } from "./dimensions.js";
 export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
 
 // The worker sends instances, never a copy of a mesh for every bay or house.
@@ -30,6 +31,10 @@ export const surface = {
     jamb: 22,
     emerald: 23,
     sand: 24,
+    tile: 25,
+    copper: 26,
+    glass: 27,
+    awning: 28,
 };
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
@@ -44,7 +49,7 @@ export function randomStream(seed) {
 export function plan() {
     let random = randomStream(191915),
         wood;
-    const detail = randomStream(3107);
+    let detail;
     const range = (lo, hi) => lo + (hi - lo) * random();
     const pick = (list) => list[Math.floor(random() * list.length)];
     const batches = Object.create(null),
@@ -57,6 +62,7 @@ export function plan() {
         s = 0;
     const counts = {
         arenas: 0,
+        squares: 0,
         gates: 0,
         homes: 0,
         precincts: 0,
@@ -782,6 +788,14 @@ export function plan() {
         // Stagger the four sets of cross streets and split at different
         // frontages. Leave the central cruciform and all gate sightlines open.
         around(4, 0, (q) => {
+            // Isolate the layout of each quarter. Adding a storefront east of
+            // the avenue cannot move the plot for the arena across town.
+            random = randomStream(
+                [2841677943, 1385559310, 1982168191, 2260693078][q]
+            );
+            detail = randomStream(
+                [3107, 2078603995, 1401484287, 2748900043][q]
+            );
             let z = q === 3 ? 60 : 42;
             while (z < 820) {
                 const depth =
@@ -802,6 +816,17 @@ export function plan() {
                         range(10, 16) + Math.abs(angle) * Math.max(depth, span);
                     const w = span - gap,
                         d = depth - gap;
+                    if (
+                        q === 0 &&
+                        left <= MARKET.x &&
+                        left + span > MARKET.x &&
+                        z <= MARKET.z &&
+                        back > MARKET.z
+                    ) {
+                        counts.squares++;
+                        left += span;
+                        continue;
+                    }
                     if (
                         q === 3 &&
                         left <= ARENA.z &&
@@ -867,6 +892,10 @@ export function plan() {
             }
         });
         buildArena({ place, part, box, occlude, pennant }, surface);
+        marketSquare(
+            { place, part, box, round, occlude, arcade, tree },
+            surface
+        );
         around(132, 877, (i) => {
             if (i % 33 === 0) return;
             for (let k = 0; k < 9; k++)
@@ -1197,9 +1226,6 @@ export function plan() {
     }
     citadel();
     gardens();
-    // Garden planting changes must not move the street grid or the parcel
-    // reserved for the amphitheater.
-    random = randomStream(2841677943);
     streets();
     walls();
     return {

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { plan, HEIGHT, RADIUS, surface } from "./doomstadt/plan.js";
 import { forms } from "./doomstadt/forms.js";
-import { ARENA } from "./doomstadt/dimensions.js";
+import { ARENA, MARKET } from "./doomstadt/dimensions.js";
 import { buildCity } from "./doomstadt/worker.js";
 import { cell, size, span } from "./doomstadt/light.js";
 
@@ -35,6 +35,8 @@ test("The palace and four avenues survive both geometry budgets", () => {
     assert.ok(notch >= 8.7 && notch < 10.6);
     assert.ok(HEIGHT / (2 * RADIUS) > 0.19 && HEIGHT / (2 * RADIUS) < 0.24);
     assert.equal(counts.arenas, 1);
+    assert.equal(counts.squares, 1);
+    assert.equal(batches.dial.length, 8);
     assert.equal(counts.gates, 4);
     assert.deepEqual(Array.from(batches.arena.slice(0, 3)), [
         ARENA.x,
@@ -103,7 +105,14 @@ test("The palace and four avenues survive both geometry budgets", () => {
 });
 
 test("The arena and cut-glass ornaments keep a valid finish on every face", () => {
-    for (const key of ["arena", "rosette", "lancet", "halo", "orbitals"]) {
+    for (const key of [
+        "arena",
+        "rosette",
+        "lancet",
+        "halo",
+        "orbitals",
+        "dial",
+    ]) {
         const g = forms[key]();
         const { position, normal, finish } = g.attributes;
         assert.ok(position.array.every(Number.isFinite));
@@ -251,7 +260,12 @@ test("Closest point, fly-to and unrestricted pan stay outside the tower", () => 
         }
         const focus = focusAt(camera, heights, 0.5, 0.5);
         assert.ok(focus, name);
-        if (name === "arena") {
+        if (name === "market") {
+            assert.ok(
+                Math.hypot(focus.x - MARKET.x, focus.z - MARKET.z) < 60,
+                name
+            );
+        } else if (name === "arena") {
             assert.ok(
                 Math.hypot(focus.x - ARENA.x, focus.z - ARENA.z) < 58,
                 name

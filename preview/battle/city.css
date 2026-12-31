@@ -179,7 +179,7 @@ body[data-city] #stage.panning {
     gap: 2px;
 }
 #city .cityViews button {
-    min-width: clamp(69px, 6.7vw, 101px);
+    min-width: clamp(68px, 6.7vw, 101px);
     padding: 0 14px;
 }
 .cityBottom p {
@@ -231,8 +231,8 @@ body[data-city] #stage.panning {
     }
     #city .cityViews button {
         min-width: 44px;
-        padding: 0 clamp(2px, calc(4vw - 11px), 13px);
-        font-size: 13px;
+        padding: 0 clamp(1px, calc(6vw - 23px), 13px);
+        font-size: clamp(11px, 3vw, 13px);
     }
     #city #cityBack {
         padding: 0 10px 0 2px;
@@ -243,12 +243,21 @@ body[data-city] #stage.panning {
         font-size: 11px;
     }
 }
-@media (max-width: 372px) {
+@media (max-width: 380px) {
+    .cityTools {
+        bottom: max(155px, calc(env(safe-area-inset-bottom) + 145px));
+    }
+    .cityViews {
+        display: inline-grid;
+        grid-template-columns: repeat(4, minmax(65px, 1fr));
+        gap: 2px;
+        width: calc(100% - 26px);
+    }
     .cityTop h2 {
         font-size: 24px;
     }
     #city .cityViews button {
-        font-size: clamp(11px, 3.43vw, 12px);
+        font-size: 13px;
         padding: 0 1px;
     }
     #city #cityBack {
@@ -276,12 +285,17 @@ body[data-city] #stage.panning {
     #city .cityViews button {
         min-width: 44px;
         font-size: 12px;
-        padding: 0 clamp(3px, calc(4vw - 10px), 9px);
+        padding: 0 clamp(1px, calc(4vw - 14px), 9px);
     }
 }
-@media (max-height: 475px) and (max-width: 550px) {
+@media (max-height: 475px) and (max-width: 626px) {
     .cityTools {
         display: flex;
         bottom: calc(90px + env(safe-area-inset-bottom));
+    }
+}
+@media (max-height: 475px) and (max-width: 380px) {
+    .cityTools {
+        bottom: calc(129px + env(safe-area-inset-bottom));
     }
 }

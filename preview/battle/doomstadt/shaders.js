@@ -330,6 +330,27 @@ void main(){
         color=mat==SLATE?vec3(.21,.195,.173):vec3(.018,.033,.026);
         if(mat==FABRIC)color=vec3(.014,.123,.075)*(.8+.24*sin(uv.x*6.));
         rough=.42;
+    } else if(mat==COPPER){
+        color=mix(vec3(.027,.077,.065),vec3(.134,.268,.185),.27+grain(uv*.61)*.52);
+        rough=.39;metal=.53;
+        float rib=unitLine(st.x*12.,.039,max(.0001,fwidth(st.x)*12.));
+        color=mix(color,vec3(.24,.34,.19),rib);
+    } else if(mat==GLASS){
+        color=vec3(.012,.024,.028);
+        color+=vec3(.49,.213,.079)*step(.89,seed);
+        rough=.166; spec=.168;
+    } else if(mat==TILE || mat==AWNING) {
+        if(mat==AWNING){
+            color=mix(vec3(.213,.027,.018),vec3(.72,.575,.376),step(.77,fract(plane.x*1.17)));
+        }else{
+            color=mix(vec3(.123,.116,.11),vec3(.312,.159,.073),seed*seed);
+            vec2 t=abs(N.x)>.21?vec2(p.z,p.x):p.xz;
+            t/=vec2(.24,.31);
+            t.x+=.5*mod(floor(t.y),2.);
+            color*=1.-.36*panel(t,vec2(.081,.122));
+            color*=.79+.37*grain(uv*.65);
+        }
+        rough=.77;
     } else if(mat==ROOF) {
         color=mix(vec3(.165,.146,.131),vec3(.595,.534,.482),seed);
         float edge=min(min(st.x,st.y),min(1.-st.x,1.-st.y));

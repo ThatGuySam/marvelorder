@@ -1,5 +1,6 @@
 import * as T from "three";
 import { surface as mat } from "./plan.js";
+import { dial } from "./market.js";
 import { monument } from "./memorials.js";
 import { arena } from "./arena.js";
 import { carving } from "./carve.js";
@@ -48,6 +49,44 @@ function lozenge() {
 function cap() {
     const g = new T.SphereGeometry(0.5, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
     return g.scale(1, 2, 1).translate(0, -0.5, 0);
+}
+
+function gable(stepped) {
+    const s = new T.Shape();
+    s.moveTo(-0.5, -0.5);
+    if (stepped) {
+        s.bezierCurveTo(-0.48, -0.13, -0.31, -0.23, -0.31, -0.04);
+        s.bezierCurveTo(-0.29, 0.21, -0.15, 0.03, -0.12, 0.33);
+        s.bezierCurveTo(-0.09, 0.55, 0.09, 0.55, 0.12, 0.33);
+        s.bezierCurveTo(0.15, 0.03, 0.29, 0.21, 0.31, -0.04);
+        s.bezierCurveTo(0.31, -0.23, 0.48, -0.13, 0.5, -0.5);
+    } else {
+        s.lineTo(0, 0.5);
+        s.lineTo(0.5, -0.5);
+    }
+    s.closePath();
+    return new T.ExtrudeGeometry(s, {
+        depth: 1,
+        curveSegments: 5,
+        bevelEnabled: false,
+    }).translate(0, 0, -0.5);
+}
+function cupola() {
+    const profile = [
+        [0.48, -0.5],
+        [0.5, -0.41],
+        [0.42, -0.36],
+        [0.46, -0.17],
+        [0.397, 0.03],
+        [0.32, 0.17],
+        [0.12, 0.31],
+        [0.04, 0.48],
+        [0, 0.5],
+    ];
+    return new T.LatheGeometry(
+        profile.map(([x, y]) => new T.Vector2(x, y)),
+        24
+    );
 }
 
 // Smaller relatives of the tower's rose and the court's tall glass bays.
@@ -187,6 +226,11 @@ export const forms = {
     dome: cap,
     lozenge,
     jewel: () => new T.OctahedronGeometry(0.5, 0),
+    pitch: () => gable(false),
+    scroll: () => gable(true),
+    cupola,
+    bay: () => new T.CylinderGeometry(0.5, 0.5, 1, 8).rotateY(Math.PI / 8),
+    dial: () => relief(dial(mat), [1, 1, 1]),
     rosette,
     lancet,
     orbitals: () => relief(monument(mat, true), [1, 1, 1]),

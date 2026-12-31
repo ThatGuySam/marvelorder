@@ -132,6 +132,7 @@ async function visit(browser, url) {
             "crown",
             "court",
             "garden",
+            "market",
             "arena",
             "map",
         ]) {
@@ -172,6 +173,9 @@ async function phone(browser, url) {
         await page.click('[data-shot="court"]');
         await settle(page);
         await inspect(page, "court-phone");
+        await page.click('[data-shot="market"]');
+        await settle(page);
+        await inspect(page, "market-phone");
         await page.click('[data-shot="arena"]');
         await settle(page);
         await inspect(page, "arena-phone");
@@ -190,6 +194,6 @@ module.exports = async function verifyCity(browser, url) {
     await visit(browser, url);
     await phone(browser, url);
     console.log(
-        "PASS city entry, spoiler controls, seven views, history and mobile"
+        "PASS city entry, spoiler controls, eight views, history and mobile"
     );
 };

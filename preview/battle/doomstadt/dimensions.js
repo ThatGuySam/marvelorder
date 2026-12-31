@@ -3,6 +3,7 @@ export const RADIUS = 920,
     HEIGHT = 410,
     DECK = 36,
     BODY = 162;
+export const MARKET = { x: 114, z: 489 };
 export const ARENA = { x: -661, z: 261, yaw: -Math.PI / 2 };
 export const ROSE = 333,
     APERTURE = 29.6,

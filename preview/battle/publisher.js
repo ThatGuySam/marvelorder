@@ -121,6 +121,7 @@ export function describe(state, selected, guide, dots = 0) {
             crown:"An illuminated rose window cut into the two marble faces of Doomstadt Tower.",
             court:"An empty gold throne framed by carved marble and amber windows above seven broad steps.",
             garden:"The World Tree and two memorial pools behind the palace.",
+            market:"Doomstadt’s market square with a clock, three copper cupolas and a fountain.",
             arena:"A tiered oval arena ringed by open arcades near the southwest wall of Doomstadt.",
             map:"Four gates and avenues radiate from the tower at the heart of a circular city."
         })[state.city]||"A view of the 3D reconstruction of Doomstadt on Battleworld.",
