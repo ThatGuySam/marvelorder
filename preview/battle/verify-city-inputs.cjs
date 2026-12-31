@@ -149,6 +149,14 @@ async function interaction(browser, url, { observe, inspect }) {
         // No angle is written while circling. Pausing should preserve the
         // current angle rather than returning to the named starting position.
         const play = page.locator("#cityOrbit");
+        await page.keyboard.press("h");
+        assert.ok(await play.isHidden());
+        assert.equal(
+            await page.evaluate(() => document.activeElement.id),
+            "stage"
+        );
+        await page.keyboard.press("Tab");
+        assert.ok(await play.isVisible());
         assert.equal(await play.getAttribute("aria-pressed"), "false");
         await play.click();
         await page.waitForFunction(
@@ -292,6 +300,14 @@ async function touch(browser, url, { observe }) {
         await page.tap("#tourCity");
         await page.tap("#allow");
         await ready(page);
+        await page.touchscreen.tap(195, 404);
+        await page.waitForSelector("#cityBack", { state: "hidden" });
+        assert.ok(await page.isVisible("[data-phase=city]"));
+        assert.ok(await page.isVisible(".cityBottom a"));
+        assert.ok(await page.isHidden(".cityTools"));
+        await page.touchscreen.tap(195, 404);
+        await page.waitForSelector("#cityBack");
+        assert.equal(savedView(page), "skyline");
         // A one-finger double tap picks the tower, never browser zoom.
         const aim = await camera(page, async () => {
             await page.touchscreen.tap(195, 404);
@@ -328,15 +344,55 @@ async function touch(browser, url, { observe }) {
                 await send("touchEnd");
             });
             assert.ok(orbit[0] < -0.9);
+            // Re-enter through a two-finger zoom on the globe. Pick a
+            // bearing where both fingertips start on the planet itself.
+            await page.tap("#cityBack");
+            await page.waitForSelector("#explore");
+            await page.tap("button.capital");
+            await page.waitForSelector(".capital.on");
+            const pair = await page.evaluate(() => {
+                const r = document
+                    .querySelector(".capital.on")
+                    .getBoundingClientRect();
+                const x = r.left + r.width / 2,
+                    y = r.top + r.height / 2;
+                for (let i = 0; i < 12; i++) {
+                    const a = (i * Math.PI) / 12;
+                    const tips = [-1, 1].map((s) => [
+                        x + s * 28 * Math.cos(a),
+                        y + s * 28 * Math.sin(a),
+                    ]);
+                    if (
+                        tips.every((t) =>
+                            document.elementFromPoint(...t)?.closest("#stage")
+                        )
+                    )
+                        return [x, y, a];
+                }
+                return null;
+            });
+            assert.ok(pair, "Two-finger gesture over selected pin");
+            const [x, y, angle] = pair;
+            const tips = (r) =>
+                [-1, 1].map((s) => [
+                    x + s * r * Math.cos(angle),
+                    y + s * r * Math.sin(angle),
+                ]);
+            await send("touchStart", ...tips(28));
+            for (const r of [41, 63, 88, 104, 127, 141])
+                await send("touchMove", ...tips(r));
+            await send("touchEnd");
+            await ready(page);
+            assert.equal(savedView(page), "skyline");
             await client.detach();
         }
         await page.tap("#cityBack");
         await page.waitForSelector("#explore");
         assert.equal(savedView(page), null);
         console.log(
-            "PASS Explore, double tap, return" +
+            "PASS Explore, hide/show controls, double tap, return" +
                 (browser.browserType().name() === "chromium"
-                    ? ", touch orbit and moving pinch"
+                    ? ", touch orbit, moving pinch and zooming through the selected pin"
                     : "")
         );
     } finally {

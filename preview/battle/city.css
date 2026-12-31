@@ -104,6 +104,18 @@ body[data-city] #stage.panning {
         #10141391
     );
 }
+#city.viewOnly {
+    visibility: hidden;
+}
+#city.viewOnly .cityBottom p {
+    visibility: visible;
+    margin: 0;
+    margin-left: max(var(--margin-x), var(--safe-left));
+    text-shadow: 0 1px 4px #000, 0 0 9px #141414;
+}
+#city.viewOnly .cityBottom p span {
+    display: none;
+}
 #city button,
 #city a {
     pointer-events: auto;

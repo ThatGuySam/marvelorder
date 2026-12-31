@@ -9,15 +9,30 @@ export function controls({
     active,
     steer,
     focus,
+    pauseOrbit,
     choose,
     back,
 }) {
     const pointers = new Map();
     const pan = $("#cityPan");
+    const overlay = $("#city");
+    let hideTimer;
+    function showTools() {
+        clearTimeout(hideTimer);
+        overlay.classList.remove("viewOnly");
+    }
+    function toggleTools() {
+        prior = null;
+        if (overlay.classList.toggle("viewOnly"))
+            stage.focus({ preventScroll: true });
+    }
+    // Another control may be pressed before the double-tap interval ends.
+    overlay.addEventListener("pointerdown", showTools);
     let hand = false,
         tap,
         prior;
     function reset() {
+        showTools();
         prior = tap = null;
         pointers.clear();
         setHand(false);
@@ -54,10 +69,13 @@ export function controls({
     }
     function down(e) {
         if (!active()) return;
+        clearTimeout(hideTimer);
+        const paused = pauseOrbit();
+        if (paused) showTools();
         stage.focus({ preventScroll: true });
         stage.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, e);
-        tap = pointers.size === 1 && e.button === 0 ? e : null;
+        tap = !paused && pointers.size === 1 && e.button === 0 ? e : null;
         if (!tap) prior = null;
     }
     function drag(e) {
@@ -104,13 +122,17 @@ export function controls({
             ) {
                 focus(e.clientX / innerWidth, e.clientY / innerHeight);
                 prior = null;
-            } else prior = e;
+            } else {
+                prior = e;
+                hideTimer = setTimeout(toggleTools, 360);
+            }
         }
         tap = null;
     }
     function wheel(e) {
         if (!active() || (framed && document.activeElement !== stage)) return;
         e.preventDefault();
+        clearTimeout(hideTimer);
         const delta =
             e.deltaY *
             (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1);
@@ -123,6 +145,12 @@ export function controls({
     function key(e) {
         if (e.key === "Escape") return back();
         if (e.ctrlKey || e.metaKey || e.altKey || !active()) return;
+        clearTimeout(hideTimer);
+        if (e.key === "Tab") showTools();
+        if (e.key.toLowerCase() === "h") {
+            if (!e.repeat) toggleTools();
+            return;
+        }
         const strafe = {
             w: [0, 1, 0],
             s: [0, -1, 0],

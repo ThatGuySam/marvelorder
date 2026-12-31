@@ -187,12 +187,13 @@ export function cityVisit({
     let turning = false,
         turnTime = 0;
     function pauseOrbit() {
-        if (!turning) return;
+        if (!turning) return false;
         turning = false;
         play.ariaPressed = "false";
         play.title = "Start a slow orbit";
         invalidate();
         if (visible) changed();
+        return true;
     }
     play.onclick = () => {
         if (!visible || pose.inside) return;
@@ -302,6 +303,7 @@ export function cityVisit({
         active: () => visible,
         steer,
         focus,
+        pauseOrbit,
         choose,
         back,
     });
@@ -314,7 +316,6 @@ export function cityVisit({
         pauseOrbit();
         open("cityNotes");
     };
-    stage.addEventListener("pointerdown", pauseOrbit);
     $("#cityPan").addEventListener("click", pauseOrbit);
     stage.addEventListener("contextmenu", (e) => {
         if (active) e.preventDefault();
@@ -334,7 +335,7 @@ export function cityVisit({
         $("#cityStatus").textContent = "Approaching Doomstadt…";
         stage.setAttribute("aria-busy", "true");
         stage.ariaLabel =
-            "Doomstadt. Drag to orbit, shift-drag or use two fingers to pan. Pinch to zoom. Double tap to focus. Press Escape to return to Battleworld.";
+            "Doomstadt. Drag to orbit, shift-drag or use two fingers to pan. Pinch to zoom. Tap once or press H to hide or show the controls. Double tap to focus. Press Escape to return to Battleworld.";
         stage.focus({ preventScroll: true });
         const duration = reduced.matches ? 0 : 285;
         if (duration && origin) {

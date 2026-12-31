@@ -2,7 +2,7 @@
 
 ## Model views
 
-Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Use W A S D to fly, R to rise and F to descend. Hold Shift for larger steps. Press play to circle any exterior point of interest. A tap, a camera change or the pause button gives you control again. The exterior lens keeps zooming once the camera gets within 65 metres, down to the framing of an 18-metre orbit. Share saves the camera and the light.
+Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Tap once or press H to hide and restore the controls. Use W A S D to fly, R to rise and F to descend. Hold Shift for larger steps. Press play to circle any exterior point of interest. A tap, a camera change or the pause button gives you control again. The exterior lens keeps zooming once the camera gets within 65 metres, down to the framing of an 18-metre orbit. Share saves the camera and the light.
 
 [![White tower and city at the far edge of a forest](render-skyline.webp)](render-skyline.webp)
 
@@ -152,6 +152,34 @@ Cloud layer
 
 </details>
 
+## Working on the 3D model
+
+The editable source lives in [preview/battle/doomstadt](../../../preview/battle/doomstadt). The browser and the downloads use the same plan, surface names, tower and throne room. Edit the geometry there, then rebuild the files. Neither the feature nor the gallery sends the supplied photographs to the browser.
+
+| To revise | Start here | How to check it |
+| --- | --- | --- |
+| Place on the planet | [atlas.js](../../../preview/battle/atlas.js) and [shards.js](../../../preview/battle/shards.js) | Confirm that the point lands on the raised shell. Check nearby pins with both the film layer and the comics layer visible. |
+| Silhouette and front | [dimensions.js](../../../preview/battle/doomstadt/dimensions.js) and [fortress.js](../../../preview/battle/doomstadt/fortress.js) | The model faces +Z. Compare the near and far pairs of guards in the two portraits, then turn the camera around the shoulder. |
+| Streets and landmarks | [plan.js](../../../preview/battle/doomstadt/plan.js), [market.js](../../../preview/battle/doomstadt/market.js), [quarters.js](../../../preview/battle/doomstadt/quarters.js) and [ramparts.js](../../../preview/battle/doomstadt/ramparts.js) | Keep decoration on a separate random stream from the parcels. Give large additions an occlusion footprint so they participate in skylight, camera clearance and double-tap focus. |
+| Throne room | [hall.js](../../../preview/battle/doomstadt/hall.js) and [court.js](../../../preview/battle/doomstadt/court.js) | The chair has its own local origin. Check the steps, folded screen, clipped piers and reflected aisle at the eye level of the visitors. |
+| Sky, sun and finishes | [shaders.js](../../../preview/battle/doomstadt/shaders.js), [light.js](../../../preview/battle/doomstadt/light.js), [lens.js](../../../preview/battle/doomstadt/lens.js) and [materials.mjs](../../../preview/battle/doomstadt/materials.mjs) | Keep dark and light versions on the same mesh. Check both the GPU shader and the portable material in an independent viewer. |
+
+### From globe to city
+
+The globe and the city share one WebGL renderer. [The visit controller](../../../preview/battle/doomstadt/visit.js) can ask a worker to generate geometry during idle time. Interest in the pin, city card or Explore menu starts decoding the photographs and preparing the lighting. Data Saver and connections reported as 2G or 3G skip this speculative work. The 285 ms move into a prepared city ends on the first rendered frame, followed by the approach to the skyline. Reduced motion skips the flights. On returning to the globe the city immediately releases the screen-sized buffers and keeps the scene available for 45 seconds on smaller devices or two minutes on desktop.
+
+Measure `doomstadt-handoff` from the accepted entry to submission of the first frame. The browser checks also time the GPU fence separately. These measurements exclude reading the spoiler prompt. [The controls](../../../preview/battle/doomstadt/controls.js) and [camera](../../../preview/battle/doomstadt/camera.js) save the target, angles, orbital distance and vertical field of view. Keep the old ranges readable when adding a camera.
+
+To check a build in `preview/battle`, run `node --test *.test.mjs` and `node build.mjs`. With Playwright Core and Sharp available, run `node verify.cjs` with each set of options below. Repeat with `--webkit` for the second engine.
+
+| Options | What they cover |
+| --- | --- |
+| `--city` | Entry, spoiler choices, light switch, camera views, model downloads, history and phone view |
+| `--city --inputs` | Pin zoom, pointing, keys, moving pinch, orbit, uncluttered view, return and small screens |
+| `--city --loading` | Data Saver, disabled workers, delayed photography, WebGL context loss and restoration |
+| `--studies` | Still images, slider, camera links and the gallery without WebGL |
+| `--links` and a separate run of `--guides` | Existing history, shared views, globe evidence and guided tours |
+
 ## Work log
 
 - December 31. Checked the map against the plate geometry, inspected the Tulsa lighting and camera code and prepared the two concept views and five runtime texture sources. Next, build the city and compare rendered views from these angles, then check the transition and controls in the globe.
@@ -179,3 +207,4 @@ Cloud layer
 - December 31. Recessed the sash windows, fitted the four doorways and clerestory on each of the thirteen domes, and roofed the gallery walks in stone and copper. Rebuilt the fifteen exterior views. The validator caught missing UV coordinates on two new materials. Deriving the coordinates and the textures from the same material table fixed that. A new test covers every textured surface. All 99 tests and three glTF validations passed. The independent viewer loaded 45,762 city parts and 1,012,476 triangles. Next, test the slow orbit and the loading fallback on restricted connections.
 - December 31. Added a slow orbit around any exterior focus with an explicit play control. Pausing keeps the current bearing for sharing. Both browsers passed the touch, desktop, keyboard, pause, history and layout checks at 15 sizes. Separate cold-start simulations confirmed the city stayed behind the spoiler choice and drew without waiting for photos. Forcing a graphics context loss revealed notices about releasing seven old WebGL handles on return to the globe. Next, release the old handles when the context is lost and repeat the simulation.
 - December 31. Retired GPU allocations when the context is lost, leaving the CPU meshes and decoded photos available for restoration. Chromium and WebKit both recovered the same marble brightness and detail, opened the throne room and returned through the globe without WebGL errors. Both simulated Data Saver visits deferred the download until consent, recovered from disabled module workers, drew the geometry before the photos and loaded a single resolution of the sky band. Next, check an unobstructed phone view and the zoom gesture from the planet.
+- December 31. Tap an empty part of the picture or press H to hide or restore the controls. The site credit stays visible. Chromium and WebKit passed both input suites across 15 sizes. Chromium also entered the city with a two-finger pinch through the selected globe pin. All 99 Battleworld tests passed again. Both engines passed their globe, guide and history checks. All 56 relative links resolve. Next, verify the final layouts and release the build on the Battleworld routes.
