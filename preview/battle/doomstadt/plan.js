@@ -1,4 +1,5 @@
-import { DECK, HEIGHT, RADIUS } from "./dimensions.js";
+import { buildArena } from "./arena.js";
+import { ARENA, DECK, HEIGHT, RADIUS } from "./dimensions.js";
 export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
 
 // The worker sends instances, never a copy of a mesh for every bay or house.
@@ -26,6 +27,8 @@ export const surface = {
     marble: 20,
     amber: 21,
     jamb: 22,
+    emerald: 23,
+    sand: 24,
 };
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
@@ -50,7 +53,14 @@ export function plan() {
         heading = 0,
         c = 1,
         s = 0;
-    const counts = { gates: 0, homes: 0, precincts: 0, domes: 0, trees: 0 };
+    const counts = {
+        arenas: 0,
+        gates: 0,
+        homes: 0,
+        precincts: 0,
+        domes: 0,
+        trees: 0,
+    };
     // Local building coordinates keep roads, courts and their decoration aligned.
     function place(x, z, angle, build) {
         const ox = x0,
@@ -755,6 +765,17 @@ export function plan() {
                         range(10, 16) + Math.abs(angle) * Math.max(depth, span);
                     const w = span - gap,
                         d = depth - gap;
+                    if (
+                        q === 3 &&
+                        left <= ARENA.z &&
+                        left + span > ARENA.z &&
+                        z <= -ARENA.x &&
+                        back > -ARENA.x
+                    ) {
+                        counts.arenas++;
+                        left += span;
+                        continue;
+                    }
                     place(left + span * 0.5, z + depth * 0.5, angle, () => {
                         if (Math.min(w, d) > 65 && random() < 0.086) {
                             hall(0, 0, Math.min(w, d) * 0.255);
@@ -808,6 +829,7 @@ export function plan() {
                 z = back;
             }
         });
+        buildArena({ place, part, box, occlude, pennant }, surface);
         around(132, 877, (i) => {
             if (i % 33 === 0) return;
             for (let k = 0; k < 9; k++)
@@ -820,9 +842,26 @@ export function plan() {
         });
     }
 
+    // Each relief uses the material carried by its own faces.
+    const relief = (shape, x, y, z, w, h, d, yaw = 0) =>
+        part(shape, surface.stone, x, y, z, w, h, d, yaw, 0);
     function pennant(x, y, z, w, h) {
         box(surface.fabric, x, y, z, w, h, 0.6);
         box(surface.gold, x, y + h, z, w + 1, 0.68, 1);
+        box(surface.brass, x, y - 0.23, z, w + 0.42, 0.36, 0.95);
+        part("lozenge", surface.fabric, x, y - w * 0.57, z, w, 1.2 * w, 0.52);
+        part("jewel", surface.gold, x, y - w * 0.63, z, 0.66, 1.56, 0.68);
+        for (const side of [-1, 1])
+            part(
+                "jewel",
+                surface.brass,
+                x + side * (w * 0.5 + 0.76),
+                y + h - 0.4,
+                z,
+                1.39,
+                1.62,
+                1.28
+            );
         for (const side of [-1, 1])
             box(surface.brass, x + side * w * 0.46, y, z + 0.34, 0.19, h, 0.18);
         part(
@@ -855,15 +894,54 @@ export function plan() {
         part("arch", surface.stone, 0, -2, 0, w, height * 0.867, 40.76);
         part("arch", surface.brass, 0, -2, 0, w - 3, height * 0.84, 39.8);
         for (const sign of [-1, 1]) {
+            const diameter = height * 0.153;
+            relief(
+                "rosette",
+                0,
+                height * 0.876 - diameter * 0.5,
+                sign * 21.66,
+                diameter,
+                diameter,
+                diameter,
+                sign < 0 ? PI : 0
+            );
+            box(
+                surface.brass,
+                0,
+                height * 0.801,
+                sign * 20.31,
+                w + 2,
+                0.84,
+                1.77
+            );
+            box(
+                surface.marble,
+                0,
+                height * 0.923,
+                sign * 20.31,
+                w + 3,
+                0.91,
+                2.44
+            );
+            box(
+                surface.gold,
+                0,
+                height * 0.94,
+                sign * 20.31,
+                w + 3,
+                0.31,
+                2.36
+            );
             for (let i = -5; i <= 5; i++) {
+                if (Math.abs(i) < 2) continue;
                 box(
-                    surface.recess,
+                    surface.emerald,
                     i * w * 0.073,
-                    height * 0.858,
-                    sign * 19.7,
+                    height * 0.822,
+                    sign * 20.15,
                     1.68,
-                    height * 0.062,
-                    2.13
+                    height * 0.091,
+                    1.63
                 );
                 box(
                     surface.stone,
@@ -918,8 +996,50 @@ export function plan() {
                     1.4,
                     9.5
                 );
+                relief(
+                    "lancet",
+                    offset + side * 8,
+                    height * 0.087,
+                    sign * 27.57,
+                    5.42,
+                    height * 0.84,
+                    3.6,
+                    sign < 0 ? PI : 0
+                );
+                for (const k of [-1, 1]) {
+                    box(
+                        surface.brass,
+                        offset + side * 8 + 2.84 * k,
+                        1,
+                        sign * 27.5,
+                        0.38,
+                        height + 2,
+                        0.47
+                    );
+                    box(
+                        surface.marble,
+                        offset - side * 8 + 2.26 * k,
+                        -3,
+                        sign * 24,
+                        1.7,
+                        height + 2,
+                        4.2
+                    );
+                }
                 place(offset, sign * 23, sign < 0 ? PI : 0, () => {
-                    pennant(0, height * 0.29, 0.6, 7, height * 0.51);
+                    pennant(0, height * 0.29, 0.82, 7, height * 0.51);
+                    for (const y of [height * 0.188, height * 0.834])
+                        box(surface.brass, 0, y, 1.03, 10.12, 0.64, 2.54);
+                    for (const d of [-1, 1])
+                        box(
+                            surface.stone,
+                            d * 4.94,
+                            -2,
+                            1,
+                            1.04,
+                            height + 5,
+                            3.05
+                        );
                     for (const d of [-1, 1])
                         box(surface.stone, d * 9, -4, 1, 3, height + 6, 3.5);
                 });
@@ -996,7 +1116,45 @@ export function plan() {
                         1
                     );
                 }
-                if (i % 6 === 0) pennant(0, 19, 13.8, 7, 25);
+                const guard = i % 6 === 0;
+                for (const sign of [-1, 1]) {
+                    box(
+                        surface.marble,
+                        sign * w * 0.39,
+                        -4,
+                        -13.8,
+                        w * 0.21,
+                        h + 6,
+                        4.7
+                    );
+                    box(
+                        surface.brass,
+                        sign * w * 0.39,
+                        h - 2.2,
+                        -13.8,
+                        w * 0.23,
+                        1.26,
+                        5.02
+                    );
+                }
+                if (guard) {
+                    pennant(0, 19, 13.8, 7, 25);
+                    place(0, -13.7, PI, () => pennant(0, 16, 0, 7, 30));
+                    for (const side of [-1, 1])
+                        relief(
+                            "lancet",
+                            side * w * 0.4,
+                            12,
+                            16.67,
+                            6,
+                            42,
+                            2.66
+                        );
+                } else {
+                    relief("lancet", 0, 11, -13.38, 6, 33, 3, PI);
+                    box(surface.brass, 0, h - 15, 13.44, 10.32, 0.5, 1.23);
+                    relief("rosette", 0, h - 26, 13.36, 8.6, 8.6, 7.56);
+                }
             }
         });
     }

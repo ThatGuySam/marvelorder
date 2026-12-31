@@ -127,7 +127,14 @@ async function visit(browser, url) {
         await settle(page);
         await inspect(page, "skyline");
         console.log("Handoff", JSON.stringify(await timings(page)));
-        for (const name of ["gate", "crown", "court", "garden", "map"]) {
+        for (const name of [
+            "gate",
+            "crown",
+            "court",
+            "garden",
+            "arena",
+            "map",
+        ]) {
             await page.click('[data-shot="' + name + '"]');
             await settle(page);
             await inspect(page, "view-" + name);
@@ -165,6 +172,9 @@ async function phone(browser, url) {
         await page.click('[data-shot="court"]');
         await settle(page);
         await inspect(page, "court-phone");
+        await page.click('[data-shot="arena"]');
+        await settle(page);
+        await inspect(page, "arena-phone");
         await page.click('[data-shot="map"]');
         await settle(page);
         await inspect(page, "map-phone");
@@ -180,6 +190,6 @@ module.exports = async function verifyCity(browser, url) {
     await visit(browser, url);
     await phone(browser, url);
     console.log(
-        "PASS city entry, spoiler controls, six views, history and mobile"
+        "PASS city entry, spoiler controls, seven views, history and mobile"
     );
 };

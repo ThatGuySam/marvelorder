@@ -1,5 +1,7 @@
 import * as T from "three";
-import { randomStream } from "./plan.js";
+import { randomStream, surface as mat } from "./plan.js";
+import { arena } from "./arena.js";
+import { carving } from "./carve.js";
 
 function surface(points, indices, uvs) {
     const mesh = new T.BufferGeometry();
@@ -45,6 +47,136 @@ function lozenge() {
 function cap() {
     const g = new T.SphereGeometry(0.5, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
     return g.scale(1, 2, 1).translate(0, -0.5, 0);
+}
+
+// Smaller relatives of the tower's rose and the court's tall glass bays.
+// The moldings stand proud of the wall and cast onto the pane below.
+function relief(mesh, scale) {
+    const { positions, indices, finish } = mesh.pack ? mesh.pack() : mesh;
+    const g = new T.BufferGeometry();
+    g.setIndex(new T.BufferAttribute(indices, 1));
+    g.setAttribute("position", new T.BufferAttribute(positions, 3));
+    g.setAttribute("finish", new T.BufferAttribute(finish, 1));
+    g.setAttribute(
+        "uv",
+        new T.BufferAttribute(new Float32Array(finish.length * 2), 2)
+    );
+    g.scale(...scale);
+    g.computeVertexNormals();
+    return g;
+}
+function rosette() {
+    const m = carving();
+    const circle = (n, r, z, angle = 0) =>
+        Array.from({ length: n }, (_, i) => {
+            const a = angle + (i * Math.PI * 2) / n;
+            return [Math.cos(a) * r, Math.sin(a) * r, z];
+        });
+    m.bezel(
+        mat.bronze,
+        0,
+        0,
+        [
+            [5, -1.12],
+            [5, 0.23],
+            [4.52, 0.64],
+            [4.12, 0.64],
+            [4.12, 0.04],
+        ],
+        32
+    );
+    m.bezel(
+        mat.gold,
+        0,
+        0,
+        [
+            [4.73, 0.45],
+            [4.57, 0.73],
+            [4.49, 0.72],
+            [4.41, 0.5],
+        ],
+        32
+    );
+    m.bezel(
+        mat.brass,
+        0,
+        0,
+        [
+            [4.12, 0.07],
+            [4.02, 0.42],
+            [3.81, 0.4],
+            [3.72, 0.0],
+        ],
+        32
+    );
+    m.face(mat.emerald, circle(32, 3.84, 0.12));
+    m.path(mat.gold, circle(4, 3.87, 0.34), 0.24, 0.34, true);
+    m.path(mat.brass, circle(4, 2.65, 0.36, Math.PI * 0.25), 0.21, 0.3, true);
+    m.path(mat.gold, circle(4, 1.96, 0.51), 0.23, 0.35, true);
+    m.bezel(
+        mat.gold,
+        0,
+        0,
+        [
+            [1.02, 0.12],
+            [0.95, 0.81],
+            [0.63, 0.88],
+            [0.52, 0.47],
+        ],
+        16
+    );
+    m.face(mat.seal, circle(16, 0.68, 0.76));
+    return relief(m, [0.1, 0.1, 0.1]);
+}
+function lancet() {
+    const m = carving();
+    const silhouette = (w, h, z) => [
+        [-w, -h * 0.6, z],
+        [0, -h, z],
+        [w, -h * 0.6, z],
+        [w, h * 0.6, z],
+        [0, h, z],
+        [-w, h * 0.6, z],
+    ];
+    // Line the angular opening in the same order as the throne surround.
+    const rim = (finish, start, end) => {
+        const a = silhouette(...start),
+            b = silhouette(...end);
+        for (let i = 0; i < 6; i++) {
+            const j = (i + 1) % 6;
+            m.face(finish, [a[i], a[j], b[j], b[i]]);
+        }
+    };
+    rim(mat.marble, [2, 10, -0.7], [2, 10, 0.33]);
+    rim(mat.marble, [2, 10, 0.33], [1.61, 8.72, 0.61]);
+    rim(mat.brass, [1.61, 8.72, 0.61], [1.38, 8.13, 0.52]);
+    rim(mat.gold, [1.38, 8.13, 0.52], [1.26, 7.91, 0.02]);
+    m.face(mat.emerald, silhouette(1.29, 8, 0.06));
+    for (const s of [-1, 1]) {
+        m.path(
+            mat.brass,
+            [
+                [0, 7.97, 0.29],
+                [s * 1.33, 4.81, 0.29],
+                [0, 2.02, 0.29],
+                [s * 1.36, 0, 0.29],
+                [0, -2.02, 0.29],
+                [s * 1.33, -4.81, 0.29],
+                [0, -7.97, 0.29],
+            ],
+            0.113,
+            0.21
+        );
+        m.rod(
+            mat.gold,
+            [s * 0.5, -6.8, 0.17],
+            [s * 0.5, 6.8, 0.17],
+            0.094,
+            0.17
+        );
+    }
+    m.rod(mat.seal, [0, -0.37, 0.33], [0, 0.37, 0.33], 0.54, 0.35, 6);
+    return relief(m, [0.25, 0.05, 0.76]);
 }
 
 // The World Tree only occupies one garden. Join its tapering branches and
@@ -130,6 +262,9 @@ export const forms = {
     dome: cap,
     lozenge,
     jewel: () => new T.OctahedronGeometry(0.5, 0),
+    rosette,
+    lancet,
+    arena: () => relief(arena(mat), [1, 1, 1]),
     trunk: worldTree,
 };
 

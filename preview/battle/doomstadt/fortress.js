@@ -283,6 +283,36 @@ function shaft(mesh, m) {
                 );
         }
     }
+    // Close the top of the chase below the notched roof. Stagger the
+    // courses to cast a real shadow over the upper leaded pane.
+    for (const [h, w, d, finish] of [
+        [390.91, 15.8, 8.73, m.brass],
+        [391.58, 17.53, 10.51, m.gold],
+        [392.32, 18.03, 8.16, m.bronze],
+        [397.9, 18.2, 10.04, m.brass],
+    ]) {
+        const end = h === 392.32 ? 398 : h + 0.9;
+        rod(finish, [0, h, 34.1], [0, end, 34.1], w, d);
+    }
+    for (let i = -4; i <= 4; i++)
+        rod(
+            m.brass,
+            [i * 1.93, 392.18, 38.09],
+            [i * 1.93, 397.98, 38.09],
+            0.96,
+            1.02
+        );
+    for (const side of signs)
+        path(
+            m.gold,
+            [
+                [0, 392.41, 39.01],
+                [3.71 * side, 395.2, 39.01],
+                [0, 397.89, 39.01],
+            ],
+            0.63,
+            1.13
+        );
     // The glazed run stops above the door. A dark bronze throat with
     // vertex uplights connects the two, as on the earlier tower.
     for (const s of signs) {

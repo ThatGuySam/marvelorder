@@ -1,6 +1,8 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { plan, HEIGHT, RADIUS, surface } from "./doomstadt/plan.js";
+import { forms } from "./doomstadt/forms.js";
+import { ARENA } from "./doomstadt/dimensions.js";
 import { buildCity } from "./doomstadt/worker.js";
 import { cell, size, span } from "./doomstadt/light.js";
 
@@ -32,7 +34,24 @@ test("The palace and four avenues survive both geometry budgets", () => {
     assert.ok(aperture >= 29.5 && aperture < 31);
     assert.ok(notch >= 8.7 && notch < 10.6);
     assert.ok(HEIGHT / (2 * RADIUS) > 0.19 && HEIGHT / (2 * RADIUS) < 0.24);
+    assert.equal(counts.arenas, 1);
     assert.equal(counts.gates, 4);
+    assert.deepEqual(Array.from(batches.arena.slice(0, 3)), [
+        ARENA.x,
+        0,
+        ARENA.z,
+    ]);
+    for (const motif of ["rosette", "lancet"]) {
+        const rows = batches[motif];
+        let outside = 0,
+            inside = 0;
+        for (let i = 0; i < rows.length; i += 8) {
+            const r = Math.hypot(rows[i], rows[i + 2]);
+            if (r > RADIUS + 10) outside++;
+            if (r < RADIUS - 10 && r > RADIUS - 32) inside++;
+        }
+        assert.ok(outside >= 4 && inside >= 4, "Gate detail on both faces");
+    }
     assert.ok(counts.homes > 500);
     assert.ok(counts.domes >= 4);
     assert.ok(counts.trees > 1800);
@@ -44,10 +63,30 @@ test("The palace and four avenues survive both geometry budgets", () => {
                 Math.min(...rows.subarray(i + 4, i + 7)) > 0,
                 shape + " " + i
             );
-            if (Math.floor(rows[i + 7]) === surface.house)
+            if (Math.floor(rows[i + 7]) === surface.house) {
                 assert.ok(
                     Math.min(Math.abs(rows[i]), Math.abs(rows[i + 2])) > 39
                 );
+                const dx = ARENA.x - rows[i],
+                    dz = ARENA.z - rows[i + 2],
+                    a = rows[i + 3];
+                const u = Math.max(
+                    0,
+                    Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) -
+                        rows[i + 4] * 0.5
+                );
+                const v = Math.max(
+                    0,
+                    Math.abs(dz * Math.cos(a) + dx * Math.sin(a)) -
+                        rows[i + 6] * 0.5
+                );
+                const x = u * Math.abs(Math.cos(a)) + v * Math.abs(Math.sin(a));
+                const z = v * Math.abs(Math.cos(a)) + u * Math.abs(Math.sin(a));
+                assert.ok(
+                    Math.hypot(x / 51, z / 68) > 1,
+                    "A home overlaps the arena"
+                );
+            }
         }
     }
     const at = (x, z) =>
@@ -63,6 +102,21 @@ test("The palace and four avenues survive both geometry budgets", () => {
     assert.ok(light.reach.some((v) => v > 0));
 });
 
+test("The arena and cut-glass ornaments keep a valid finish on every face", () => {
+    for (const key of ["arena", "rosette", "lancet"]) {
+        const g = forms[key]();
+        const { position, normal, finish } = g.attributes;
+        assert.ok(position.array.every(Number.isFinite));
+        assert.ok(normal.array.every(Number.isFinite));
+        assert.ok(g.index.array.every((i) => i < position.count));
+        assert.equal(finish.count, position.count);
+        assert.ok(
+            finish.array.every((id) =>
+                Object.values(surface).includes(Math.floor(id))
+            )
+        );
+    }
+});
 test("Every index on both mountain meshes lands on a vertex, with outward slopes", () => {
     for (const small of [true, false]) {
         const {
@@ -185,7 +239,12 @@ test("Closest point, fly-to and unrestricted pan stay outside the tower", () => 
         }
         const focus = focusAt(camera, heights, 0.5, 0.5);
         assert.ok(focus, name);
-        if (name !== "garden")
+        if (name === "arena") {
+            assert.ok(
+                Math.hypot(focus.x - ARENA.x, focus.z - ARENA.z) < 58,
+                name
+            );
+        } else if (name !== "garden")
             assert.ok(Math.hypot(focus.x, focus.z) < 120, name);
     }
     for (let i = 0; i < 500; i++) {

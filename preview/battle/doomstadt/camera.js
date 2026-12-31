@@ -1,6 +1,6 @@
 import * as T from "three";
 import { cell, size, span } from "./light.js";
-import { envelope, HEIGHT, flare } from "./dimensions.js";
+import { envelope, HEIGHT, flare, ARENA } from "./dimensions.js";
 import { elevation } from "./valley.js";
 
 const { sin, cos, hypot, abs, max, min, PI } = Math;
@@ -15,6 +15,7 @@ export const views = {
     crown: pose([-0.229, 0.086, 352, 0, 336, 37, 32.1]),
     court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
     garden: pose([-2.59319, 0.424, 361, 0, 27, -192, 46]),
+    arena: pose([-0.63, 0.53, 297, ARENA.x, 18, ARENA.z, 40.8]),
     map: pose([-0.127, 1.38, 3140, 0, 13, 0, 39.6]),
 };
 
@@ -72,7 +73,9 @@ export function between(a, b, fraction) {
 }
 function lensAngle(p, aspect) {
     if (aspect >= 1) return p.fov;
-    const fromAbove = T.MathUtils.smoothstep(p.pitch, 0.84, 1.34);
+    const fromAbove = p.inside
+        ? 0
+        : T.MathUtils.smoothstep(p.pitch, 0.33, 1.34);
     const adjust = lerp(1 + 0.14 * (1 - aspect), 1 / aspect, fromAbove);
     return min(
         112,

@@ -288,6 +288,17 @@ void main(){
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
         rough=mat==PALACE?.42:.27;
         spec=.083;
+    } else if(mat==EMERALD) {
+        vec2 t=uv*vec2(2.6,1.26);
+        vec2 cut=vec2(t.x+t.y,t.x-t.y);
+        float lead=panel(cut,vec2(.036));
+        float figure=hash(floor(cut));
+        color=mix(vec3(.002,.041,.029),vec3(.039,.218,.106),figure);
+        color*=.73+.65*grain(uv*5.);
+        extra=.24+.45*figure;
+        color=mix(color,vec3(.73,.39,.064),smoothstep(.96,1.,figure));
+        color=mix(color,vec3(.12,.067,.004),lead);
+        rough=.15; spec=.10;
     } else if(mat==AMBER) {
         vec2 q=vec2(p.x*.63,p.y*.57);
         float caustic=grain(q*.41)+.55*grain(q*1.54);
@@ -336,6 +347,9 @@ void main(){
         rough=.183;spec=.14;
     } else if(mat==LAMP) {
         color=vec3(1.,.72,.31); extra=.56;
+    } else if(mat==SAND){
+        color=mix(vec3(.274,.147,.068),vec3(.61,.428,.235),grain(p.xz*.26));
+        rough=.965;
     } else if(mat==BARK) {
         color=vec3(.265,.172,.098);
     }

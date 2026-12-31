@@ -224,11 +224,14 @@ body[data-city] #stage.panning {
         bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px));
     }
     .cityViews {
+        max-width: calc(100% - 2px);
+        overflow-x: auto;
+        scrollbar-width: none;
         gap: 0;
     }
     #city .cityViews button {
         min-width: 44px;
-        padding: 0 clamp(3px, calc(4.1vw - 11px), 13px);
+        padding: 0 clamp(2px, calc(4vw - 11px), 13px);
         font-size: 13px;
     }
     #city #cityBack {
@@ -245,8 +248,8 @@ body[data-city] #stage.panning {
         font-size: 24px;
     }
     #city .cityViews button {
-        font-size: 12px;
-        padding: 0 3px;
+        font-size: clamp(11px, 3.43vw, 12px);
+        padding: 0 1px;
     }
     #city #cityBack {
         font-size: 0;
@@ -276,7 +279,7 @@ body[data-city] #stage.panning {
         padding: 0 clamp(3px, calc(4vw - 10px), 9px);
     }
 }
-@media (max-height: 475px) and (max-width: 540px) {
+@media (max-height: 475px) and (max-width: 550px) {
     .cityTools {
         display: flex;
         bottom: calc(90px + env(safe-area-inset-bottom));
