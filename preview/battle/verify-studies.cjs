@@ -158,6 +158,7 @@ module.exports = async function verifyStudies(browser, url) {
         if (r.status() >= 400) errors.push(r.url() + " " + r.status());
     });
     try {
+        await require("./verify-spoilers.cjs").beforeCutoff(page);
         await page.goto(url + "doomstadt.html");
         await page.waitForSelector("#pair.enabled");
         for (const width of [320, 390, 768, 1440]) await exercise(page, width);

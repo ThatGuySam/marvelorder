@@ -37,6 +37,7 @@ async function checkMarble(page) {
 }
 const errors = [];
 async function observe(page) {
+    await require("./verify-spoilers.cjs").beforeCutoff(page);
     await page.addInitScript(() => {
         window.visits = [];
         let active = false;

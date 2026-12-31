@@ -121,7 +121,7 @@ export function describe(state, selected, guide, dots = 0) {
         };
     if (state.city)
         return {
-            summary: "Doomstadt · Readers choose whether to see spoilers.",
+            summary: "Doomstadt · Film spoilers",
             caption:
                 "Film spoilers. Doomstadt on Battleworld, inspired by Avengers: Doomsday and Secret Wars. AI-assisted fan reconstruction by MarvelOrder. Not affiliated with Marvel.",
             alt:
@@ -149,7 +149,7 @@ export function describe(state, selected, guide, dots = 0) {
             summary +
             " · " +
             name +
-            (spoiler ? " · Readers choose whether to see spoilers." : ""),
+            (spoiler ? " · Film spoilers" : ""),
         caption:
             (spoiler ? "Film spoilers. " : "") +
             "Battleworld in " +

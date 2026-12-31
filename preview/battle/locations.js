@@ -1,3 +1,4 @@
+import { remember, remembered, retired } from "./spoilers.js";
 import * as T from "three";
 import { comics, points, transcript } from "./atlas.js";
 
@@ -15,8 +16,7 @@ export function pinPosition(p) {
           );
 }
 
-// A spoiler choice lasts only for this document. Neither cookies nor an
-// incoming link can opt a new reader in. Rebuild the accessible names too.
+// A shared link never carries the sender’s spoiler choice.
 export function locations({ pick, go, hide, share, invalidate, frameStart }) {
     let spoilers = false;
     let pending;
@@ -41,12 +41,16 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
         if (!rows.children.length) rows.textContent = "No matching locations";
     }
 
-    function consent(show) {
+    function consent(show, save = true) {
+        const finished = retired();
+        if (finished) show = true;
+        else if (save) remember(show);
         spoilers = show;
         if (!show) hide();
         for (const group of document.querySelectorAll("[data-film]"))
             group.hidden = !show;
         for (const toggle of document.querySelectorAll("[data-consent]")) {
+            toggle.hidden = finished;
             toggle.textContent = show
                 ? "Hide film spoilers"
                 : "Show film spoilers";
@@ -90,6 +94,7 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
     }
 
     function guard(accept, decline) {
+        if (!spoilers && retired()) consent(true, false);
         if (spoilers) return accept();
         pending = { accept, decline };
         if (frameStart()) {
@@ -137,7 +142,7 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
     $("#clear").onclick = () => pick(null);
     $("#embed").onclick = () => share(true);
     $("#share").onclick = () => share(false);
-    consent(false);
+    consent(retired() || remembered(), false);
     return { pins, guard, open, endPrompt };
 }
 

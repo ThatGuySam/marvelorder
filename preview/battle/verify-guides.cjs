@@ -87,6 +87,7 @@ async function embeddedArticle(browser, origin, markup, errors) {
         viewport: { width: 360, height: 800 },
         reducedMotion: "reduce",
     });
+    await require("./verify-spoilers.cjs").beforeCutoff(article);
     article.on("pageerror", (e) => errors.push(e.message));
     try {
         // Mount a real iframe in an unrelated article. The page author
@@ -243,6 +244,7 @@ async function verifyGuides(browser, origin, settledShot) {
         hasTouch: true,
         reducedMotion: "reduce",
     });
+    await require("./verify-spoilers.cjs").beforeCutoff(page);
     page.setDefaultTimeout(45000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -426,8 +428,7 @@ async function verifyGuides(browser, origin, settledShot) {
         );
 
         await start("mystery");
-        assert.ok(await page.isVisible("#consent"));
-        await page.click("#allow");
+        assert.ok(!(await page.isVisible("#consent")));
         assert.doesNotMatch(
             await page.innerText("#annotations"),
             /Savage|Greenland/

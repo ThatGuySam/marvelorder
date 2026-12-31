@@ -11,6 +11,7 @@ module.exports = async function verifyLinks(browser, origin) {
         serviceWorkers: "block",
     });
     context.setDefaultTimeout(45000);
+    await require("./verify-spoilers.cjs").beforeCutoff(context);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -128,7 +129,12 @@ module.exports = async function verifyLinks(browser, origin) {
         assert.match(comparison.query, /explore=mystery&step=compare/);
         assert.match(comparison.caption, /^Film spoilers.*unresolved/);
         // A fresh embedded document must make its own spoiler choice.
-        const article = await context.newPage();
+        const article = await browser.newPage({
+            viewport: { width: 320, height: 568 },
+            isMobile: true,
+            hasTouch: true,
+        });
+        await require("./verify-spoilers.cjs").beforeCutoff(article);
         article.on("pageerror", (e) => errors.push(e.message));
         try {
             const html = comparison.embed.replace(
@@ -154,8 +160,8 @@ module.exports = async function verifyLinks(browser, origin) {
             await article.close();
         }
         await visit(comparison.query);
-        await gated();
-        await page.tap("#allow");
+        await page.waitForSelector("#guide table");
+        assert.ok(!(await page.isVisible("#consent")));
         await roundTrip(async () => {
             const table = page.locator("#guide table");
             assert.deepEqual(
@@ -185,6 +191,8 @@ module.exports = async function verifyLinks(browser, origin) {
         await action("Could it be both?");
         await action("What did the director say?");
         assert.match(await page.innerText("#guideBody"), /wouldn’t confirm/);
+        // Simulate a reader clearing site data before reopening this link.
+        await page.evaluate(() => localStorage.clear());
         await reload();
         await gated();
         await page.tap("#avoid");
@@ -195,6 +203,8 @@ module.exports = async function verifyLinks(browser, origin) {
         await page.tap("#allow");
         const film = await share();
         assert.equal(film.query, "?finish=color#film-2");
+        // Simulate a reader clearing site data before reopening this link.
+        await page.evaluate(() => localStorage.clear());
         await reload();
         await gated();
         await page.tap("#avoid");

@@ -61,6 +61,7 @@ module.exports = async (browser, url) => {
                 assert.equal((await frames()).length, shots.length);
                 return last;
             }
+            await require("./verify-spoilers.cjs").beforeCutoff(page);
             await page.goto(url + "?city=skyline#doomstadt");
             await page.click("#allow");
             await page.waitForSelector("[data-phase=city]:not([aria-busy])");

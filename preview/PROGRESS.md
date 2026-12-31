@@ -1834,3 +1834,13 @@ q30704 and q30706 passed the two input suites and 15 layouts per engine. q30708 
 q30709 published 4d3ee1a as 993b6b25-5774-45f1-8583-2845c258ed3d on the two Battleworld routes. Changed assets are index.html and orbit.js.
 
 q30710 confirmed the [western view](https://marvelorder.com/battleworld/?city=1.16,0.065,2296,0,119,0,24.78&tower=dark#doomstadt) shows the sun just above the ridge, left of the tower. q30711 matched all 56 files. q30712 and q30713 passed the live Chromium and WebKit tests for orbit across views, lighting direction, restored shadows, navigation, mobile layouts and downloads. No release work remains.
+
+## Dec 31 · Remember Battleworld spoiler choices
+
+Until March 31, 2027 at midnight in Tulsa, Show spoilers enables the city, guide and film locations on subsequent visits in the same browser. Only that affirmative choice stores a flag. Hide film spoilers removes it. Keep hidden, Escape and closing the dialog leave the visitor protected. Restricted storage falls back to the current page. Shared URLs do not carry consent.
+
+At 05:00 UTC on March 31 the browser skips the warning for everyone and hides the spoiler switches, with no scheduled deployment. The cutoff is fixed in battle/spoilers.js. Run node verify.cjs --spoilers from preview/battle with the browser dependencies to check both sides of that instant, optionally with --live or --webkit.
+
+q30721 built the page. q30722 and q30723 passed simulated pre-cutoff and post-cutoff checks in Chromium and WebKit. q30724 and q30726 passed links and history, q30727 passed 105 tests. The corner checks q30728 and q30730 covered JS and the associated atlas stylesheet, with no fixable issues. Next, check the prompt layout and guides, publish the two Battleworld routes and repeat the cutoff tests live.
+
+q30729 found no layout faults at 390 or 1280 px. q30732 passed guide navigation and article focus. q30731 confirmed version 993b6b25-5774-45f1-8583-2845c258ed3d before publishing.

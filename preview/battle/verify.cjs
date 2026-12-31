@@ -1324,6 +1324,7 @@ async function verifyTerrain(browser, url, assert) {
             }
         });
 
+        await require("./verify-spoilers.cjs").beforeCutoff(page);
         // Signed depth distinguishes the far wall of an empty shell from
         // an equally distant surface on the near side of the center.
         await page.goto(url + "?color=1&pins=0");
@@ -1472,6 +1473,11 @@ server.listen(0, "127.0.0.1", async () => {
         const origin = live
             ? "https://marvelorder.com/battleworld/"
             : "http://127.0.0.1:" + server.address().port + "/";
+        if (process.argv.includes("--spoilers")) {
+            return await require("./verify-spoilers.cjs")(
+                browser, live ? origin : origin + "battleworld/"
+            );
+        }
         if (process.argv.includes("--quality")) {
             return await require("./verify-quality.cjs")(
                 browser, live ? origin : origin + "battleworld/"
