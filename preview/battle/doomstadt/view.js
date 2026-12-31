@@ -30,17 +30,35 @@ function placeholder() {
 export { generate } from "./generate.js";
 
 export function prepareTextures(small) {
-    const loader = new T.TextureLoader();
-    const photo = (path) =>
-        loader
-            .loadAsync(path)
-            .then((t) => {
-                t.colorSpace = T.NoColorSpace;
-                t.wrapS = T.RepeatWrapping;
-                t.anisotropy = 4;
-                return t;
-            })
-            .catch(() => null);
+    // Upload decoded pixels. A "loaded" HTML image may still require an
+    // expensive decode on the first frame, even after a shader probe.
+    const bitmaps =
+        globalThis.createImageBitmap &&
+        new T.ImageBitmapLoader().setOptions({
+            imageOrientation: "flipY",
+            premultiplyAlpha: "none",
+        });
+    const images = new T.TextureLoader();
+    async function photo(path) {
+        try {
+            const bitmap =
+                bitmaps && (await bitmaps.loadAsync(path).catch(() => null));
+            const texture = bitmap
+                ? new T.Texture(bitmap)
+                : await images.loadAsync(path);
+            if (bitmap) {
+                texture.flipY = false;
+                texture.addEventListener("dispose", () => bitmap.close());
+                texture.needsUpdate = true;
+            } else await texture.image.decode?.();
+            texture.colorSpace = T.NoColorSpace;
+            texture.wrapS = T.RepeatWrapping;
+            texture.anisotropy = 4;
+            return texture;
+        } catch {
+            return null;
+        }
+    }
     const band = small ? "sky-band-4k.webp" : "sky-band-8k.webp";
     return {
         panorama: photo("sky-full-2k.webp"),
@@ -156,16 +174,29 @@ export function makeCity(renderer, data, textures, small, invalidate) {
     const resources = new Set([empty]);
     let ground, hills, cityTrees, outerTrees, skyBox, pools;
     let shadowsDirty = true,
+        warmed = false,
         disposed = false;
-    function assemble(data) {
+    // Return a time slice to the browser during construction. Long tasks
+    // here would stall the pin fly-to even when no city frame is showing.
+    const yieldToInput = () =>
+        globalThis.scheduler?.yield?.() ??
+        new Promise((resolve) => setTimeout(resolve, 0));
+    async function assemble(data) {
         if (disposed) return;
         for (const name of ["tops", "reach"]) {
             const texture = field(data.light[name]);
             resources.add(texture);
             uniforms[name].value = texture;
         }
-        for (const [key, rows] of Object.entries(data.batches))
+        let start = performance.now();
+        for (const [key, rows] of Object.entries(data.batches)) {
             add(instanced(forms[key](data), rows), stone);
+            if (performance.now() - start > 12) {
+                await yieldToInput();
+                if (disposed) return;
+                start = performance.now();
+            }
+        }
         const palace = geometry(data.palace);
         palace.setAttribute(
             "finish",
@@ -192,6 +223,8 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             stone,
             1
         );
+        await yieldToInput();
+        if (disposed) return;
         hills = add(geometry(data.land), terrain, 2);
         cityTrees = add(
             instanced(new T.PlaneGeometry(), data.trees),
@@ -259,6 +292,8 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 uniforms.bandWidth.value = tex.image.width;
                 uniforms.bandMix.value = 1;
             }
+            // Pick up stragglers after the main upload pass.
+            if (warmed) renderer.initTexture(tex);
             invalidate();
         })
     );
@@ -333,6 +368,17 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 compile(),
                 Promise.resolve(data).then(assemble),
             ]);
+            // Upload after linking. Earlier uploads can force a synchronous
+            // shader compile. Yield between batches of large textures.
+            let start = performance.now();
+            for (const texture of resources) {
+                if (disposed) return;
+                renderer.initTexture(texture);
+                if (performance.now() - start > 10) {
+                    await yieldToInput();
+                    start = performance.now();
+                }
+            }
             if (!disposed) {
                 camera.position.set(-1180, 380, 1900);
                 camera.lookAt(0, 109, 0);
@@ -340,6 +386,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 camera.updateProjectionMatrix();
                 bakeSun();
                 optical.warm(scene);
+                warmed = true;
                 performance.mark("doomstadt-warmed");
             }
         },

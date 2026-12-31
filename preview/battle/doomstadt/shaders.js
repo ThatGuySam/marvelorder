@@ -1,3 +1,4 @@
+import { ROSE } from "./dimensions.js";
 import { surface } from "./plan.js";
 import { span } from "./light.js";
 import { duskSky, cityLights } from "./dusk.js";
@@ -321,7 +322,7 @@ void main(){
             color*=mix(.9,1.,inset);
         }
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
-        if(dusk>.5 && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<139.))){
+        if(dusk>.5 && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<165.))){
             color*=vec3(.067,.111,.125);
             color*=1.+.079*fleck-.37*joints;
             metal=.34;
@@ -354,12 +355,12 @@ void main(){
     } else if(mat==AMBER) {
         vec2 q=vec2(p.x*.63,p.y*.57);
         float caustic=grain(q*.41)+.55*grain(q*1.54);
-        float d=length(vec2(p.x,p.y-333.));
+        float d=length(vec2(p.x,p.y-${ROSE}.));
         vec3 glow=mix(vec3(1.,.37,.058),vec3(1.,.89,.51),smoothstep(.15,1.07,caustic));
         color=glow;
         float att=1.-smoothstep(2.,21.,d);
         extra=(.52+att*1.61)*(.82+caustic*caustic);
-        if(abs(p.y-333.)>26.) extra*=.77;
+        if(abs(p.y-${ROSE}.)>26.) extra*=.77;
         if(dusk>.5){
             color=mix(vec3(.002,.095,.058),vec3(.045,.813,.46),smoothstep(.2,1.38,caustic));
             extra*=.36+.35*att;

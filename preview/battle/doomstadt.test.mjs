@@ -2,7 +2,18 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { plan, HEIGHT, RADIUS, surface } from "./doomstadt/plan.js";
 import { forms } from "./doomstadt/forms.js";
-import { ARENA, MARKET } from "./doomstadt/dimensions.js";
+import {
+    ARENA,
+    MARKET,
+    ROSE,
+    GUARDS,
+    SILL,
+    DECK,
+    SLIT,
+    FRONT,
+    BODY,
+    ROOF_FALL,
+} from "./doomstadt/dimensions.js";
 import { readFileSync } from "node:fs";
 import { buildCity as model } from "./doomstadt/model.js";
 import { columns, rows, highGround } from "./doomstadt/relief.js";
@@ -35,7 +46,7 @@ test("The palace and four avenues survive both geometry budgets", () => {
             if (y > HEIGHT - 0.2) notch = Math.min(notch, x);
         }
         if (finish[i / 3] !== surface.palace) continue;
-        if (z > 33) aperture = Math.min(aperture, Math.hypot(x, y - 333));
+        if (z > 33) aperture = Math.min(aperture, Math.hypot(x, y - ROSE));
     }
     // The thin weathering strip stands a fraction above the roof.
     assert.ok(peak >= HEIGHT && peak < HEIGHT + 0.4);
@@ -437,4 +448,51 @@ test("The earlier finish shares only with a city and keeps the custom camera", (
         )
     );
     assert.match(describe({ city, earlier: true }).caption, /study/);
+});
+test("Gate matches the relative landmarks of the 640 by 797 front reference", () => {
+    const camera = new PerspectiveCamera();
+    applyView(camera, views.gate, 640 / 797, new Uint16Array(size * size));
+    const project = (...p) => new Vector3(...p).project(camera);
+    const crown = project(SLIT, HEIGHT, FRONT);
+    // Compare in the source frame with the same crop. In the browser we
+    // leave space for the title, controls and the view on either side.
+    const ratio = 590 / (crown.y - project(0, DECK, 152).y);
+    function near(point, x, y) {
+        const p = project(...point);
+        assert.ok(
+            Math.abs(p.x * ratio * (640 / 797) - x) < 11,
+            "X of " + point
+        );
+        assert.ok(
+            Math.abs(26 + (crown.y - p.y) * ratio - y) < 11,
+            "Y of " + point
+        );
+    }
+    near([BODY / 2, HEIGHT - ROOF_FALL, 1], 117, 43);
+    near([0, ROSE, 45], 0, 132);
+    near([0, SILL, 40], 0, 453);
+    for (const { x, z, scale } of GUARDS) {
+        const front = z > 0;
+        near([x, DECK, z], front ? 229 : 139, front ? 616 : 516);
+        near(
+            [x, DECK + scale * 39.81, z],
+            front ? 229 : 139,
+            front ? 513 : 457
+        );
+    }
+});
+test("Map keeps all four gates clear of the bottom controls", () => {
+    const camera = new PerspectiveCamera();
+    for (const aspect of [1366 / 768, 390 / 844]) {
+        applyView(camera, views.map, aspect, new Uint16Array(size * size));
+        for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            const p = new Vector3(
+                Math.sin(a) * (RADIUS + 16),
+                32,
+                Math.cos(a) * (RADIUS + 16)
+            ).project(camera);
+            assert.ok(Math.abs(p.x) < 0.82 && p.y > -0.75 && p.y < 0.8);
+        }
+    }
 });

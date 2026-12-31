@@ -1,3 +1,5 @@
+import { GUARDS } from "./dimensions.js";
+
 // A comparison with the dark tower on the Latveria posters. Relight
 // exactly the same geometry, from the visitor's current position.
 export const duskSky = `
@@ -38,10 +40,16 @@ vec3 illumination(vec3 p,vec3 n) {
         float beam=cone*62./(10.+dot(wash,wash));
         light+=ivory*beam*smoothstep(35.,43.,u)*(1.-smoothstep(116.,127.,u));
     }
-    if (v<147. && p.y>35. && p.y<113.) {
-        float t=abs(q.x-112.);
-        vec3 plinth=vec3(t,p.y-36.,q.y-126.);
-        light+=ivory*68./(24.+dot(plinth,plinth));
+    if (v<170. && p.y>35. && p.y<113.) {
+        vec2 anchor=p.z>0.?vec2(${GUARDS[0].x}.,${GUARDS[0].z}.):vec2(${GUARDS[1].x}.,${GUARDS[1].z}.);
+        vec3 plinth=vec3(q.x-anchor.x,p.y-36.,p.z-anchor.y);
+        light+=ivory*155./(27.+dot(plinth,plinth));
+        // Grazing light picks out the stone figures above the dark roofs.
+        if (min(q.x,q.y)>100. && p.y>41.) {
+            float edge=1.-smoothstep(12.,21.,length(plinth.xz));
+            float rim=pow(1.-abs(n.z),1.9)+.63*max(0.,n.y);
+            light+=edge*(vec3(.134,.21,.247)+vec3(3.28,2.66,1.33)*rim);
+        }
         float front=abs(q.x*.62+p.z-128.);
         float edge=exp2(-front*.086-abs(p.y-36.)*.077);
         light+=ivory*edge*4.*smoothstep(8.,24.,q.x)*max(n.y,.21);

@@ -2,6 +2,9 @@ import { carving, terrace } from "./carve.js";
 import {
     HEIGHT,
     DECK,
+    GUARDS,
+    SILL,
+    ROOF_FALL,
     ROSE,
     APERTURE,
     SLIT,
@@ -21,15 +24,14 @@ function slab(mesh, m, side) {
     const a = Math.acos(SLIT / APERTURE);
     for (let i = 0; i <= 48; i++)
         y.push(ROSE + APERTURE * sin(a * (i / 24 - 1)));
-    const eave = HEIGHT - 12;
-    y.push(eave - 14, eave);
-    function profile(h, cap = 0) {
+    y.push(HEIGHT - 26);
+    function profile(h, cap = false) {
         const f = flare(h);
         const { outer, front, edge, back } = footprint(h);
         const x = slot(h) + 7 * f;
         const z = front - ((front - edge) * (x - SLIT)) / (outer - SLIT);
-        const top = h + cap;
-        const end = h + cap * (0.5 + f);
+        const top = h;
+        const end = cap ? h - ROOF_FALL : h;
         const rear = -21 - 39 * f;
         return [
             [side * x, top, 10],
@@ -44,10 +46,10 @@ function slab(mesh, m, side) {
             [side * 8.8, top, 10],
         ];
     }
-    // Use a lower level before the rake, so the outer and inner roof
-    // corners have distinct heights even on the thin gold weather strips.
-    const crown = (d) => profile(HEIGHT - 24 - d, 24);
-    const rows = y.slice(0, -1).map((h) => profile(h));
+    // Most of the visible slope at the crown comes from the depth
+    // of the fold in perspective. Keep the coping nearly level.
+    const crown = (d) => profile(HEIGHT - d, true);
+    const rows = y.map((h) => profile(h));
     rows.push(
         crown(10),
         crown(9.43),
@@ -228,8 +230,8 @@ function shaft(mesh, m) {
     // Luminous panels sit well back from the stone jamb. Brass mullions
     // throw actual shadows over the glass as we approach from either side.
     for (const [start, n, span] of [
-        [DECK + 58, 10, 21.14],
-        [ROSE + 24.6, 2, 16.7],
+        [SILL, 10, (ROSE - 27.6 - SILL) / 10],
+        [ROSE + 24.6, 2, (391 - ROSE - 24.6) / 2],
     ]) {
         const end = start + n * span;
         for (const side of signs) {
@@ -316,30 +318,24 @@ function shaft(mesh, m) {
     // The glazed run stops above the door. A dark bronze throat with
     // vertex uplights connects the two, as on the earlier tower.
     for (const s of signs) {
-        rod(m.brass, [s * 7.3, DECK, 36], [s * 7.3, DECK + 58, 36], 1.16, 2.35);
+        rod(m.brass, [s * 7.3, DECK, 36], [s * 7.3, SILL, 36], 1.16, 2.35);
         for (let i = 0; i < 3; i++) {
             const x = (1.2 + 1.87 * i) * s;
-            rod(
-                m.bronze,
-                [x, DECK + 18, 34.2],
-                [x, DECK + 58, 34.2],
-                1.37,
-                1.05
-            );
-            rod(m.brass, [x, DECK + 30, 35], [x, DECK + 53, 35], 0.19, 0.64);
+            rod(m.bronze, [x, DECK + 18, 34.2], [x, SILL, 34.2], 1.37, 1.05);
+            rod(m.brass, [x, DECK + 30, 35], [x, SILL - 5, 35], 0.19, 0.64);
         }
         path(
             m.gold,
             [
-                [s * 7.24, DECK + 58, 38],
-                [0, DECK + 51, 38],
+                [s * 7.24, SILL, 38],
+                [0, SILL - 7, 38],
             ],
             0.71,
             1.51
         );
     }
-    rod(m.brass, [0, DECK + 57, 37], [0, DECK + 58, 37], 18.2, 7);
-    rod(m.lamp, [0, DECK + 56, 38], [0, DECK + 57, 38], 11.3, 5.8);
+    rod(m.brass, [0, SILL - 1, 37], [0, SILL, 37], 18.2, 7);
+    rod(m.lamp, [0, SILL - 2, 38], [0, SILL - 1, 38], 11.3, 5.8);
     const peak = DECK + 25;
     for (const side of signs) {
         path(
@@ -391,10 +387,10 @@ function shaft(mesh, m) {
 }
 // The sentinels are architectural effigies. Broad mantle, folded sleeves,
 // alternating convex and recessed pleats. The rear pair face the orchard.
-function sentinel(mesh, m, x, z, direction) {
-    const A = (u, y, v) => [x + direction * u, DECK + y, z + direction * v];
+function sentinel(m) {
+    const mesh = carving();
     const { shell, rod, path, face } = mesh;
-    const base = (y, r) => terrace(r, 1.9, y).map((p) => A(...p));
+    const base = (y, r) => terrace(r, 1.9, y);
     shell(m.marble, [base(0, 8.5), base(0.82, 8.5), base(3.5, 7.64)]);
     shell(m.brass, [base(3.5, 7.8), base(4, 7.8)]);
     shell(m.marble, [base(4, 7.35), base(4.7, 7.3)]);
@@ -402,7 +398,7 @@ function sentinel(mesh, m, x, z, direction) {
         Array.from({ length: count }, (_, i) => {
             const a = (tau * i) / count;
             const r = i % 2 ? 1 - fold : 1;
-            return A(sin(a) * r * w, y, offset + cos(a) * d * r);
+            return [sin(a) * r * w, y, offset + cos(a) * d * r];
         });
     shell(m.marble, [
         ring(4.62, 6.1, 4.7, -0.7, 28, 0.23),
@@ -423,16 +419,16 @@ function sentinel(mesh, m, x, z, direction) {
     for (const side of signs) {
         rod(
             m.marble,
-            A(side * 6.64, 29.35, 1.69),
-            A(side * 4.62, 24.5, 4.82),
+            [side * 6.64, 29.35, 1.69],
+            [side * 4.62, 24.5, 4.82],
             3.48,
             4.84,
             7
         );
         rod(
             m.marble,
-            A(side * 4.62, 24.32, 4.65),
-            A(-side * 0.4, 28.97, 5.25),
+            [side * 4.62, 24.32, 4.65],
+            [-side * 0.4, 28.97, 5.25],
             4.13,
             3.68,
             7,
@@ -440,16 +436,16 @@ function sentinel(mesh, m, x, z, direction) {
         );
         rod(
             m.brass,
-            A(side * 1.65, 27.29, 5),
-            A(side * 1.07, 27.77, 5.15),
+            [side * 1.65, 27.29, 5],
+            [side * 1.07, 27.77, 5.15],
             3.1,
             3.1,
             7
         );
         rod(
             m.marble,
-            A(side * 1.25, 27.8, 5.15),
-            A(-side * 0.55, 29.62, 5.19),
+            [side * 1.25, 27.8, 5.15],
+            [-side * 0.55, 29.62, 5.19],
             2.09,
             2,
             8
@@ -457,10 +453,10 @@ function sentinel(mesh, m, x, z, direction) {
         path(
             m.brass,
             [
-                A(side * 6.27, 32.44, 2.96),
-                A(0, 28.7, 5.32),
-                A(side * 1.64, 21.72, 3.29),
-                A(side * 2.61, 5.08, 3.38),
+                [side * 6.27, 32.44, 2.96],
+                [0, 28.7, 5.32],
+                [side * 1.64, 21.72, 3.29],
+                [side * 2.61, 5.08, 3.38],
             ],
             0.31,
             0.41
@@ -486,23 +482,47 @@ function sentinel(mesh, m, x, z, direction) {
         path(
             m.marble,
             [
-                A(0, 38.7, 2.42),
-                A(s * 2.27, 37.11, 3.22),
-                A(s * 2.78, 34, 3.0),
-                A(s * 6.31, 32.42, 3.1),
+                [0, 38.7, 2.42],
+                [s * 2.27, 37.11, 3.22],
+                [s * 2.78, 34, 3.0],
+                [s * 6.31, 32.42, 3.1],
             ],
             0.77,
             0.95
         );
-    const tip = A(0, 28, 7.32);
+    // The pleats on the back meet in an inset bronze diamond.
+    for (const s of signs) {
+        path(
+            m.brass,
+            [
+                [s * 6.44, 31.8, -3.12],
+                [0, 25.3, -3.56],
+                [s * 4.19, 8.6, -4.28],
+            ],
+            0.36,
+            0.42
+        );
+        path(
+            m.gold,
+            [
+                [0, 30.94, -5.22],
+                [s * 2.16, 28.02, -5.03],
+                [0, 25.3, -3.56],
+            ],
+            0.35,
+            0.31
+        );
+    }
+    const tip = [0, 28, 7.32];
     const q = [
-        A(-1.94, 28, 6.41),
-        A(0, 24.77, 6.38),
-        A(1.94, 28, 6.41),
-        A(0, 30.86, 6.41),
+        [-1.94, 28, 6.41],
+        [0, 24.77, 6.38],
+        [1.94, 28, 6.41],
+        [0, 30.86, 6.41],
     ];
     for (let i = 0; i < 4; i++) face(m.gold, [q[i], q[(i + 1) % 4], tip]);
-    rod(m.brass, A(0, 4.65, 5.74), A(0, 26, 5.8), 0.82, 0.82, 6);
+    rod(m.brass, [0, 4.65, 5.74], [0, 26, 5.8], 0.82, 0.82, 6);
+    return mesh.pack();
 }
 
 function podium(mesh, m) {
@@ -582,8 +602,32 @@ function podium(mesh, m) {
             ],
             u > 18 ? 1.04 : 0.62
         );
-    for (const s of signs)
-        for (const d of signs) sentinel(mesh, m, s * 112, d * 126, d);
+    const guardian = sentinel(m);
+    for (const s of signs) {
+        for (const { x, z, scale } of GUARDS) {
+            // Match the lower podium courses on the projecting corner bays.
+            if (z > 0) {
+                const base = (r, h) =>
+                    terrace(r, 8, h).map(([u, y, v]) => [x * s + u, y, z + v]);
+                mesh.shell(m.stone, [base(17, 0), base(17, 3.43)]);
+                mesh.shell(m.marble, [base(16.6, 3.42), base(14.8, 27)]);
+                mesh.shell(m.bronze, [base(15.2, 27), base(15.2, 28.3)]);
+                mesh.shell(m.marble, [base(15.24, 28.3), base(16.5, 34.9)]);
+                mesh.shell(m.brass, [base(16.5, 34.9), base(16.5, 35.36)]);
+                mesh.shell(m.marble, [
+                    base(16.4, 35.36),
+                    base(16.4, DECK + 0.04),
+                ]);
+                mesh.path(m.brass, base(14.2, DECK + 0.15), 0.47, 0.24, true);
+            }
+            const span = Math.sign(z) * scale;
+            mesh.place(guardian, (u, y, v) => [
+                s * x + u * span,
+                DECK + y * scale,
+                z + v * span,
+            ]);
+        }
+    }
 }
 
 export function fortress(m) {

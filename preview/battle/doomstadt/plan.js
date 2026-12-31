@@ -6,7 +6,7 @@ import { worldTree } from "./arbor.js";
 import { buildArena } from "./arena.js";
 import { ornament } from "./quarters.js";
 import { marketSquare } from "./market.js";
-import { ARENA, MARKET, DECK, HEIGHT, RADIUS } from "./dimensions.js";
+import { ARENA, MARKET, DECK, HEIGHT, RADIUS, GUARDS } from "./dimensions.js";
 export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
 
 // The worker sends instances, never a copy of a mesh for every bay or house.
@@ -46,7 +46,7 @@ export const surface = {
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
 
-export function plan() {
+export function plan({ towerOnly = false } = {}) {
     let random = randomStream(191915),
         wood;
     let detail;
@@ -264,8 +264,8 @@ export function plan() {
         occlude(0, -10, 64, 84, HEIGHT);
         for (const sx of [-1, 1]) {
             occlude(55 * sx, -6, 47, 46, HEIGHT);
-            for (const sz of [-1, 1])
-                occlude(sx * 112, sz * 126, 14, 14, DECK + 40);
+            for (const { x, z, scale } of GUARDS)
+                occlude(sx * x, z, 16, 16, DECK + 40 * scale);
         }
         box(surface.recess, 0, DECK, -2, 65, HEIGHT - 11 - DECK, 27);
         box(surface.recess, 0, DECK, -31, 17.92, HEIGHT - 11 - DECK, 40.1);
@@ -979,10 +979,12 @@ export function plan() {
         surface
     );
     citadel();
-    gardens();
-    streets();
-    walls();
-    outskirts({ place, part, box }, surface, elevation);
+    if (!towerOnly) {
+        gardens();
+        streets();
+        walls();
+        outskirts({ place, part, box }, surface, elevation);
+    }
     return {
         batches: Object.fromEntries(
             Object.entries(batches).map(([key, values]) => [

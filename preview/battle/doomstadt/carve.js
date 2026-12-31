@@ -94,6 +94,20 @@ export function carving() {
             previous = row;
         }
     }
+    // Reuse a finished carving at a new position and scale. Our rotations
+    // preserve handedness, so the winding and the shared edges stay intact.
+    function place(
+        { positions: points, finish: faces, indices: triangles },
+        transform
+    ) {
+        const start = finish.length;
+        for (let i = 0; i < faces.length; i++)
+            vertex(
+                transform(points[3 * i], points[3 * i + 1], points[3 * i + 2]),
+                faces[i]
+            );
+        for (const i of triangles) indices.push(start + i);
+    }
     function pack() {
         return {
             positions: new Float32Array(positions),
@@ -104,7 +118,7 @@ export function carving() {
                     : new Uint16Array(indices),
         };
     }
-    return { face, ribbon, shell, rod, path, bezel, pack };
+    return { face, ribbon, shell, rod, path, bezel, place, pack };
 }
 // A clipped square terrace, ordered counterclockwise as seen from above.
 export function terrace(half, cut, y, depth = half) {

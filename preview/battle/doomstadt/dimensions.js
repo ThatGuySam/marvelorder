@@ -7,7 +7,15 @@ export const SUN_BEARING = 0.813;
 export const SUN_SLOPE = 0.325;
 export const MARKET = { x: 114, z: 489 };
 export const ARENA = { x: -661, z: 261, yaw: -Math.PI / 2 };
-export const ROSE = 333,
+// The guardians flanking the avenue project beyond the clipped corners.
+// The pair facing the garden stand slightly closer together.
+export const GUARDS = [
+    { x: 139, z: 146, scale: 1.43 },
+    { x: 122, z: -127, scale: 1.36 },
+];
+export const ROOF_FALL = 1.75,
+    SILL = DECK + 77;
+export const ROSE = 338,
     APERTURE = 29.6,
     SLIT = 10.2,
     FRONT = 58;
@@ -35,7 +43,9 @@ export function envelope(x, y, z) {
     x = Math.abs(x);
     const { outer, front, edge, back } = footprint(y);
     if (
-        y > HEIGHT - (12 * Math.max(0, x - SLIT)) / (BODY * 0.5 - SLIT) ||
+        y >
+            HEIGHT -
+                (ROOF_FALL * Math.max(0, x - SLIT)) / (BODY * 0.5 - SLIT) ||
         x > outer
     )
         return false;

@@ -812,16 +812,22 @@ try {
             (ms < movingUntil || (!!target && !reduced.matches));
         // Scale the live buffer only on large displays during gestures.
         // Keep the original projection, mesh and streaming thresholds.
-        const ratio = moving
-            ? Math.min(
-                  full,
-                  Math.max(
-                      Math.min(1, 0.75 * full),
-                      0.5 * full,
-                      Math.sqrt(1000000 / (innerWidth * innerHeight))
-                  )
-              )
-            : full;
+        // A canvas resize can flush the queue of city shaders and stall
+        // the globe while it turns to the pin. Keep the current buffer
+        // until the city is ready, unless a full-size still was requested.
+        const ratio =
+            city.preparing && !exportStill
+                ? renderer.getPixelRatio()
+                : moving
+                  ? Math.min(
+                        full,
+                        Math.max(
+                            Math.min(1, 0.75 * full),
+                            0.5 * full,
+                            Math.sqrt(1000000 / (innerWidth * innerHeight))
+                        )
+                    )
+                  : full;
         if (renderer.getPixelRatio() !== ratio) {
             renderer.setPixelRatio(ratio);
             dirty = true;

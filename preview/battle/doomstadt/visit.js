@@ -409,6 +409,9 @@ export function cityVisit({
         frame,
         invalidate,
         reset,
+        get preparing() {
+            return !!load && !world;
+        },
         get active() {
             return active;
         },
