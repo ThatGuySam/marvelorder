@@ -15,6 +15,10 @@ const pose = (values) => Object.fromEntries(axes.map((k, i) => [k, values[i]]));
 // Angles in radians, focal distance and target in city metres. FOV is vertical.
 export const views = {
     skyline: pose([-0.738, 0.065, 2296, 0, 119, 0, 24.78]),
+    // Start with the sun at the tower edge, then pass the rose at an
+    // oblique angle with the rooftops visible down the side of the slab.
+    tower: pose([-0.757, 0.084, 1370, 0, 169, 0, 25.2]),
+    jewel: pose([-0.929, 0.395, 222, 0, 325, 48, 41]),
     gate: pose([0, 0.052, 791, 0, 186, 0, 46.4]),
     crown: pose([-0.229, 0.086, 352, 0, 340, 37, 32.1]),
     garden: pose([-2.637, 0.313, 328, 0, 26, -212, 43]),

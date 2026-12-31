@@ -1860,3 +1860,11 @@ The combined-width ui-check timed out on navigation. q30950 checked the dusk sky
 q30951 published ef68bf5c-ee6c-4c3c-8c84-2398d9664be3 to marvelorder-battleworld. Two changed assets, 54 reused. Verify both JavaScript bundles and the live city.
 
 q30953 matched both deployed bundles. q30952 passed the live Chromium city suite, including 129 aligned shadow matrix observations, daylight restoration, orbit across views and mobile controls. Release verified.
+
+## Dec 31 · Tower and Jewel recording views
+
+Tower places the full monument against the daylight sun. Jewel looks down past the circular lens toward the city. Choose either button or use ?city=tower#doomstadt or ?city=jewel#doomstadt to start an orbit unless reduced motion is enabled. Neither changes the lighting. The other views carry the play state onward, with Throne last. The phone panel uses two rows of five.
+
+q30963 built the revised framing after a first pass cropped the jewel on phones. q30964 passed 107 tests and q30965 checked corners. q30968 checked the direct Tower link, repeated selection of both presets from pause, phone and desktop framing, manual lighting, 15 layouts and touch and keyboard controls. Next verify the WebKit orbit checks and layout scan, then publish the Battleworld Worker if approved.
+
+q30970 found no layout faults at 390 and 1280 px. q30972 passed WebKit across all ten views, automatic orbit, reduced motion, dusk, sharing and history. Deployment pending separate approval.

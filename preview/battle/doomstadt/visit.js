@@ -194,8 +194,8 @@ export function cityVisit({
             btn.ariaPressed = String(btn.dataset.shot === name);
         }
     }
-    // Start only on request. A tour never writes the history entry every
-    // frame. The angle belongs to the visitor when they stop or share it.
+    // Only the two recording presets opt into motion. Manual and shared
+    // camera coordinates stay still until the visitor presses play.
     const play = $("#cityOrbit");
     let turning = false,
         turnTime = 0,
@@ -222,14 +222,21 @@ export function cityVisit({
         if (visible) changed();
         return true;
     }
-    play.onclick = () => {
-        if (!visible) return;
-        if (turning) return pauseOrbit();
+    function beginOrbit() {
         turning = true;
         startTurn();
         play.ariaPressed = "true";
         play.title = "Pause orbit";
         invalidate();
+    }
+    function orbitPreset(name) {
+        if (!reduced.matches && !turning && (name === "tower" || name === "jewel"))
+            beginOrbit();
+    }
+    play.onclick = () => {
+        if (!visible) return;
+        if (turning) pauseOrbit();
+        else beginOrbit();
     };
     function turn(ms) {
         // Limit the angle of a single frame when returning from a hidden
@@ -268,6 +275,7 @@ export function cityVisit({
     function choose(name) {
         if (!visible || !Object.hasOwn(views, name)) return;
         highlight(name);
+        orbitPreset(name);
         const next = views[name];
         showStudy(dark, next.inside);
         if (!!pose.inside !== !!next.inside) {
@@ -401,6 +409,7 @@ export function cityVisit({
             releaseGlobe();
             performance.mark("doomstadt-start");
             visible = true;
+            orbitPreset(name);
             if (!reduced.matches && name === "skyline") {
                 pose = { ...destination, pitch: 0.31, distance: 3160, fov: 31 };
                 fly(destination, 795);

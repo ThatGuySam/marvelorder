@@ -270,8 +270,8 @@ async function visit(browser, url) {
         console.log("History", JSON.stringify(await timings(page)));
         const play = page.locator("#cityOrbit");
         assert.equal(await page.locator("[data-shot]").last().getAttribute("data-shot"), "court");
-        await play.click();
-        for (const name of ["gate", "court", "garden"]) {
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        for (const name of ["tower", "jewel", "gate", "court", "garden"]) {
             await page.click("[data-shot=" + name + "]");
             assert.equal(await play.getAttribute("aria-pressed"), "true");
             await page.waitForFunction(
@@ -287,6 +287,9 @@ async function visit(browser, url) {
         await page.waitForFunction(() => location.search.includes("328,") || location.search.includes("328%2C"));
         const garden = new URL(page.url()).searchParams.get("city").split(",").map(Number);
         assert.ok(garden[0] > -2.637 && garden[2] === 328);
+        await page.click('[data-shot="jewel"]');
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
+        assert.equal(await page.getAttribute("#cityDusk", "aria-pressed"), "true");
         console.log("PASS orbit through flight, throne, exterior and lighting change");
     } finally {
         await page.close();
@@ -308,6 +311,8 @@ async function phone(browser, url) {
         await page.click("#allow");
         await settle(page);
         await inspect(page, "phone");
+        await page.tap('[data-shot="tower"]');
+        assert.equal(await page.getAttribute("#cityOrbit", "aria-pressed"), "false");
         console.log("Phone handoff", JSON.stringify(await timings(page)));
         await page.click('[data-shot="court"]');
         await settle(page);
@@ -360,7 +365,7 @@ module.exports = async function verifyCity(browser, url) {
     await visit(browser, url);
     await phone(browser, url);
     console.log(
-        "PASS city entry, spoiler controls, eight views, history and mobile"
+        "PASS city entry, spoiler controls, ten views, history and mobile"
     );
 };
 module.exports.settle = settle;

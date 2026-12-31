@@ -128,6 +128,8 @@ export function describe(state, selected, guide, dots = 0) {
                 {
                     skyline:
                         "A pale tower rises above a circle of walls, domes and woods in the mountains.",
+                    tower: "Doomstadt Tower rises over the domes and ramparts of the city.",
+                    jewel: "The tower’s glowing circular jewel above the rooftops of Doomstadt.",
                     gate: "A tree-lined avenue leads from the main gate to the flared base of the tower.",
                     crown: "An illuminated rose window cut into the two marble faces of Doomstadt Tower.",
                     court: "An empty gold throne framed by carved marble and amber windows above seven broad steps.",

@@ -20,7 +20,7 @@ async function ready(p) {
     await p.evaluate(() => document.fonts.ready);
 }
 
-// Small screens need all eight views within reach, even on the side
+// Small screens need all ten views within reach, even on the side
 // where the pan and zoom buttons sit and in short landscape embeds.
 async function checkControls(page, inspect) {
     const failures = [];
