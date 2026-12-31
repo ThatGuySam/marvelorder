@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lens } from "./lens.js";
+import { createCourt } from "./court.js";
 import * as shaders from "./shaders.js";
 import { forms, instanced } from "./forms.js";
 import { size } from "./light.js";
@@ -267,7 +268,18 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                     true;
         }
     }
-    function render(sample) {
+    let interior;
+    function court() {
+        interior ??= createCourt(renderer, camera, uniforms, small);
+        return interior;
+    }
+    function render(sample, inside = false) {
+        if (inside) {
+            const hall = court();
+            hall.illuminate();
+            optical.draw(hall.space, sample, false, true);
+            return;
+        }
         if (shadowsDirty) bakeSun();
         uniforms.disc.value =
             0.00465 *
@@ -282,7 +294,15 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         camera,
         ready,
         render,
-        release: optical.release,
+        interiorFocus(u, v) {
+            const ray = new T.Raycaster();
+            ray.setFromCamera({ x: u * 2 - 1, y: 1 - v * 2 }, camera);
+            return ray.intersectObjects(court().space.children)[0]?.point;
+        },
+        release() {
+            optical.release();
+            interior?.release();
+        },
         prepare: async () => {
             await optical.prepare(scene);
             if (!disposed) {
@@ -295,10 +315,12 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             }
         },
         restore: () => {
+            interior?.restore();
             shadowsDirty = true;
         },
         dispose() {
             disposed = true;
+            interior?.dispose();
             shadow.dispose();
             optical.dispose();
             for (const map of resources) map.dispose();

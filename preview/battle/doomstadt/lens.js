@@ -14,6 +14,8 @@ uniform vec2 pixel;
 uniform vec2 range;
 uniform float unit;
 uniform float settled;
+uniform float cameraScale;
+uniform float sampleStep;
 uniform vec3 source;
 varying vec2 st;
 
@@ -38,12 +40,12 @@ float relief(vec2 dir,float eye,float scale,float offset){
 void main(){
     float eye=depth(st);
     float scale=max(.001,eye*unit);
-    float grain=noise(gl_FragCoord.xy);
+    float grain=noise(gl_FragCoord.xy+vec2(sampleStep,0.));
     vec3 c=lightAt(st);
     float a=grain*6.283185;
     vec2 u=vec2(cos(a),sin(a));
     vec2 v=vec2(-u.y,u.x);
-    float radius=clamp(3.8/scale,1.65,15.);
+    float radius=clamp(cameraScale*3.8/scale,1.65,15.);
     if (eye<3530. && settled>.5) {
         float occ=relief(u,eye,scale,radius)+relief(v,eye,scale,radius);
         occ+=relief((u+v)*.707,eye,scale,radius*2.);
@@ -111,6 +113,8 @@ export function lens(renderer, camera, sun) {
         range: { value: new T.Vector2() },
         unit: { value: 1 },
         settled: { value: 0 },
+        cameraScale: { value: 1 },
+        sampleStep: { value: 0 },
         source: { value: new T.Vector3() },
     };
     const material = new T.ShaderMaterial({
@@ -133,10 +137,12 @@ export function lens(renderer, camera, sun) {
         depthWrite: false,
     });
     const dims = new T.Vector2();
-    function draw(scene, index = -1, warm = false) {
+    function draw(scene, index = -1, warm = false, inside = false) {
         const previous = renderer.getRenderTarget();
         const clearing = renderer.autoClear;
-        const { x: w, y: h } = warm ? dims.set(96,54) : renderer.getDrawingBufferSize(dims);
+        const { x: w, y: h } = warm
+            ? dims.set(96, 54)
+            : renderer.getDrawingBufferSize(dims);
         const sample = samples[index];
         buffer.setSize(w, h);
         try {
@@ -148,13 +154,15 @@ export function lens(renderer, camera, sun) {
                 (2 * Math.tan((camera.fov * Math.PI) / 360)) / h;
             uniforms.range.value.set(camera.near, camera.far);
             uniforms.settled.value = sample ? 1 : 0;
+            uniforms.sampleStep.value = index * 18.741;
+            uniforms.cameraScale.value = inside ? 0.053 : 1;
             const p = uniforms.source.value;
             p.copy(sun).transformDirection(camera.matrixWorldInverse);
             const visibility = T.MathUtils.smoothstep(-p.z, 0.71, 0.96);
             p.applyMatrix4(camera.projectionMatrix)
                 .multiplyScalar(0.5)
                 .addScalar(0.5);
-            p.z = visibility;
+            p.z = inside ? 0 : visibility;
             quad.material = material;
             material.blending = T.NoBlending;
             if (sample) {
@@ -184,30 +192,32 @@ export function lens(renderer, camera, sun) {
         async prepare(scene) {
             // WebGL compiles different programs for screen and offscreen color.
             // Keep the globe's target active outside each synchronous call.
-            const saved=renderer.getRenderTarget();
-            const work=[];
-            try{
+            const saved = renderer.getRenderTarget();
+            const work = [];
+            try {
                 renderer.setRenderTarget(buffer);
-                work.push(renderer.compileAsync(scene,camera));
+                work.push(renderer.compileAsync(scene, camera));
                 renderer.setRenderTarget(still);
-                work.push(renderer.compileAsync(stage,screen));
+                work.push(renderer.compileAsync(stage, screen));
                 renderer.setRenderTarget(null);
-                work.push(renderer.compileAsync(stage,screen));
-                quad.material=copy;
-                work.push(renderer.compileAsync(stage,screen));
-            }finally{
-                quad.material=material;
+                work.push(renderer.compileAsync(stage, screen));
+                quad.material = copy;
+                work.push(renderer.compileAsync(stage, screen));
+            } finally {
+                quad.material = material;
                 renderer.setRenderTarget(saved);
             }
             await Promise.all(work);
         },
         warm(scene) {
-            const saved=renderer.getRenderTarget();
-            const probe=new T.WebGLRenderTarget(96,54,{depthBuffer:false});
-            try{
+            const saved = renderer.getRenderTarget();
+            const probe = new T.WebGLRenderTarget(96, 54, {
+                depthBuffer: false,
+            });
+            try {
                 renderer.setRenderTarget(probe);
-                draw(scene,0,true);
-            }finally{
+                draw(scene, 0, true);
+            } finally {
                 renderer.setRenderTarget(saved);
                 probe.dispose();
             }

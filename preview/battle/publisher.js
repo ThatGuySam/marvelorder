@@ -118,7 +118,8 @@ export function describe(state, selected, guide, dots = 0) {
         alt:({
             skyline:"A pale tower rises above a circle of walls, domes and woods in the mountains.",
             gate:"A tree-lined avenue leads from the main gate to the flared base of the tower.",
-            crown:"A golden star set inside a diamond near the top of Castle Doom.",
+            crown:"An illuminated rose window cut into the two marble faces of Doomstadt Tower.",
+            court:"An empty gold throne framed by carved marble and amber windows above seven broad steps.",
             garden:"The World Tree and two memorial pools behind the palace.",
             map:"Four gates and avenues radiate from the tower at the heart of a circular city."
         })[state.city]||"A view of the 3D reconstruction of Doomstadt on Battleworld.",

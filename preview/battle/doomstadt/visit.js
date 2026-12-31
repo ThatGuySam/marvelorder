@@ -4,6 +4,7 @@ import {
     applyView,
     between,
     decodeVisit,
+    constrain,
     encodeVisit,
     focusAt,
     views,
@@ -152,7 +153,19 @@ export function cityVisit({
     function choose(name) {
         if (!visible || !Object.hasOwn(views, name)) return;
         highlight(name);
-        fly(views[name], 770);
+        const next = views[name];
+        if (!!pose.inside !== !!next.inside) {
+            // The hall has its own metre-scale coordinate system. Cut
+            // between the cameras instead of flying through solid walls.
+            flight = null;
+            pose = next;
+            invalidate();
+            if (!reduced.matches)
+                canvas.animate([{ opacity: 0.36 }, { opacity: 1 }], {
+                    duration: 240,
+                    easing: "ease-out",
+                });
+        } else fly(next, 770);
         changed();
     }
     function steer(to) {
@@ -165,6 +178,24 @@ export function cityVisit({
         changed();
     }
     function focus(u, v) {
+        if (pose.inside) {
+            const point = world.interiorFocus(u, v);
+            if (point) {
+                highlight(null);
+                fly(
+                    constrain({
+                        ...pose,
+                        x: point.x,
+                        y: point.y,
+                        z: point.z,
+                        distance: pose.distance * 0.58,
+                    }),
+                    510
+                );
+                changed();
+            }
+            return;
+        }
         const point = focusAt(world.camera, heights, u, v);
         if (!point) return;
         const distance = Math.max(123, pose.distance * 0.42);
@@ -289,7 +320,7 @@ export function cityVisit({
             applyView(world.camera, pose, innerWidth / innerHeight, heights);
             if (!dirty && moving) return false;
             dirty = false;
-            world.render(moving ? -1 : Math.min(sample, 3));
+            world.render(moving ? -1 : Math.min(sample, 3), pose.inside);
             if (!moving) sample++;
             if (stage.ariaBusy === "false") {
                 stage.removeAttribute("aria-busy");

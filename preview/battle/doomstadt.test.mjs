@@ -179,6 +179,10 @@ test("Closest point, fly-to and unrestricted pan stay outside the tower", () => 
     const camera = new PerspectiveCamera(30, 1, 1, 18000);
     for (const [name, shot] of Object.entries(views)) {
         applyView(camera, shot, 1.77, heights);
+        if (shot.inside) {
+            assert.equal(camera.far, 85);
+            continue;
+        }
         const focus = focusAt(camera, heights, 0.5, 0.5);
         assert.ok(focus, name);
         if (name !== "garden")
@@ -199,4 +203,37 @@ test("Closest point, fly-to and unrestricted pan stay outside the tower", () => 
     const pan = translate(views.skyline, 390, 844, 50000, 50000, 1);
     assert.ok(Math.hypot(pan.x, pan.z) <= 914);
     assert.equal(pan.y, HEIGHT);
+});
+import { hall, finish } from "./doomstadt/hall.js";
+test("The throne room fits its walls and keeps the visitor in front of the steps", () => {
+    const { positions, indices, finish: surfaceIds } = hall();
+    assert.ok(positions.every(Number.isFinite));
+    assert.ok(indices.every((index) => index * 3 + 2 < positions.length));
+    assert.equal(positions.length, surfaceIds.length * 3);
+    assert.ok(surfaceIds.every((id) => Object.values(finish).includes(id)));
+    for (let i = 0; i < positions.length; i += 3) {
+        assert.ok(Math.abs(positions[i]) < 11.65);
+        assert.ok(positions[i + 1] > -0.65 && positions[i + 1] < 13);
+        assert.ok(positions[i + 2] > -4 && positions[i + 2] < 27.2);
+    }
+    const camera = new PerspectiveCamera();
+    for (let i = 0; i < 200; i++) {
+        const p = constrain({
+            ...views.court,
+            x: 9 * Math.sin(i),
+            y: i * 0.1,
+            z: i * 0.11,
+            distance: i * 0.18,
+            pitch: Math.sin(i * 0.31),
+            yaw: Math.cos(i * 0.72) * 4,
+        });
+        const saved = decodeVisit(encodeVisit(p));
+        assert.equal(saved.inside, true);
+        applyView(camera, saved, 0.45);
+        assert.ok(Math.abs(camera.position.x) <= 8.36);
+        assert.ok(camera.position.y >= 0.83 && camera.position.y < 11);
+        assert.ok(camera.position.z >= 1.69 && camera.position.z < 24);
+    }
+    assert.equal(decodeVisit("court,0,0,862,0,32,6,36"), null);
+    assert.equal(decodeVisit("court,0,0,-1,0,4,0,53"), null);
 });

@@ -161,7 +161,7 @@ body[data-city] #stage.panning {
 .cityTools button {
     font: 23px/1 system-ui;
 }
-#city [aria-pressed="true"] {
+#city button[aria-pressed="true"] {
     color: #191911;
     background: #ffefcd;
 }
@@ -174,7 +174,8 @@ body[data-city] #stage.panning {
 .cityViews {
     display: inline-flex;
     padding: 4px;
-    border-radius: 21px; corner-shape: squircle;
+    border-radius: 21px;
+    corner-shape: squircle;
     gap: 2px;
 }
 #city .cityViews button {
@@ -218,7 +219,7 @@ body[data-city] #stage.panning {
         display: none;
     }
 }
-@media (max-width: 605px) {
+@media (max-width: 710px) {
     .cityTools {
         bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px));
     }
@@ -227,7 +228,7 @@ body[data-city] #stage.panning {
     }
     #city .cityViews button {
         min-width: 44px;
-        padding: 0 clamp(8px, 2.55vw, 14px);
+        padding: 0 clamp(3px, calc(4.1vw - 11px), 13px);
         font-size: 13px;
     }
     #city #cityBack {
@@ -245,7 +246,7 @@ body[data-city] #stage.panning {
     }
     #city .cityViews button {
         font-size: 12px;
-        padding: 0 7px;
+        padding: 0 3px;
     }
     #city #cityBack {
         font-size: 0;
@@ -272,10 +273,10 @@ body[data-city] #stage.panning {
     #city .cityViews button {
         min-width: 44px;
         font-size: 12px;
-        padding: 0 9px;
+        padding: 0 clamp(3px, calc(4vw - 10px), 9px);
     }
 }
-@media (max-height: 475px) and (max-width: 470px) {
+@media (max-height: 475px) and (max-width: 540px) {
     .cityTools {
         display: flex;
         bottom: calc(90px + env(safe-area-inset-bottom));

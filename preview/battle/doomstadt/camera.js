@@ -13,11 +13,23 @@ export const views = {
     skyline: pose([-0.732, 0.104, 2415, 0, 126, 0, 25.1]),
     gate: pose([-0.012, 0.013, 981, 0, 184, 0, 36.4]),
     crown: pose([-0.229, 0.086, 352, 0, 336, 37, 32.1]),
+    court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
     garden: pose([-2.59319, 0.424, 361, 0, 27, -192, 46]),
     map: pose([-0.127, 1.38, 3140, 0, 13, 0, 39.6]),
 };
 
 export function constrain(p) {
+    if (p.inside)
+        return {
+            inside: true,
+            yaw: clamp(p.yaw, -1.32, 1.32),
+            pitch: clamp(p.pitch, -0.58, 0.86),
+            distance: clamp(p.distance, 2.64, 22),
+            x: clamp(p.x, -5.91, 5.91),
+            y: clamp(p.y, 1.23, 8.35),
+            z: clamp(p.z, 0, 6),
+            fov: clamp(p.fov, 32, 61),
+        };
     const fit = min(1, 913 / max(1, hypot(p.x, p.z)));
     return {
         yaw: wrap(p.yaw),
@@ -31,17 +43,23 @@ export function constrain(p) {
 }
 export function encodeVisit(p) {
     const v = constrain(p);
-    return axes.map((k) => Number(v[k].toFixed(5))).join(",");
+    return (
+        (v.inside ? "court," : "") +
+        axes.map((k) => Number(v[k].toFixed(5))).join(",")
+    );
 }
 export function decodeVisit(value) {
+    if (typeof value !== "string") return null;
     if (Object.hasOwn(views, value)) return { ...views[value] };
+    const inside = value.startsWith("court,");
+    if (inside) value = value.slice(6);
     if (
-        typeof value !== "string" ||
-        value.length > 90 ||
+        value.length > 84 ||
         !/^-?\d{1,4}(?:\.\d{1,5})?(?:,-?\d{1,4}(?:\.\d{1,5})?){6}$/.test(value)
     )
         return null;
     const v = pose(value.split(",").map(Number));
+    if (inside) v.inside = true;
     const safe = constrain(v);
     return axes.some((k) => abs(safe[k] - v[k]) > 0.00002) ? null : safe;
 }
@@ -49,6 +67,7 @@ export function between(a, b, fraction) {
     const t = fraction * fraction * (3 - 2 * fraction);
     const p = pose(axes.map((k) => lerp(a[k], b[k], t)));
     p.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * t);
+    if (b.inside) p.inside = true;
     return p;
 }
 function lensAngle(p, aspect) {
@@ -72,7 +91,9 @@ export function translate(
     atX = width / 2,
     atY = height / 2
 ) {
-    const distance = clamp(p.distance / zoom, 65, 4800);
+    const distance = p.inside
+        ? clamp(p.distance / zoom, 2.64, 22)
+        : clamp(p.distance / zoom, 65, 4800);
     const unit =
         (2 * Math.tan((lensAngle(p, width / height) * PI) / 360)) / height;
     const du =
@@ -122,6 +143,22 @@ export function applyView(camera, p, aspect, heights) {
     eye.x += p.x;
     eye.y += p.y;
     eye.z += p.z;
+    camera.aspect = aspect;
+    camera.fov = lensAngle(p, aspect);
+    if (p.inside) {
+        // The visitor stays on the audience side of the dais. These are
+        // physical eye limits, independent of the point being inspected.
+        eye.x = clamp(eye.x, -8.36, 8.36);
+        eye.z = clamp(eye.z, 1.69, 23.2);
+        const steps = clamp((4.83 - eye.z) / 0.41, 0, 7);
+        eye.y = clamp(eye.y, 0.84 + steps * 0.173, 10.61);
+        camera.near = 0.045;
+        camera.far = 85;
+        camera.lookAt(p.x, p.y, p.z);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        return;
+    }
     const r = hypot(eye.x, eye.z);
     // Allow a plan view over the roof and a grazing view along its face.
     // Blend toward the nearest safe surface as the camera approaches it.
@@ -154,8 +191,7 @@ export function applyView(camera, p, aspect, heights) {
         roof + 12,
         gate ? 102 : edge ? 77 : garden ? 82 : 0
     );
-    camera.aspect = aspect;
-    camera.fov = lensAngle(p, aspect);
+    camera.far = 18000;
     camera.near = max(0.7, p.distance * 0.008);
     camera.lookAt(p.x, p.y, p.z);
     camera.updateProjectionMatrix();

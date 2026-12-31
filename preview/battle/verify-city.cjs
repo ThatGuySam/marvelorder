@@ -4,6 +4,36 @@ const out = process.env.CITY_SHOTS;
 async function inspect(page, name) {
     if (out) await page.screenshot({ path: path.join(out, name + ".png") });
 }
+// A material ID that was perspective-interpolated looked correct in
+// Chromium but sparkled in WebKit. Inspect the actual stone, not just GL.
+async function checkMarble(page) {
+    const clip = { x: 482, y: 307, width: 52, height: 84 };
+    const bytes = await page.screenshot({ clip });
+    const stats = await page.evaluate(async (encoded) => {
+        const photo = new Image();
+        photo.src = "data:image/png;base64," + encoded;
+        await photo.decode();
+        const work = document.createElement("canvas");
+        const w = (work.width = photo.width),
+            h = (work.height = photo.height);
+        const ctx = work.getContext("2d");
+        ctx.drawImage(photo, 0, 0);
+        const { data } = ctx.getImageData(0, 0, w, h);
+        let variation = 0,
+            total = 0;
+        for (let i = w; i < w * h; i++) {
+            total += data[4 * i];
+            variation += Math.abs(data[i * 4] - data[(i - w) * 4]);
+        }
+        return {
+            brightness: total / (w * (h - 1)),
+            variation: variation / (w * (h - 1)),
+        };
+    }, bytes.toString("base64"));
+    console.log("Crown", stats);
+    assert.ok(stats.brightness > 110 && stats.brightness < 245);
+    assert.ok(stats.variation < 8);
+}
 const errors = [];
 async function observe(page) {
     await page.addInitScript(() => {
@@ -97,10 +127,11 @@ async function visit(browser, url) {
         await settle(page);
         await inspect(page, "skyline");
         console.log("Handoff", JSON.stringify(await timings(page)));
-        for (const name of ["gate", "crown", "garden", "map"]) {
+        for (const name of ["gate", "crown", "court", "garden", "map"]) {
             await page.click('[data-shot="' + name + '"]');
             await settle(page);
             await inspect(page, "view-" + name);
+            if (name === "crown") await checkMarble(page);
             assert.ok(page.url().includes("city=" + name));
         }
         await page.click("#cityBack");
@@ -131,6 +162,9 @@ async function phone(browser, url) {
         await settle(page);
         await inspect(page, "phone");
         console.log("Phone handoff", JSON.stringify(await timings(page)));
+        await page.click('[data-shot="court"]');
+        await settle(page);
+        await inspect(page, "court-phone");
         await page.click('[data-shot="map"]');
         await settle(page);
         await inspect(page, "map-phone");
@@ -146,6 +180,6 @@ module.exports = async function verifyCity(browser, url) {
     await visit(browser, url);
     await phone(browser, url);
     console.log(
-        "PASS city entry, spoiler controls, five views, history and mobile"
+        "PASS city entry, spoiler controls, six views, history and mobile"
     );
 };

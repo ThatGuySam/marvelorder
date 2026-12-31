@@ -164,9 +164,11 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(point(),1.);}
 export const solidVertex =
     building +
     `
+// Integers identify the material. Interpolating the same number at every
+// vertex can still lose a bit on WebKit and switch finishes on single pixels.
 attribute float finish;
 varying vec3 p, n, local;
-varying vec4 sizeKind;
+flat varying vec4 sizeKind;
 varying vec2 st, wallSpan;
 void main(){
     p=point();
@@ -185,7 +187,7 @@ export const solidFragment =
     types +
     `
 varying vec3 p, n, local;
-varying vec4 sizeKind;
+flat varying vec4 sizeKind;
 varying vec2 st, wallSpan;
 
 uniform sampler2D marble;
