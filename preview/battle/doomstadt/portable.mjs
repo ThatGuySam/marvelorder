@@ -251,11 +251,11 @@ export function exterior(towerOnly = false) {
 // raised just above the slab. The points are in metres down the aisle.
 function inlay() {
     const mesh = carving();
-    const line = (x1, z1, x2, z2, width) => {
+    const line = (x1, z1, x2, z2, width, mat = finish.gold) => {
         const d = Math.hypot(x2 - x1, z2 - z1),
             u = ((z2 - z1) * width) / d,
             v = ((x1 - x2) * width) / d;
-        mesh.face(finish.gold, [
+        mesh.face(mat, [
             [x1 - u, 0.002, z1 - v],
             [x1 + u, 0.002, z1 + v],
             [x2 + u, 0.002, z2 + v],
@@ -269,7 +269,18 @@ function inlay() {
             [8.79, 0.113],
         ])
             line(s * x, -3.5, s * x, 26.5, w);
-    for (let i = -1; i < 4; i++) {
+    for (const side of [-1, 1]) {
+        for (const [offset, width] of [
+            [0.168, 0.046],
+            [0.101, 0.012],
+        ]) {
+            const z = 14.55 + side * offset;
+            line(-10.86, z, 10.86, z, width);
+        }
+    }
+    for (let i = -40; i <= 40; i++)
+        line(0.271 * i, 14.472, 0.271 * i, 14.628, 0.0266, finish.reveal);
+    for (let i = -1; i < 2; i++) {
         const center = 7.2 + 4.9 * i;
         for (const s of [-1, 1]) {
             line(0, center + 0.67 * s, 0, center + 2.45 * s, 0.047);

@@ -94,7 +94,7 @@ footer,
 .links,
 nav,
 .primary,
-.caption a,
+.caption > a,
 .line {
     font-size: 0.88rem;
     font-weight: 580;
@@ -105,7 +105,7 @@ footer a,
 .line,
 .links a,
 .cityFiles a,
-.caption a {
+.caption > a {
     text-decoration: none;
 }
 header,
@@ -115,7 +115,7 @@ footer {
 header a,
 footer a,
 .links a,
-.caption a,
+.caption > a,
 .line {
     padding-block: 12px;
 }
@@ -383,14 +383,14 @@ article:before {
     font-size: 0.96rem;
     max-width: 72ch;
 }
-.caption a,
+.caption > a,
 .line {
     display: inline-block;
     flex: none;
     color: var(--gold);
 }
 .links a:hover,
-.caption a:hover,
+.caption > a:hover,
 .line:hover,
 footer a:hover {
     text-decoration: underline;
@@ -520,7 +520,7 @@ footer span {
     .caption {
         display: block;
     }
-    .caption a {
+    .caption > a {
         margin-top: 0.25rem;
     }
     .caption {

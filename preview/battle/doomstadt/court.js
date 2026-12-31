@@ -122,7 +122,11 @@ float ornament(vec2 uv) {
     float broken=max(edge(x,.047)*step(.64,y),edge(y,.04)*step(.674,x)*step(x,2.53));
     float turn=abs(x-7.16)+y;
     float outer=max(edge(turn-1.28,.042),edge(turn-1.52,.061));
-    return min(1.,bands+seal+diamonds+frame+outer+broken);
+    // The paired rails mark the change from the vestibule to the aisle.
+    float threshold=abs(z-14.55);
+    float rail=edge(threshold-.168,.046)+edge(threshold-.101,.012);
+    float panel=seal+diamonds+frame+outer+broken;
+    return min(1.,bands+(z<14.35?panel:rail));
 }
 void main(){
     vec3 N=normalize(n);
@@ -142,6 +146,15 @@ void main(){
     if(p.z<.5) ao*=1.-.33*lower*crown;
     vec3 V=veining(plane*.243+.04);
     vec3 rock=V*vec3(1.,.978,.921);
+    // The surround is figured more heavily than the upright wall panels.
+    if(mat==MARBLE && p.z<.1 && abs(p.x)<2.4) {
+        vec3 detail=veining(plane*.399-vec2(.9,.43));
+        float fault=1.-smoothstep(.35,.79,detail.r);
+        rock*=1.-.46*fault;
+        rock=mix(rock,rock*vec3(.837,.905,.983),.62);
+        float iron=smoothstep(.039,.19,detail.r-detail.b);
+        rock+=vec3(.153,.039,.012)*fault*iron;
+    }
     float rough=.319;
     bool metal=mat==GOLD||mat==BRASS;
     if(mat==LIGHT || mat==AMBER || mat==MOSAIC || mat==SCREEN){
@@ -167,6 +180,8 @@ void main(){
         rock=mix(rock,tile,.49);
         float grout=max(repeatLine(plane.x*.82,.00187),repeatLine(plane.y*.842,.00274));
         rock*=1.-.295*grout;
+        float cut=edge(abs(p.z-14.55),.078);
+        rock*=1.-.73*cut*repeatLine(p.x/.271,.098);
         float stepDistance=max(p.z-4.4+.098*abs(p.x),abs(p.x)-4.34);
         float edgeDist=min(10.-abs(p.x),p.z+1.79);
         ao*=1.-.62*exp(-max(min(stepDistance,edgeDist),0.)*2.39);

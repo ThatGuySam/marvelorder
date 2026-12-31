@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { studies, plates, concepts } from "./references.js";
 
 const source = "../../docs/research/doomstadt-2026-12-31";
+const city = (name) => `./?city=${studies[name] ?? name}#doomstadt`;
 const pairs = [
     {
         study: "aerial",
@@ -20,7 +21,7 @@ const pairs = [
         study: "gate",
         model: "avenue",
         title: "The south avenue",
-        text: "In the first study, a diamond fills the front of the tower. The closer views show a circle around it. Follow that motif down to the banners and the patterned paving between the pools.",
+        text: `In the first study, a diamond fills the front of the tower. The closer views show a circle around it. Follow that motif down to the <a href="${city("crossing")}">banners and patterned paving</a> between the pools.`,
         conceptAlt:
             "A broad avenue leading from an arched gate to a flared tower.",
         modelAlt:
@@ -40,7 +41,7 @@ const pairs = [
         study: "court",
         model: "court",
         title: "The white court",
-        text: 'The steps, folded curtains and glowing glass come from views of the throne room. The diagonal lines in the <a href="https://s-media.nyc.gov/agencies/lpc/lp/0996.pdf#page=5">Chrysler Building lobby</a> helped us imagine how the inlaid floor might continue down the hall.',
+        text: `Look closely at <a href="${city("tracery")}">the gold lattice on the throne</a>. It picks up the pattern in the windows. The diagonal lines in the <a href="https://s-media.nyc.gov/agencies/lpc/lp/0996.pdf#page=5">Chrysler Building lobby</a> helped us imagine how the inlaid floor might continue down the hall.`,
         conceptAlt: "An empty hall with amber windows and a gold throne.",
         modelAlt:
             "A seven-step dais and diamond-shaped opening reflected in polished marble.",
@@ -69,7 +70,6 @@ const places = [
     ],
 ];
 
-const city = (name) => `./?city=${studies[name] ?? name}#doomstadt`;
 function plate(name, alt, study = false) {
     const file = (study ? "study-" : "render-") + name + ".webp";
     const image = `<img loading="lazy" src="tile-${file}" alt="${alt}" width="960" height="540" />`;

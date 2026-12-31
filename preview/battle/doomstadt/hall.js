@@ -78,8 +78,36 @@ function furniture(mesh) {
     // inlaid high back. The low triangular wings reach beyond the arms.
     box(m.brass, 0, dais, 0, 1.36, 0.078, 1.34, 0.05);
     box(m.reveal, 0, dais + 0.072, 0, 1.19, 0.22, 1.13);
-    for (let i = -15; i <= 15; i++)
-        box(m.brass, i * 0.035, dais + 0.08, 0.57, 0.016, 0.221, 0.023);
+    // Crossed strips stand clear of the shadow behind the pierced apron.
+    for (let i = 0; i < 12; i++) {
+        const x = (i - 5.5) * 0.089,
+            y = dais + 0.19;
+        for (const s of both) {
+            const end = x + s * 0.0445;
+            path(
+                m.brass,
+                [
+                    [x, y - 0.104, 0.58],
+                    [end, y, 0.58],
+                    [x, y + 0.104, 0.58],
+                ],
+                0.013,
+                0.026
+            );
+            path(
+                m.gold,
+                [
+                    [end, y - 0.064, 0.591],
+                    [x, y, 0.591],
+                    [end, y + 0.064, 0.591],
+                ],
+                0.009,
+                0.016
+            );
+        }
+    }
+    for (const s of both)
+        box(m.brass, s * 0.55, dais + 0.076, 0.572, 0.034, 0.228, 0.067);
     box(m.gold, 0, dais + 0.298, 0.021, 1.26, 0.061, 1.24);
     box(m.velvet, 0, dais + 0.359, 0.035, 1.078, 0.213, 1.12, 0.091);
     box(m.brass, 0, dais + 0.565, 0.035, 1.039, 0.014, 1.054, 0.076);
@@ -136,48 +164,193 @@ function furniture(mesh) {
         }
         path(m.gold, front, 0.023, 0.033, true);
         box(m.brass, s * 1.09, dais + 0.675, -0.023, 1.181, 0.03, 1.36);
+        box(m.marble, s * 1.22, dais + 0.7, -0.021, 0.89, 0.036, 1.345, 0.013);
+        rod(
+            m.gold,
+            [s * 0.839, dais + 0.737, 0.631],
+            [s * 1.649, dais + 0.737, 0.631],
+            0.016,
+            0.022
+        );
         box(m.gold, s * 0.702, dais + 0.68, 0, 0.32, 0.102, 1.285, 0.021);
         box(m.velvet, s * 0.696, dais + 0.768, 0, 0.249, 0.04, 1.174, 0.026);
         box(m.brass, s * 0.666, dais, 0.548, 0.167, 0.782, 0.163, 0.025);
     }
-    // Faceted lattice, with the same central lozenge as the tower.
-    const rhomb = (x, y, u, v, z) => [
-        [x, y - v, z],
-        [x + u, y, z],
-        [x, y + v, z],
-        [x - u, y, z],
-    ];
-    const line = (x, y, u, v, w) =>
+    crest(mesh, depth);
+}
+
+// The back is a single large openwork medallion over a tapering pair of
+// bronze leaves. Build the rails as relief, not a repeated printed diamond.
+// All inlay follows the slight rearward tilt of the chair.
+function crest({ rod, face, path }, depth) {
+    const at = ([x, y], lift = 0) => [x, dais + y, depth(dais + y) + lift];
+    const wire = (points, w, lift, mat = m.gold, closed = false) =>
         path(
-            m.gold,
-            rhomb(x, y, u, v, 0).map(([a, b]) => [a, b, depth(b) + 0.026]),
+            mat,
+            points.map((p) => at(p, lift)),
             w,
-            0.054,
-            true
+            w * 1.42,
+            closed
         );
-    for (let i = 0; i < 8; i++) {
-        const y = dais + 0.736 + i * 0.225;
-        line(0, y, 0.206, 0.126, 0.023);
-        line(0, y, 0.106, 0.065, 0.012);
+    const leaf = (points, mat, lift) =>
+        face(
+            mat,
+            points.map((p) => at(p, lift))
+        );
+    const y = 2.115;
+    const lozenge = (w, h, center = y, x = 0) => [
+        [x, center - h],
+        [x + w, center],
+        [x, center + h],
+        [x - w, center],
+    ];
+    // A darker chased recess between the two polished edges.
+    leaf(lozenge(0.425, 0.345), m.reveal, 0.022);
+    leaf(lozenge(0.374, 0.298), m.marble, 0.038);
+    wire(lozenge(0.419, 0.34), 0.023, 0.041, m.gold, true);
+    wire(lozenge(0.37, 0.293), 0.02, 0.06, m.gold, true);
+    wire(lozenge(0.303, 0.233), 0.016, 0.067, m.brass, true);
+    const ribs = [
+        [
+            [0.0, 0.225],
+            [0.098, 0.085],
+            [0.277, 0],
+            [0.098, -0.085],
+            [0, -0.225],
+        ],
+        [
+            [0.15, 0.116],
+            [0.154, -0.116],
+        ],
+        [
+            [0, 0.133],
+            [0.107, 0.189],
+        ],
+        [
+            [0, -0.133],
+            [0.107, -0.189],
+        ],
+        [
+            [0.0, 0],
+            [0.23, 0.066],
+        ],
+        [
+            [0.0, 0],
+            [0.23, -0.066],
+        ],
+        [
+            [0.207, 0.0],
+            [0.289, 0.11],
+        ],
+        [
+            [0.207, 0.0],
+            [0.289, -0.11],
+        ],
+    ];
+    for (const s of both) {
+        for (const points of ribs)
+            wire(
+                points.map(([x, d]) => [x * s, y + d]),
+                0.016,
+                0.084
+            );
+        // Chevrons on the two uprights run into a central spire.
+        const side = (p) => p.map(([x, k]) => [x * s, k]);
+        wire(
+            side([
+                [0.246, 0.565],
+                [0.239, 1.945],
+                [0.239, 2.524],
+            ]),
+            0.022,
+            0.013
+        );
+        wire(
+            side([
+                [0.226, 2.32],
+                [0.221, 2.545],
+            ]),
+            0.014,
+            0.032
+        );
+        wire(
+            side([
+                [0.036, 0.579],
+                [0.044, 1.523],
+                [0.205, 1.712],
+                [0.205, 1.81],
+            ]),
+            0.031,
+            0.026
+        );
+        wire(
+            side([
+                [0.122, 0.607],
+                [0.122, 1.428],
+                [0.205, 1.536],
+            ]),
+            0.018,
+            0.018
+        );
+        wire(
+            side([
+                [0.211, 0.59],
+                [0.209, 1.471],
+            ]),
+            0.022,
+            0.018
+        );
+        for (let i = 0; i < 3; i++) {
+            const start = 1.32 + i * 0.174;
+            wire(
+                side([
+                    [0.206, start],
+                    [0.17, start + 0.045],
+                    [0.206, start + 0.092],
+                ]),
+                0.013,
+                0.041,
+                m.gold
+            );
+        }
+        wire(
+            side([
+                [0.028, 1.696],
+                [0.089, 1.742],
+                [0.057, 1.789],
+                [0.169, 1.859],
+            ]),
+            0.016,
+            0.054
+        );
+        // Chased pins set into the two slim bands of veined stone.
+        for (let i = 0; i < 15; i++) {
+            const cy = 0.65 + i * 0.126;
+            const cx = s * (0.357 - i * 0.0029);
+            leaf(lozenge(0.016, 0.031, cy, cx), m.brass, 0.01);
+            wire(lozenge(0.017, 0.031, cy, cx), 0.006, 0.019, m.gold, true);
+        }
     }
-    const y = crown - 0.486;
-    face(m.brass, rhomb(0, y, 0.428, 0.313, -0.312));
-    for (const k of [1, 0.865, 0.627, 0.389])
-        path(
-            m.gold,
-            rhomb(0, y, 0.415 * k, 0.298 * k, -0.28),
-            0.028,
-            0.065,
-            true
-        );
-    for (const s of both)
-        rod(
-            m.gold,
-            [s * 0.245, dais + 0.573, -0.304],
-            [s * 0.238, crown, -0.42],
-            0.026,
-            0.05
-        );
+    wire(
+        [
+            [0, y - 0.269],
+            [0, y + 0.265],
+        ],
+        0.018,
+        0.095
+    );
+    wire(lozenge(0.093, 0.086), 0.015, 0.105, m.gold, true);
+    leaf(lozenge(0.073, 0.064), m.brass, 0.113);
+    wire(
+        [
+            [0, 1.778],
+            [0, 1.545],
+        ],
+        0.013,
+        0.055
+    );
+    wire(lozenge(0.047, 0.072, 1.63), 0.019, 0.064, m.gold, true);
+    rod(m.gold, at([0, y], 0.106), at([0, y], 0.156), 0.069, 0.069, 8, 0.27);
 }
 
 function surround(mesh) {

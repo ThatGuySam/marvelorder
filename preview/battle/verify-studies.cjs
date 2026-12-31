@@ -43,7 +43,7 @@ async function frames(page) {
     for (const [file, dx, dy] of result.images)
         assert.deepEqual([dx, dy], [0, 0], file);
     const { decodeVisit } = await import("./doomstadt/camera.js");
-    assert.equal(result.urls.length, 11);
+    assert.equal(result.urls.length, 13);
     for (const href of result.urls) {
         const url = new URL(href);
         assert.equal(url.hash, "#doomstadt");
@@ -167,7 +167,7 @@ module.exports = async function verifyStudies(browser, url) {
             ),
             0
         );
-        const link = page.locator(".caption a").first();
+        const link = page.locator(".caption > a").first();
         const sample = new URL(
             await link.evaluate((a) => a.href)
         ).searchParams.get("city");
@@ -196,6 +196,6 @@ module.exports = async function verifyStudies(browser, url) {
     await fallback(browser, url, { javaScriptEnabled: false });
     await fallback(browser, url, {});
     console.log(
-        "Gallery: 15 plates, 11 visits, 4 layouts, touch, mouse, keyboard, 3D link, no-JS and no-WebGL fallbacks passed."
+        "Gallery: 15 plates, 13 visits, 4 layouts, touch, mouse, keyboard, 3D link, no-JS and no-WebGL fallbacks passed."
     );
 };

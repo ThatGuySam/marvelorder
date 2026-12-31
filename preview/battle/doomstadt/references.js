@@ -5,6 +5,7 @@ export const studies = {
     avenue: "-0.114,-0.088,814,55,141,48,39.14",
     terrace: "0.37,-0.037,764,0,195,0,36.61",
     crossing: "0.28,0.35,84,-16,9,396,45",
+    tracery: "court,0.05,0.083,4.72,0.04,2.61,0.009,38",
 };
 export const plates = {
     skyline: {},
