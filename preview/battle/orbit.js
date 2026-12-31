@@ -756,9 +756,9 @@ try {
         tex
     );
     const gl = renderer.getContext();
-    let pendingDraw;
+    let pendingDraw, cityStarted;
     canvas.addEventListener("webglcontextrestored", () => {
-        pendingDraw = null;
+        pendingDraw = cityStarted = null;
         city.restored();
         dirty = true;
     });
@@ -789,14 +789,19 @@ try {
                 gl.clientWaitSync(pendingDraw, 0, 0) === gl.TIMEOUT_EXPIRED
             )
                 return;
+            if (cityStarted != null && city.visible && !document.hidden)
+                city.complete(performance.now() - cityStarted);
+            cityStarted = null;
             gl.deleteSync(pendingDraw);
             pendingDraw = null;
         }
         if (city.visible) {
+            const start = performance.now();
             if (city.frame(ms, exportStill)) {
+                cityStarted = start;
                 previous = ms;
                 pendingDraw = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-                exportStill = null;
+                if (city.settled) exportStill = null;
             }
             return;
         }

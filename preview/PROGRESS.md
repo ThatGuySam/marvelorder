@@ -1808,3 +1808,11 @@ q30570 and q30572 exercised four live visits in each engine. The first three sha
 q30582 and q30586 passed the new cache test on the local build. q30563 captured the gallery's 3D link before the four samples had settled. q30580 isolated a second difference to a photograph's gold hover outline. The checks now use the same settled view for gallery links and place the cursor in the margin before a scroll. q30588, q30590 and q30591 matched all 32 WebKit captures pixel for pixel between the local and live builds, covering eight city views, the two dusk views, five phone views, the gallery at four widths and its interactive aerial. No runtime changes were needed.
 
 The next useful comparison would be a new front or side view from the film, especially one showing the back of the tower. Use the camera list in the source guide to line up the approach first. Physical iPhone timing remains unmeasured.
+
+## Dec 31 · Adaptive Doomstadt rendering
+
+Doomstadt now uses elapsed time through the existing WebGL fence to choose its resolution during a visit. It starts one tier higher and increases quality during a smooth orbit. Two preview frames after motion inform the final resolution, up to 4K. Four or eight samples refine the view, then drawing stops. The city keeps the prior lower limits after a lost context. The globe, cache lifetime and downloaded models are unchanged.
+
+q30654 passed 105 tests. q30656 and q30658 found no corner issues. q30655 built the page. q30659 and q30661 verified progressive refinement, idle behavior, motion and sharing in Chromium and WebKit. Both reached 1170 × 2532 in an emulated 390 × 844 phone viewport. Desktop WebKit reached 3840 × 2160 throughout. Chromium reached 2718 × 1529 on entry and 3840 × 2160 in the hall. These timings reflect the test host, not physical phone performance.
+
+q30662 found no layout faults at 390 and 1280 px. q30664 and q30665 passed delayed loading, Data Saver and context recovery in both engines. Next, publish only the Battleworld routes over version 7fd797de-c317-4b6b-93c0-70c95e8e64ab and compare the deployed files and browser results.

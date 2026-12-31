@@ -366,6 +366,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         camera,
         ready,
         render,
+        present: optical.present,
         interiorFocus(u, v) {
             const ray = new T.Raycaster();
             ray.setFromCamera({ x: u * 2 - 1, y: 1 - v * 2 }, camera);

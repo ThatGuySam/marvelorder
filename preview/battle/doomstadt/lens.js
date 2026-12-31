@@ -111,6 +111,10 @@ const samples = [
     [0.375, 0.125],
     [-0.125, 0.375],
     [-0.375, -0.125],
+    [-0.125, -0.375],
+    [0.375, -0.125],
+    [0.125, 0.375],
+    [-0.375, 0.125],
 ];
 export function lens(renderer, camera, sun) {
     const stage = new T.Scene(),
@@ -251,6 +255,10 @@ export function lens(renderer, camera, sun) {
     }
     return {
         draw,
+        present() {
+            quad.material = copy;
+            renderer.render(stage, screen);
+        },
         async prepare(scene) {
             // WebGL compiles different programs for screen and offscreen color.
             // Keep the globe's target active outside each synchronous call.

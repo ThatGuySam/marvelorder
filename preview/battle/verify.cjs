@@ -1472,6 +1472,11 @@ server.listen(0, "127.0.0.1", async () => {
         const origin = live
             ? "https://marvelorder.com/battleworld/"
             : "http://127.0.0.1:" + server.address().port + "/";
+        if (process.argv.includes("--quality")) {
+            return await require("./verify-quality.cjs")(
+                browser, live ? origin : origin + "battleworld/"
+            );
+        }
         if (process.argv.includes("--studies")) {
             return await require("./verify-studies.cjs")(
                 browser,

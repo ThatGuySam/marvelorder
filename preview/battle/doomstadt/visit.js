@@ -1,4 +1,5 @@
 import { generate, makeCity, prepareTextures } from "./view.js";
+import { quality } from "./quality.js";
 import { controls } from "./controls.js";
 import {
     applyView,
@@ -32,9 +33,20 @@ export function cityVisit({
     const network = navigator.connection;
     const conserve = network?.saveData || /2g|3g/.test(network?.effectiveType);
     let renderer, releaseGlobe, load, inputs, world, heights, connect, resolve;
+    let detail;
     const graphics = new Promise((done) => {
         connect = (globe) => {
             renderer = globe;
+            const gl = renderer.getContext();
+            detail = quality(
+                small,
+                Math.min(
+                    renderer.capabilities.maxTextureSize,
+                    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+                    ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)
+                ),
+                navigator.deviceMemory <= 2
+            );
             done();
         };
     });
@@ -51,11 +63,10 @@ export function cityVisit({
         shot = "skyline",
         flight,
         moveUntil = 0,
-        dirty = true,
-        sample = 0;
+        dirty = true;
     const invalidate = () => {
         dirty = true;
-        sample = 0;
+        detail?.restart();
     };
 
     function terrain() {
@@ -386,7 +397,7 @@ export function cityVisit({
     function frame(ms, stamp) {
         if (
             !visible ||
-            (!dirty && !flight && !turning && sample >= 4 && !stamp)
+            (!dirty && !flight && !turning && detail.done && !stamp)
         )
             return false;
         try {
@@ -404,27 +415,32 @@ export function cityVisit({
             }
             if (turning && !flight && !stamp) turn(ms);
             const moving = !stamp && (flight || turning || ms < moveUntil);
-            const budget = moving
-                ? small
-                    ? 390000
-                    : 760000
-                : small
-                  ? 1536000
-                  : 2840000;
-            const ratio = Math.min(
-                devicePixelRatio,
-                small ? 2 : 2.25,
-                Math.sqrt(budget / (innerWidth * innerHeight))
-            );
-            if (renderer.getPixelRatio() !== ratio) {
-                renderer.setPixelRatio(ratio);
-                invalidate();
-            }
-            applyView(world.camera, pose, innerWidth / innerHeight, heights);
             if (!dirty && moving) return false;
-            dirty = false;
-            world.render(moving ? -1 : Math.min(sample, 3), pose.inside, dark);
-            if (!moving) sample++;
+            const pass = detail.next(
+                ms,
+                moving,
+                innerWidth,
+                innerHeight,
+                devicePixelRatio,
+                !!stamp
+            );
+            if (!pass && !stamp) return false;
+            if (pass) {
+                if (renderer.getPixelRatio() !== pass.ratio)
+                    renderer.setPixelRatio(pass.ratio);
+                applyView(
+                    world.camera,
+                    pose,
+                    innerWidth / innerHeight,
+                    heights
+                );
+                dirty = false;
+                world.render(pass.index, pose.inside, dark);
+            } else {
+                // The browser may discard its canvas between frames.
+                // Copy the complete accumulation for sharing without jitter.
+                world.present();
+            }
             if (stage.ariaBusy === "false") {
                 stage.removeAttribute("aria-busy");
                 performance.mark("doomstadt-frame");
@@ -434,7 +450,7 @@ export function cityVisit({
                     "doomstadt-frame"
                 );
             }
-            if (stamp)
+            if (stamp && !pass)
                 stamp(canvas, {
                     frame: {
                         left: 0,
@@ -474,7 +490,14 @@ export function cityVisit({
         get state() {
             return active ? shot || encodeVisit(flight?.to || pose) : null;
         },
+        complete(ms) {
+            detail.complete(ms);
+        },
+        get settled() {
+            return detail.done;
+        },
         restored() {
+            detail.recover();
             world?.restore();
             invalidate();
         },
