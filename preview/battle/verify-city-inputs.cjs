@@ -159,14 +159,15 @@ async function interaction(browser, url, { observe, inspect }) {
         assert.ok(await play.isVisible());
         assert.equal(await play.getAttribute("aria-pressed"), "false");
         await play.click();
-        await page.waitForFunction(
-            () => !document.querySelector("[data-shot][aria-pressed=true]")
-        );
+        const skyline = page.locator('[data-shot="skyline"]');
+        await page.waitForTimeout(800);
+        assert.equal(await skyline.getAttribute("aria-pressed"), "true");
         assert.equal(await play.getAttribute("aria-pressed"), "true");
         assert.equal(savedView(page), "skyline");
         const paused = await camera(page, () => play.click());
         assert.equal(await play.getAttribute("aria-pressed"), "false");
-        assert.ok(paused[0] > -0.738);
+        assert.equal(await skyline.getAttribute("aria-pressed"), "true");
+        assert.ok(paused[0] > -0.738 && paused[0] < -0.72);
         assert.equal(paused[2], 2296);
         await play.click();
         await page.mouse.click(536, 343);

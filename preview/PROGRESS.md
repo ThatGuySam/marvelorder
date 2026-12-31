@@ -1868,3 +1868,11 @@ Tower places the full monument against the daylight sun. Jewel looks down past t
 q30963 built the revised framing after a first pass cropped the jewel on phones. q30964 passed 107 tests and q30965 checked corners. q30968 checked the direct Tower link, repeated selection of both presets from pause, phone and desktop framing, manual lighting, 15 layouts and touch and keyboard controls. Next verify the WebKit orbit checks and layout scan, then publish the Battleworld Worker if approved.
 
 q30970 found no layout faults at 390 and 1280 px. q30972 passed WebKit across all ten views, automatic orbit, reduced motion, dusk, sharing and history. Deployment pending separate approval.
+
+## Dec 31 · Slow default orbit and persistent view selection
+
+Opening any named city view starts orbit at 0.0000093 radians per millisecond, 30% of the previous rate. Reduced motion and exact camera links start stationary. Play or pause now persists across all ten buttons, including Tower and Jewel. The pressed button follows the last selection through flights, orbits and manual corrections. The shared camera still records the precise angle.
+
+q30984 built the combined camera update. q30987 checked corners and ran the Battleworld tests. q30989 confirmed live version ef68bf5c-ee6c-4c3c-8c84-2398d9664be3. Sam approved publishing both camera changes together after browser checks. Next check the controls and layouts, then deploy only preview/battle/wrangler.jsonc and verify the live orbit.
+
+q30986 passed Chromium controls, 15 layouts, ten views, selected buttons through flight and orbit, pause and reduced motion. q30988 cleared the 390 and 1280 px layout scans. All 107 tests passed. Ready to publish.

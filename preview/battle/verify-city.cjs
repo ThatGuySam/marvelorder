@@ -189,6 +189,13 @@ async function visit(browser, url) {
         await page.click("#enterCity");
         await page.click("#allow");
         await settle(page);
+        const play = page.locator("#cityOrbit");
+        const selected = () => page.locator("[data-shot][aria-pressed=true]").getAttribute("data-shot");
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
+        assert.equal(await selected(), "skyline");
+        await play.click();
+        await settle(page);
+        assert.equal(await selected(), "skyline");
         await inspect(page, "skyline");
         console.log("Handoff", JSON.stringify(await timings(page)));
         const day = await page.evaluate(() => lightProbe);
@@ -268,17 +275,14 @@ async function visit(browser, url) {
         await settle(page);
         assert.ok(page.url().includes("city=map"));
         console.log("History", JSON.stringify(await timings(page)));
-        const play = page.locator("#cityOrbit");
         assert.equal(await page.locator("[data-shot]").last().getAttribute("data-shot"), "court");
-        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
         for (const name of ["tower", "jewel", "gate", "court", "garden"]) {
             await page.click("[data-shot=" + name + "]");
             assert.equal(await play.getAttribute("aria-pressed"), "true");
-            await page.waitForFunction(
-                () => !document.querySelector("[data-shot][aria-pressed=true]"),
-                null,
-                { timeout: 4000 }
-            );
+            assert.equal(await selected(), name);
+            await settle(page);
+            assert.equal(await selected(), name);
             assert.equal(await play.getAttribute("aria-pressed"), "true");
         }
         await page.click("#cityDusk");
@@ -287,8 +291,10 @@ async function visit(browser, url) {
         await page.waitForFunction(() => location.search.includes("328,") || location.search.includes("328%2C"));
         const garden = new URL(page.url()).searchParams.get("city").split(",").map(Number);
         assert.ok(garden[0] > -2.637 && garden[2] === 328);
+        assert.equal(await selected(), "garden");
         await page.click('[data-shot="jewel"]');
-        assert.equal(await play.getAttribute("aria-pressed"), "true");
+        assert.equal(await selected(), "jewel");
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
         assert.equal(await page.getAttribute("#cityDusk", "aria-pressed"), "true");
         console.log("PASS orbit through flight, throne, exterior and lighting change");
     } finally {

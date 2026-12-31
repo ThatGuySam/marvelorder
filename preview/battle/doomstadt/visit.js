@@ -62,7 +62,7 @@ export function cityVisit({
     let dark = false;
     const cycle = daylightCycle();
     let pose = views.skyline,
-        shot = "skyline",
+        namedPose = "skyline",
         flight,
         moveUntil = 0,
         dirty = true;
@@ -187,15 +187,14 @@ export function cityVisit({
         } else flight = { from: pose, to, duration, start: performance.now() };
         invalidate();
     }
-    function highlight(name) {
-        if (shot === name && !active) return;
-        shot = name;
+    // The button remembers the last choice. Only the URL needs to know
+    // when the camera has moved away from the exact preset coordinates.
+    function selectView(name) {
+        namedPose = name;
         for (const btn of document.querySelectorAll("[data-shot]")) {
             btn.ariaPressed = String(btn.dataset.shot === name);
         }
     }
-    // Only the two recording presets opt into motion. Manual and shared
-    // camera coordinates stay still until the visitor presses play.
     const play = $("#cityOrbit");
     let turning = false,
         turnTime = 0,
@@ -229,10 +228,6 @@ export function cityVisit({
         play.title = "Pause orbit";
         invalidate();
     }
-    function orbitPreset(name) {
-        if (!reduced.matches && !turning && (name === "tower" || name === "jewel"))
-            beginOrbit();
-    }
     play.onclick = () => {
         if (!visible) return;
         if (turning) pauseOrbit();
@@ -244,8 +239,8 @@ export function cityVisit({
         const dt = Math.max(0, Math.min(83, ms - turnTime));
         if (!dt) return;
         turnTime = ms;
-        if (shot) highlight(null);
-        const speed = 0.000031 * Math.min(1, pose.distance / 65);
+        namedPose = null;
+        const speed = 0.0000093 * Math.min(1, pose.distance / 65);
         let yaw = pose.yaw + dt * speed;
         if (pose.inside) {
             hallPhase += (dt * speed) / arc;
@@ -274,8 +269,7 @@ export function cityVisit({
     };
     function choose(name) {
         if (!visible || !Object.hasOwn(views, name)) return;
-        highlight(name);
-        orbitPreset(name);
+        selectView(name);
         const next = views[name];
         showStudy(dark, next.inside);
         if (!!pose.inside !== !!next.inside) {
@@ -299,7 +293,7 @@ export function cityVisit({
     function steer(to) {
         if (!visible) return;
         pauseOrbit();
-        if (shot) highlight(null);
+        namedPose = null;
         flight = null;
         pose = to;
         moveUntil = performance.now() + 128;
@@ -310,7 +304,7 @@ export function cityVisit({
         if (pose.inside) {
             const point = world.interiorFocus(u, v);
             if (point) {
-                highlight(null);
+                namedPose = null;
                 fly(
                     constrain({
                         ...pose,
@@ -328,7 +322,7 @@ export function cityVisit({
         const point = focusAt(world.camera, heights, u, v);
         if (!point) return;
         const distance = pose.distance * 0.42;
-        highlight(null);
+        namedPose = null;
         fly(
             constrain({
                 ...pose,
@@ -370,7 +364,7 @@ export function cityVisit({
         performance.mark("doomstadt-enter");
         active = true;
         visible = false;
-        highlight(Object.hasOwn(views, name) ? name : null);
+        selectView(Object.hasOwn(views, name) ? name : null);
         const destination = decodeVisit(name) || views.skyline;
         pose = destination;
         showStudy(earlier, pose.inside);
@@ -409,7 +403,8 @@ export function cityVisit({
             releaseGlobe();
             performance.mark("doomstadt-start");
             visible = true;
-            orbitPreset(name);
+            // Respect paused, precisely framed camera links and reduced motion.
+            if (namedPose && !reduced.matches) beginOrbit();
             if (!reduced.matches && name === "skyline") {
                 pose = { ...destination, pitch: 0.31, distance: 3160, fov: 31 };
                 fly(destination, 795);
@@ -526,7 +521,7 @@ export function cityVisit({
             return active && dark && !pose.inside;
         },
         get state() {
-            return active ? shot || encodeVisit(flight?.to || pose) : null;
+            return active ? namedPose || encodeVisit(flight?.to || pose) : null;
         },
         complete(ms) {
             detail.complete(ms);
