@@ -1830,3 +1830,7 @@ The daytime composition stays unchanged. Dusk uses a west-northwest bearing abou
 q30694 built the page. q30696 passed 105 tests. q30697 and q30701 passed the Chromium and WebKit city checks including WebGL sunlight and shadow matrix changes, daylight restoration, orbit through the throne room and all eight views. The corner tool rejects HTML as a directory. q30702 and q30703 checked supported files and the associated city stylesheet. Next, verify the updated manual controls and layouts, deploy the Battleworld routes and check the live views.
 
 q30704 and q30706 passed the two input suites and 15 layouts per engine. q30708 found no layout issues on the throne room at 390 and 1280 px. q30705 confirmed the current version is c201a648-a96e-485d-829d-729558e0c724 before publishing.
+
+q30709 published 4d3ee1a as 993b6b25-5774-45f1-8583-2845c258ed3d on the two Battleworld routes. Changed assets are index.html and orbit.js.
+
+q30710 confirmed the [western view](https://marvelorder.com/battleworld/?city=1.16,0.065,2296,0,119,0,24.78&tower=dark#doomstadt) shows the sun just above the ridge, left of the tower. q30711 matched all 56 files. q30712 and q30713 passed the live Chromium and WebKit tests for orbit across views, lighting direction, restored shadows, navigation, mobile layouts and downloads. No release work remains.
