@@ -3,7 +3,13 @@ import test from "node:test";
 import { plan, HEIGHT, RADIUS, surface } from "./doomstadt/plan.js";
 import { forms } from "./doomstadt/forms.js";
 import { ARENA, MARKET } from "./doomstadt/dimensions.js";
-import { buildCity } from "./doomstadt/worker.js";
+import { readFileSync } from "node:fs";
+import { buildCity as model } from "./doomstadt/model.js";
+import { columns, rows, highGround } from "./doomstadt/relief.js";
+const relief = readFileSync(
+    new URL("./doomstadt/assets/tatra.bin", import.meta.url)
+);
+const buildCity = (small) => model(small, relief);
 import { cell, size, span } from "./doomstadt/light.js";
 
 test("The palace and four avenues survive both geometry budgets", () => {
@@ -140,6 +146,15 @@ test("The World Tree has finite, indexed branches and independent leaf clusters"
     const leaves = data.trees.filter((v, i) => i % 8 === 5 && v === 4);
     assert.ok(leaves.length >= 128);
 });
+test("The scaled relief augments the far ridges without changing the navigable valley", () => {
+    assert.equal(relief.length, columns * rows);
+    assert.ok(relief.some((h) => h > 233));
+    assert.equal(highGround(relief, 4100, -3100, 5140, 58), 58);
+    const land = buildCity(true).land;
+    const heights = land.positions.filter((v, i) => i % 3 === 1);
+    const peak = heights.reduce((h, v) => Math.max(h, v), 0);
+    assert.ok(peak > 880 && peak < 1500, peak + "m mountain silhouette");
+});
 test("Every index on both mountain meshes lands on a vertex, with outward slopes", () => {
     for (const small of [true, false]) {
         const {
@@ -148,6 +163,13 @@ test("Every index on both mountain meshes lands on a vertex, with outward slopes
         assert.ok(positions.every(Number.isFinite));
         assert.ok(indices.every((v) => v * 3 + 2 < positions.length));
         assert.ok(trees.length >= 10000 * 8);
+        assert.ok(trees.every(Number.isFinite));
+        const exposures = trees
+            .filter((v, i) => i % 8 === 7)
+            .map((v) => 2 * Math.abs(v - 0.5));
+        assert.ok(
+            exposures.some((v) => v >= 0.95) && exposures.some((v) => v < 0.2)
+        );
         for (let i = 0; i < indices.length; i += 3) {
             const a = 3 * indices[i],
                 b = 3 * indices[i + 1],
@@ -323,4 +345,15 @@ test("The throne room fits its walls and keeps the visitor in front of the steps
     }
     assert.equal(decodeVisit("court,0,0,862,0,32,6,36"), null);
     assert.equal(decodeVisit("court,0,0,-1,0,4,0,53"), null);
+});
+test("The opening projection keeps the aerial silhouette and the palace centered", () => {
+    const camera = new PerspectiveCamera();
+    applyView(camera, views.skyline, 1050 / 590, new Uint16Array(size * size));
+    const crown = new Vector3(0, HEIGHT, 0).project(camera);
+    const plinth = new Vector3(0, 36, 0).project(camera);
+    // In the uncropped reference the roof and the deck are about 125
+    // and 348 pixels down the 590 px frame. X is recentered for orbit.
+    assert.ok(Math.abs(crown.x) < 0.001);
+    assert.ok(Math.abs((1 - crown.y) * 295 - 125) < 9);
+    assert.ok(Math.abs((1 - plinth.y) * 295 - 348) < 9);
 });

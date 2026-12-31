@@ -33,13 +33,13 @@ vec2 sphere(vec3 d) {
 vec3 overcast(vec3 d,vec3 clear,float lod) {
     float a=atan(d.z,d.x)-atan(sun.z,sun.x);
     float x=fract(a/TAU+.5)-.5;
-    vec2 uv=vec2(x*4.91+.51,(asin(clamp(d.y,-1.,1.))-asin(sun.y))*1.49+.505);
+    vec2 uv=vec2(x*5.61+.488,(asin(clamp(d.y,-1.,1.))-asin(sun.y))*3.07+.466);
     float edge=min(uv.x,1.-uv.x);
-    float alpha=smoothstep(.01,.189,edge)*(1.-smoothstep(.55,.988,uv.y))*smoothstep(.04,.29,uv.y)*coverMix;
+    float alpha=smoothstep(.01,.189,edge)*(1.-smoothstep(.69,.97,uv.y))*smoothstep(.04,.29,uv.y)*coverMix;
     vec3 cloudsRgb=textureLod(clouds,clamp(uv,0.,1.),lod).rgb;
     // Restore the extra stops in the bright lining before tone mapping.
     vec3 p=cloudsRgb*cloudsRgb;
-    vec3 front=mix(p,vec3(luma(p)),.26)*(.45+.16*luma(p)+1.96*pow(luma(p),8.));
+    vec3 front=mix(p,vec3(luma(p)),.19)*(.327+.17*luma(p)+2.49*pow(luma(p),7.));
     return mix(clear,front,alpha);
 }
 vec3 skyAt(vec3 d,float roughness) {
@@ -57,9 +57,13 @@ vec3 atmosphere(vec3 p,vec3 dir,vec3 color) {
     vec2 density=exp(-max(alt,vec2(0.))/590.);
     float od=(density.x+density.y)*distanceToEye*.000064*smoothstep(460.,5100.,distanceToEye);
     float far=smoothstep(3000.,12000.,length(p.xz));
-    od+=far*1.8;
+    // Lower, backlit air lies thick in the passes while the long
+    // faces above the treeline retain some contrast.
+    float high=smoothstep(250.,870.,p.y);
+    od+=far*mix(1.39,.27,high);
+    od*=1.-.19*high;
     float forward=pow(max(0.,dot(dir,sun)),26.);
-    vec3 haze=mix(vec3(.113,.18,.293),horizon(dir),.037+.22*forward);
+    vec3 haze=mix(vec3(.113,.18,.293),horizon(dir),.052+.182*forward);
     return mix(color,haze,1.-exp(-od));
 }
 // Same square-root encoding as the sky keeps highlights for the lens
@@ -101,7 +105,7 @@ void main(){
     float edge=1.-smoothstep(.8*disc-fwidth(sep),disc+fwidth(sep),sep);
     float r=sep/disc;
     color+=vec3(22.,13.,4.)*edge*(1.-.35*square(min(r,1.)))+
-        vec3(2.7,1.65,.64)*exp(-r*.43)+vec3(.84,.46,.17)*exp(-r*.10);
+        vec3(2.7,1.65,.64)*exp(-r*.43)+vec3(.61,.36,.14)*exp(-r*.13);
     gl_FragColor=vec4(film(color*.86),1.);
 }`;
 
@@ -451,9 +455,9 @@ void main(){
     }
     vec3 gloss=(mirror*(.47+.53*ao)+beam*vec3(1.4,1.,.64)*(highlight+disk*3.6));
     // Wet polished flagstones and pale roofs catch the low, obscured sun.
-    float glint=smoothstep(.2,.94,N.y)*pow(max(dot(R,sun),.0),66.);
+    float glint=smoothstep(.2,.94,N.y)*pow(max(dot(R,sun),.0),46.);
     if(mat==WALK || mat==ROOF || mat==STONE || mat==STAIR){
-        outgoing+=glint*vec3(2.58,1.89,1.27)*beam*(.54+seed);
+        outgoing+=glint*vec3(3.74,2.71,1.52)*beam*(.67+seed);
     }
     outgoing+=gloss*mix(vec3(spec+(.9-spec)*fresnel*(1.-rough)),color,metal);
     gl_FragColor=vec4(film(atmosphere(p,eye,outgoing)*.88),1.);
@@ -476,11 +480,21 @@ void main(){
     vec3 N=normalize(n);
     vec3 a=texture2D(forest,p.xz/315.).rgb;
     vec3 b=texture2D(forest,mat2(.71,-.71,.71,.71)*p.xz/647.).rgb;
-    float stony=smoothstep(.14,.78,1.-N.y)+smoothstep(260.,590.,p.y)*.48;
+    // Use the same two octaves for canopy and scree so the transition
+    // between the forest and the rock follows the disturbed slope.
+    vec2 outcrop=p.xz+vec2(.28,-.56)*p.y;
+    vec3 crag=texture2D(forest,outcrop/1310.).rgb;
+    float scar=(crag.g-.29)*.69+(a.r-.29)*.36;
+    float cold=smoothstep(385.,694.,p.y+scar*342.);
+    float stony=smoothstep(.043,.29,1.-N.y+scar*.61)+cold;
     float mottling=clamp((a.g*.6+b.g*.4)-.26,-.28,.56);
     vec3 forestColor=mix(vec3(.079,.094,.026),mix(a*a,b*b,.31),forestLoaded);
     forestColor*=vec3(.63,.53,.59);
-    vec3 mountain=mix(forestColor,vec3(.238,.216,.19)*(.65+mottling),min(1.,stony));
+    vec3 stone=vec3(.196,.192,.19)*(.71+1.47*mottling+.82*scar);
+    float crust=smoothstep(638.,821.,p.y+scar*457.+(N.y-.85)*430.);
+    float drift=smoothstep(.21,.54,crag.g+.21*a.r+.19*b.g);
+    stone=mix(stone,vec3(.677,.749,.822),crust*drift);
+    vec3 mountain=mix(forestColor,stone,min(1.,stony));
     float r=length(p.xz);
     bool crosswise=abs(p.x)>abs(p.z);
     float side=crosswise?p.z:p.x;
@@ -495,7 +509,11 @@ void main(){
     dust*=.82+.43*a.g+.24*b.g-.11*smoothstep(.09,.78,delta/width);
     mountain=mix(mountain,dust,road);
     float beam=sunVisibility(p,N)*mix(.66,1.,smoothstep(.05,.68,dot(N,key)));
-    vec3 color=mountain*directLight(N,beam,.87);
+    float lightCloud=smoothstep(.155,.51,texture2D(forest,p.xz/4160.).g);
+    vec3 color=mountain*directLight(N,beam*(.4+.61*lightCloud),.79);
+    vec3 sideLight=normalize(vec3(.946,.36,.702));
+    color+=cold*mountain*(.047+.679*max(0.,dot(N,sideLight)))*vec3(.85,.9,1.);
+    color+=(.012+scar*.041)*vec3(.486,.549,.69)*smoothstep(980.,3200.,r);
     color*=.52+.48*smoothstep(920.,966.,r);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.9),1.);
 }`;
@@ -507,7 +525,7 @@ attribute vec4 origin;
 attribute vec4 volume;
 varying vec2 st;
 varying vec3 center, p;
-varying float factor;
+varying float factor,dapple,exposure;
 flat varying float kind;
 void main(){
     kind=volume.y;
@@ -517,10 +535,15 @@ void main(){
     vec3 axis=mix(vec3(0,1,0),up,smoothstep(.16,.85,abs(viewMatrix[1][2])));
     vec3 offset=axis*(position.y*origin.w)+right*position.x*volume.x;
     p=origin.xyz+offset+vec3(0.,origin.w*.5,0.);
+    float outer=smoothstep(924.,938.,length(center.xz));
+    p+=right*outer*volume.x*position.y*(volume.z-.5)*.34;
+    exposure=mix(1.,abs(volume.w-.5)*2.,outer);
     st=vec2(volume.w<.5?uv.x:1.-uv.x,uv.y);
     if (kind<3.5)
         st=clamp(st,.017,.983)*.5+vec2(mod(kind,2.),1.-floor(kind*.5))*.5;
     factor=volume.z;
+    dapple=.47+.31*sin(.0093*center.x+.011*center.z)+
+        .20*cos(.0372*center.z-.027*center.x)+.12*sin(.079*center.x-.12*center.z);
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 const leaves = `
@@ -532,7 +555,7 @@ varying vec2 st;
 vec4 canopy(vec2 uv){
     if((kind>3.5?ashLoaded:treesLoaded)<.5)
         return vec4(.24,.32,.135,1.-step(.408,length(uv-vec2(.5,.56))));
-    return kind>3.5 ? texture2D(ash,uv):texture2D(profiles,st);
+    return kind>3.5 ? texture2D(ash,uv,-.48):texture2D(profiles,st,-.87);
 }
 `;
 export const treeFragment =
@@ -540,13 +563,13 @@ export const treeFragment =
     leaves +
     `
 varying vec3 center,p;
-varying float factor;
+varying float factor,dapple,exposure;
 void main(){
     vec2 uv=kind>3.5?st:fract(st*2.);
     vec4 leaf=canopy(uv);
     if(leaf.a<.47) discard;
     vec3 eye=normalize(p-cameraPosition);
-    float light=sunVisibility(center,vec3(0.,1.,0.));
+    float light=sunVisibility(center,vec3(0.,1.,0.))*exposure;
     vec3 n=normalize(p-center-eye*4.);
     float d=max(0.,dot(key,n));
     float rim=pow(max(0.,dot(sun,eye)),6.);
@@ -560,9 +583,14 @@ void main(){
         vec3 petal=mix(vec3(.67,.092,.051),vec3(.98,.85,.66),step(.43,factor));
         color=mix(color,petal,flower);
     }
-    color*=vec3(.2,.238,.32)+vec3(.75,.53,.39)*light*(.14+d+.46*rim);
+    float wild=smoothstep(920.,1042.,length(center.xz));
+    float displayLight=(.16+d+.52*rim)*mix(1.,.92+dapple*1.5,wild);
+    color*=vec3(.2,.238,.32)+vec3(.75,.53,.39)*light*displayLight;
     float rimEdge=smoothstep(.46,.96,uv.y)*light*rim;
-    color+=vec3(.337,.269,.087)*rimEdge*rimEdge*factor;
+    float detail=smoothstep(.18,.571,leaf.g);
+    float rimTint=mix(.98,.22+detail*1.26,wild);
+    color+=vec3(.365,.29,.091)*rimEdge*rimEdge*mix(.36,1.3,factor)*rimTint;
+    color=mix(color,vec3(luma(color)),wild*.18);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.94),1.);
 }`;
 export const treeShadow =

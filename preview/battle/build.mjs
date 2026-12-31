@@ -9,6 +9,7 @@ await build({
         "texels.js",
         { in: "doomstadt/worker.js", out: "doomstadt-worker" },
     ],
+    loader: { ".bin": "binary" },
     bundle: true,
     minify: true,
     format: "esm",

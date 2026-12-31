@@ -1,23 +1,9 @@
-import { fortress } from "./fortress.js";
-import { plan, surface } from "./plan.js";
-import { valley } from "./valley.js";
-import { cityHeight, horizons } from "./light.js";
+import relief from "./assets/tatra.bin";
+import { buildCity as model } from "./model.js";
 
+// Package elevation with the worker. A visit has no external map dependency.
 export function buildCity(small) {
-    const { batches, trees, solids, counts, wood } = plan();
-    const heights = cityHeight(solids);
-    const light = horizons(heights);
-    const land = valley(small);
-    return {
-        batches,
-        trees,
-        wood,
-        counts,
-        heights,
-        light,
-        land,
-        palace: fortress(surface),
-    };
+    return model(small, relief);
 }
 
 if (

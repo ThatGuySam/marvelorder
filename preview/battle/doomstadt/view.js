@@ -1,5 +1,6 @@
 import * as T from "three";
 import { reflectingPools } from "./water.js";
+import { SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
 import { lens } from "./lens.js";
 import { createCourt } from "./court.js";
 import * as shaders from "./shaders.js";
@@ -81,10 +82,10 @@ export function prepareTextures(small) {
 export function makeCity(renderer, data, textures, small, invalidate) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(27, 1, 0.8, 18000);
-    const bearing = 0.813;
+    const bearing = SUN_BEARING;
     const key = new T.Vector3(
         Math.sin(bearing),
-        0.325,
+        SUN_SLOPE,
         -Math.cos(bearing)
     ).normalize();
     const sun = new T.Vector3(

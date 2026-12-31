@@ -10,7 +10,7 @@ const axes = ["yaw", "pitch", "distance", "x", "y", "z", "fov"];
 const pose = (values) => Object.fromEntries(axes.map((k, i) => [k, values[i]]));
 // Angles in radians, focal distance and target in city metres. FOV is vertical.
 export const views = {
-    skyline: pose([-0.732, 0.104, 2415, 0, 126, 0, 25.1]),
+    skyline: pose([-0.738, 0.065, 2296, 0, 119, 0, 24.78]),
     gate: pose([-0.012, 0.013, 981, 0, 184, 0, 36.4]),
     crown: pose([-0.229, 0.086, 352, 0, 336, 37, 32.1]),
     court: { ...pose([0, -0.067, 17.48, 0, 3.45, 0, 45.2]), inside: true },
@@ -191,7 +191,11 @@ export function applyView(camera, p, aspect, heights) {
     const edge = abs(r - 920) < 31;
     eye.y = max(
         eye.y,
-        ground + 38,
+        ground +
+            38 +
+            27 *
+                T.MathUtils.smoothstep(r, 934, 1190) *
+                (1 - T.MathUtils.smoothstep(r, 2620, 3300)),
         roof + 12,
         gate ? 102 : edge ? 77 : garden ? 82 : 0
     );

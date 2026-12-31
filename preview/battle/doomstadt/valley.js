@@ -1,3 +1,5 @@
+import { SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
+import { highGround } from "./relief.js";
 import { RADIUS, randomStream } from "./plan.js";
 
 const { sin, cos, abs, floor, max, min, PI } = Math;
@@ -70,9 +72,45 @@ export function elevation(x, z, r = Math.hypot(x, z)) {
     );
 }
 
-export function valley(small) {
-    const sides = small ? 320 : 512,
-        rows = small ? 125 : 175;
+// The distant forest is outside the city shadow map. Estimate the sun
+// reaching each crown from a height grid, packed beside its mirror sign.
+function canopyLight(trees) {
+    const dim = 896,
+        cell = 6;
+    const field = new Int16Array(dim * dim);
+    const grid = (x) => floor(x / cell + dim / 2);
+    for (let i = 0; i < trees.length; i += 8) {
+        const u = grid(trees[i]),
+            v = grid(trees[i + 2]);
+        const radius = (trees[i + 4] * 0.44) / cell;
+        const h = trees[i + 1] + trees[i + 3];
+        for (let x = -floor(radius); x <= radius; x++)
+            for (let z = -floor(radius); z <= radius; z++) {
+                if (x * x + z * z > radius * radius) continue;
+                const at = u + x + (v + z) * dim;
+                field[at] = max(field[at], h - (x * x + z * z) * 1.84);
+            }
+    }
+    const dx = sin(SUN_BEARING),
+        dz = -cos(SUN_BEARING);
+    for (let i = 0; i < trees.length; i += 8) {
+        const x = trees[i],
+            z = trees[i + 2],
+            h = trees[i + 1] + trees[i + 3];
+        let rise = -32;
+        for (let d = 9; d < 63; d += cell) {
+            const at = grid(x + d * dx) + dim * grid(z + d * dz);
+            rise = max(rise, field[at] - h - d * SUN_SLOPE);
+        }
+        // Values below 0.5 and above 0.5 still flip the texture.
+        const sun = 1 - step(-5, 4, rise);
+        trees[i + 7] =
+            0.5 + (trees[i + 7] > 0.5 ? 1 : -1) * (0.06 + sun * 0.44);
+    }
+}
+export function valley(small, relief) {
+    const sides = small ? 432 : 768,
+        rows = small ? 131 : 182;
     const positions = new Float32Array((rows + 1) * sides * 3);
     const indices = new (
         positions.length / 3 > 65535 ? Uint32Array : Uint16Array
@@ -81,14 +119,15 @@ export function valley(small) {
     const random = randomStream(420);
     for (let j = 0; j <= rows; j++) {
         const p = j / rows;
-        const r = 898 + p * 1500 + p * p * 3400 + p ** 5 * 7000;
+        const r = 898 + p * 1600 + p * p * 7500 + p ** 5 * 2650;
         for (let i = 0; i < sides; i++) {
             const n = j * sides + i;
             const a = ((i + (random() - 0.5) * 0.46) * full) / sides;
             const d = r + (random() - 0.5) * (0.3 + 15 * p);
             const x = sin(a) * d,
                 z = cos(a) * d;
-            positions.set([x, elevation(x, z, d), z], n * 3);
+            const height = highGround(relief, x, z, d, elevation(x, z, d));
+            positions.set([x, height, z], n * 3);
             if (!j) continue;
             const k = j * sides + ((i + 1) % sides);
             indices.set(
@@ -98,7 +137,7 @@ export function valley(small) {
         }
     }
     const trees = [];
-    const count = small ? 14200 : 25900;
+    const count = small ? 17800 : 33300;
     for (let i = 0; i < count; i++) {
         const a = random() * 2 * PI;
         const r = RADIUS + 17 + random() ** 1.59 * (810 + random() * 805);
@@ -106,19 +145,28 @@ export function valley(small) {
             z = r * cos(a);
         if (roadDistance(x, z, r) < 19 - 7 * step(1030, 1840, r)) continue;
         const y = elevation(x, z, r);
-        const h = (9 + random() ** 1.8 * 18) * (1 + max(0, r - 1120) / 2500);
-        const stand = noise(x / 133, z / 133) + random() * 0.58;
-        const kind = stand > 0.25 ? 1 : random() > 0.54 ? 0 : 3;
+        const stand = noise(x / 159, z / 184);
+        const canopy = 1.02 + 0.16 * stand + 0.3 * noise(x / 48, z / 43);
+        const h =
+            (7.6 + random() ** 1.32 * 19.7) *
+            (1 + max(0, r - 1120) / 2820) *
+            canopy;
+        const cultivar = random() + stand * 0.304;
+        const kind =
+            cultivar > 0.82 ? 1 : cultivar < 0.14 ? 4 : cultivar > 0.5 ? 0 : 3;
         trees.push(
             x,
             y - 4,
             z,
             h,
-            h * (kind === 1 ? 0.79 : 1.2),
+            h *
+                (kind === 1 ? 0.61 : kind === 4 ? 1.11 : 0.85) *
+                (0.84 + random() * 0.52),
             kind,
             random(),
             random()
         );
     }
+    canopyLight(trees);
     return { positions, indices, trees: new Float32Array(trees) };
 }
