@@ -1844,3 +1844,7 @@ At 05:00 UTC on March 31 the browser skips the warning for everyone and hides th
 q30721 built the page. q30722 and q30723 passed simulated pre-cutoff and post-cutoff checks in Chromium and WebKit. q30724 and q30726 passed links and history, q30727 passed 105 tests. The corner checks q30728 and q30730 covered JS and the associated atlas stylesheet, with no fixable issues. Next, check the prompt layout and guides, publish the two Battleworld routes and repeat the cutoff tests live.
 
 q30729 found no layout faults at 390 or 1280 px. q30732 passed guide navigation and article focus. q30731 confirmed version 993b6b25-5774-45f1-8583-2845c258ed3d before publishing.
+
+q30733 published 6aa8c61 as ce4d7215-f042-48ea-95aa-edb04d5f37f0. Only index.html and orbit.js changed.
+
+q30734 and q30736 passed the live Chromium and WebKit checks immediately before and at the March 31 cutoff, including denial, persistence, revocation, blocked storage and embedded guides. q30735 matched all 56 files. No March deployment is needed.
