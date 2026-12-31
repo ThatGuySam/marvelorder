@@ -1790,4 +1790,21 @@ Back and Forward now restore the requested Battleworld view, including guide and
 Candidate `2fcdf93` includes the Dec 28 history update. q30530 built `preview/battle/dist/v2` with `node build.mjs`. q30546 passed 99 tests. q30532–36 and q30541 passed the local globe, links, finishes and guide checks. q30519–20 recovered from a graphics reset and late textures. q30543–45 and q30548–50 passed mobile, desktop, downloads, gallery and camera checks in Chromium and WebKit. The prepared local visits took 373 ms and 329 ms respectively to the first GPU fence, including the 285 ms globe move. The terrain sample file now has a binary Git attribute so line-ending normalization cannot alter the relief.
 
 q30527 confirmed version `b5dd8809-6325-4198-8276-043614e89fec` on the two routes of `marvelorder-battleworld`. After the layout checks, publish only this Worker with `wrangler deploy --config wrangler.jsonc` from `preview/battle`. Verify the traffic, files and openers, city, gallery and globe on the live site. No catalog changes.
+
 q30538 and q30540 completed the continuous corners checks. q30542 checked the local files and links. q30551–52 found no layout faults on the globe, spoiler choice, open city or gallery at 390 and 1280 CSS pixels. No GitHub push workflow is attached to this page.
+
+### Dec 31 · Live Doomstadt
+
+q30553 rechecked the previous version at 100%. q30554 published the candidate from `b5f2851` as `7fd797de-c317-4b6b-93c0-70c95e8e64ab` on `marvelorder-battleworld`. Wrangler uploaded 46 files and reused 10. It reported only `marvelorder.com/battleworld` and `marvelorder.com/battleworld/*`. Next, check the deployed version, bytes and controls.
+
+q30557 confirmed 100% of traffic on this version. q30558 fetched the 56 files from the public URLs. All 37,186,042 bytes matched the local build by SHA-256. The GLBs had the correct download names and media type, the bare path redirected with 308 and the skyline, dusk, throne and gallery links returned the correct pages.
+
+q30556 (Chromium) and q30559 (WebKit) passed all eight live views in each engine, the spoiler decisions, three downloads, Back and Forward and phone-sized visits. From accepting entry, with the city prepared, the first frame took 332 + 26 ms and 321 + 11 ms respectively. The first number includes the 285 ms zoom. The second measures GPU completion. Mobile emulation used reduced motion. These measurements come from one machine. A physical iPhone remains untested.
+
+q30560–62 and q30564 covered the gallery and live inputs in both engines, including phone, keyboard, history, 15 layouts and cancelling during startup. q30565 and q30567 passed the live globe finishes and guide suite in Chromium and WebKit, including the article fallback. q30589 checked all 59 internal references and confirmed none of the eleven original photo files are in the build, model assets or research folder.
+
+q30570 and q30572 exercised four live visits in each engine. The first three shared one scene, with 173 buffers, 28 textures, 65 vertex arrays, 10 framebuffers and 22 programs each time the city was open. Once back on the globe, the mobile cache released the city after 45 seconds. Seven decoded photos closed, leaving 24 buffers, 8 textures, 7 vertex arrays, 3 framebuffers and 7 programs. The next visit rebuilt the scene once and restored the same counts. This check is now available with `node verify.cjs --city --cache` and optional `--webkit` or `--live`.
+
+q30582 and q30586 passed the new cache test on the local build. q30563 captured the gallery's 3D link before the four samples had settled. q30580 isolated a second difference to a photograph's gold hover outline. The checks now use the same settled view for gallery links and place the cursor in the margin before a scroll. q30588, q30590 and q30591 matched all 32 WebKit captures pixel for pixel between the local and live builds, covering eight city views, the two dusk views, five phone views, the gallery at four widths and its interactive aerial. No runtime changes were needed.
+
+The next useful comparison would be a new front or side view from the film, especially one showing the back of the tower. Use the camera list in the source guide to line up the approach first. Physical iPhone timing remains unmeasured.

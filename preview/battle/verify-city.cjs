@@ -261,6 +261,14 @@ async function phone(browser, url) {
     assert.deepEqual(errors, []);
 }
 module.exports = async function verifyCity(browser, url) {
+    if (process.argv.includes("--cache")) {
+        await require("./verify-city-cache.cjs")(browser, url, {
+            observe,
+            settle,
+        });
+        assert.deepEqual(errors, []);
+        return;
+    }
     if (process.argv.includes("--loading")) {
         await require("./verify-city-loading.cjs")(browser, url, {
             observe,
@@ -285,3 +293,4 @@ module.exports = async function verifyCity(browser, url) {
         "PASS city entry, spoiler controls, eight views, history and mobile"
     );
 };
+module.exports.settle = settle;

@@ -1,12 +1,14 @@
 # Battleworld · reconstruction notes
 
-26 December 2026 · [Open the globe](https://marvelorder.com/battleworld/) · [Compare all three finishes at four angles](battleworld-v2/turns.jpg)
+31 December 2026 · [Open the globe](https://marvelorder.com/battleworld/) · [Compare all three finishes at four angles](battleworld-v2/turns.jpg)
 
 This fan reconstruction uses one hollow globe. White & gold, Full color and Metal share the same rim, broken plates, supporting ribs and inner wall. Switching finishes leaves the camera, zoom and selected pin alone. The model opens in white and gold with the pins visible. Use the crosshair to hide them.
 
 Every latitude and longitude below describes our model. We use film dialogue for names and comics panels for visual references. The locations on the globe are estimates.
 
 ## Release handoff
+
+On 31 December 2026 we added [Doomstadt in 3D](https://marvelorder.com/battleworld/?city=skyline#doomstadt). Select the gold diamond on the globe, then use **Enter Doomstadt** or zoom through the selected pin. The city contains film spoilers. Choose **Gate** to see all four guardians and **Throne** for the interior. [Compare the tower finishes](https://marvelorder.com/battleworld/doomstadt.html#tower) without WebGL or [inspect the evidence, camera positions and geometry](doomstadt-2026-12-31/). See the [live release checks](../../preview/PROGRESS.md#dec-31--live-doomstadt).
 
 On 26 December 2026 we published [the four guides and sharing tools](https://github.com/ThatGuySam/marvelorder/commit/a043cca664a671368099a1760e34d6186fac3e63) to Battleworld. The [release record at a84b992](../../preview/PROGRESS.md#dec-26--production-guide-checks) covers the 13 deployed files and all 32 matching Chromium and WebKit captures. Physical phone checks remain with the device owner.
 

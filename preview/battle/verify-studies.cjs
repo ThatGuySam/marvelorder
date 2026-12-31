@@ -53,6 +53,7 @@ async function frames(page) {
 
 async function exercise(page, width) {
     await page.setViewportSize({ width, height: width > 768 ? 900 : 844 });
+    await page.mouse.move(1, 1);
     await page.evaluate(() => scrollTo(0, 0));
     await frames(page);
     await shot(page, width);
@@ -97,6 +98,9 @@ async function exercise(page, width) {
     await page.mouse.up();
     await range(0.26);
     await page.click('[data-position="50"]');
+    // Keep the mouse in the margin. Otherwise the scroll below can leave
+    // a hover outline on a different photograph in each browser capture.
+    await page.mouse.move(1, 1);
     await shot(page, "pair-" + width);
     await page
         .locator("#studies article")
@@ -173,7 +177,9 @@ module.exports = async function verifyStudies(browser, url) {
         ).searchParams.get("city");
         await link.click();
         await page.click("#allow");
-        await page.waitForSelector('[data-phase="city"]:not([aria-busy])');
+        // The first submitted frame still has three edge samples to come.
+        // Use the same settled view as the other camera comparisons.
+        await require("./verify-city.cjs").settle(page);
         assert.equal(new URL(page.url()).searchParams.get("city"), sample);
         assert.equal(
             await page.evaluate(
