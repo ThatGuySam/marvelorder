@@ -72,4 +72,6 @@ module.exports = async function verifySpoilers(browser, origin) {
 };
 
 // Keep tests that exercise the original warning reproducible after March.
-module.exports.beforeCutoff = (page) => page.clock.setFixedTime(before);
+// Keep native performance marks and animation frames for the city probes.
+module.exports.beforeCutoff = (page) =>
+    page.addInitScript((now) => { Date.now = () => now; }, before.getTime());
