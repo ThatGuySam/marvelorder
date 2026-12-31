@@ -1856,3 +1856,7 @@ The exterior follows a reversible 1.8 second arc. The sun disc, material highlig
 q30936 built Battleworld. q30939 passed 107 tests. q30937 and q30942 verified the sun direction against the shadow matrix through the sweep in Chromium and WebKit, including daylight restoration, camera changes and orbit. q30940 checked corners. q30943 confirmed ce4d7215-f042-48ea-95aa-edb04d5f37f0 on the live Worker. Next, finish layout checks, publish only preview/battle/wrangler.jsonc and verify live.
 
 The combined-width ui-check timed out on navigation. q30950 checked the dusk skyline separately at 390 and 1280 px, both clean. q30945 exposed missing timing marks under the spoiler test clock. The shared test helper now pins only Date.now so native performance marks are preserved. q30946 passed touch, keyboard, orbit, zoom and 15 layouts. Publish the cd33523 build to the two approved Battleworld routes and check the served bundles and moving shadow camera.
+
+q30951 published ef68bf5c-ee6c-4c3c-8c84-2398d9664be3 to marvelorder-battleworld. Two changed assets, 54 reused. Verify both JavaScript bundles and the live city.
+
+q30953 matched both deployed bundles. q30952 passed the live Chromium city suite, including 129 aligned shadow matrix observations, daylight restoration, orbit across views and mobile controls. Release verified.
