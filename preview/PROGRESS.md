@@ -1876,3 +1876,7 @@ Opening any named city view starts orbit at 0.0000093 radians per millisecond, 3
 q30984 built the combined camera update. q30987 checked corners and ran the Battleworld tests. q30989 confirmed live version ef68bf5c-ee6c-4c3c-8c84-2398d9664be3. Sam approved publishing both camera changes together after browser checks. Next check the controls and layouts, then deploy only preview/battle/wrangler.jsonc and verify the live orbit.
 
 q30986 passed Chromium controls, 15 layouts, ten views, selected buttons through flight and orbit, pause and reduced motion. q30988 cleared the 390 and 1280 px layout scans. All 107 tests passed. Ready to publish.
+
+q30990 published 15dead0 as version 67a15dd0-b6a3-4556-99da-81e7d594ccb5. Three files changed. Next verify the live build and WebKit controls.
+
+q30991 passed WebKit on the live site, including default orbit, persistent selection, paused changes and all ten views. q30992 matched the production HTML, CSS and orbit bundle. Release complete.
