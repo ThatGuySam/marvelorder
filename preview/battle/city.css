@@ -1,0 +1,283 @@
+/* Domain 19 stays in the comics layer even when the film layer is off. */
+.pin.capital::before {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    corner-shape: squircle;
+    background: #e7b359;
+    border: 2px solid #fff5d9;
+    box-shadow:
+        0 0 0 1.5px #43321a,
+        0 3px 8px #17120c80;
+    transform: rotate(45deg);
+}
+.pin.capital {
+    z-index: 1;
+}
+#enterCity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 14px;
+    padding: 0 15px;
+    color: var(--paper);
+    background: var(--ink);
+}
+#enterCity[hidden],
+#city[hidden] {
+    display: none;
+}
+#enterCity span {
+    font-size: 20px;
+}
+.cityMark {
+    flex: none;
+    width: 62px;
+    height: 62px;
+    color: #172625;
+}
+.cityMark path {
+    fill: none;
+    stroke: #f1ce86;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+body[data-city]
+    > :is(
+        header,
+        nav,
+        #pins,
+        #detail,
+        #tools,
+        footer,
+        #annotations,
+        #guide,
+        #loading
+    ) {
+    display: none;
+}
+body[data-city="ready"] {
+    background: #262823;
+}
+body[data-city] #stage.panning {
+    cursor: move;
+}
+#city {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #fffaf0;
+    --margin-x: clamp(12px, 2.4vw, 38px);
+    --shade: #101715bd;
+    --accent: #f9e7bb;
+    background: linear-gradient(
+        180deg,
+        #1717186e,
+        transparent min(145px, 19%),
+        transparent 75%,
+        #10141391
+    );
+}
+#city button,
+#city a {
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+#city button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: inherit;
+    border: 0;
+    background: none;
+}
+#city button:is(:hover, :focus-visible) {
+    color: var(--accent);
+    background: #282923d9;
+}
+#city button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+#city svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+}
+.cityTop {
+    position: absolute;
+    inset: max(2.8vh, var(--safe-top)) max(var(--margin-x), var(--safe-right))
+        auto max(var(--margin-x), var(--safe-left));
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr auto 1fr;
+}
+.cityTop h2 {
+    font: clamp(30px, 3.3vw, 52px)/1 Bebas;
+    letter-spacing: 0.045em;
+    margin: 0;
+    text-shadow: 0 2px 9px #35282080;
+}
+#city #cityBack,
+.cityTools,
+.cityViews,
+.cityActions {
+    border-radius: 17px;
+    corner-shape: squircle;
+    border: 1px solid #fff4;
+    box-shadow: 0 2px 12px #14140e25;
+    background: var(--shade);
+    backdrop-filter: blur(16px);
+}
+#city #cityBack {
+    display: flex;
+    justify-self: start;
+    justify-content: center;
+    align-items: center;
+    padding: 0 16px 0 9px;
+    gap: 4px;
+}
+#city #cityBack:hover {
+    background: #161815ec;
+}
+.cityActions {
+    display: flex;
+    justify-self: end;
+}
+.cityTools {
+    display: grid;
+    position: absolute;
+    right: max(var(--margin-x), var(--safe-right));
+    bottom: max(5vh, calc(env(safe-area-inset-bottom) + 26px));
+    padding: 3px;
+    gap: 2px;
+}
+.cityTools button {
+    font: 23px/1 system-ui;
+}
+#city [aria-pressed="true"] {
+    color: #191911;
+    background: #ffefcd;
+}
+.cityBottom {
+    position: absolute;
+    bottom: max(2.5vh, env(safe-area-inset-bottom), 10px);
+    width: 100%;
+    text-align: center;
+}
+.cityViews {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 21px; corner-shape: squircle;
+    gap: 2px;
+}
+#city .cityViews button {
+    min-width: clamp(69px, 6.7vw, 101px);
+    padding: 0 14px;
+}
+.cityBottom p {
+    font: 500 12px/1.5 system-ui;
+    text-shadow: 0 1px 6px #18130f;
+    margin: 9px auto 0;
+    width: fit-content;
+}
+.cityBottom p span {
+    margin-right: 24px;
+}
+.cityBottom a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 700;
+}
+#cityStatus {
+    position: absolute;
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--shade);
+    border-radius: 16px;
+    corner-shape: squircle;
+    font-weight: 600;
+    padding: 12px 20px;
+    white-space: nowrap;
+}
+#cityStatus:empty {
+    display: none;
+}
+[data-city="entering"] :is(.cityBottom, .cityTools, .cityTop h2, .cityActions) {
+    visibility: hidden;
+}
+@media (pointer: coarse), (max-width: 710px) {
+    .cityBottom p span {
+        display: none;
+    }
+}
+@media (max-width: 605px) {
+    .cityTools {
+        bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px));
+    }
+    .cityViews {
+        gap: 0;
+    }
+    #city .cityViews button {
+        min-width: 44px;
+        padding: 0 clamp(8px, 2.55vw, 14px);
+        font-size: 13px;
+    }
+    #city #cityBack {
+        padding: 0 10px 0 2px;
+        gap: 0;
+        font-size: 12px;
+    }
+    .cityBottom p {
+        font-size: 11px;
+    }
+}
+@media (max-width: 372px) {
+    .cityTop h2 {
+        font-size: 24px;
+    }
+    #city .cityViews button {
+        font-size: 12px;
+        padding: 0 7px;
+    }
+    #city #cityBack {
+        font-size: 0;
+        padding: 0;
+    }
+}
+@media (max-height: 475px) {
+    .cityTop {
+        top: var(--safe-top);
+    }
+    .cityTop h2 {
+        font-size: 25px;
+    }
+    .cityTools {
+        bottom: max(14px, env(safe-area-inset-bottom));
+    }
+    .cityBottom p {
+        font-size: 10px;
+        margin: 3px auto 0;
+    }
+    .cityBottom p span {
+        display: none;
+    }
+    #city .cityViews button {
+        min-width: 44px;
+        font-size: 12px;
+        padding: 0 9px;
+    }
+}
+@media (max-height: 475px) and (max-width: 470px) {
+    .cityTools {
+        display: flex;
+        bottom: calc(90px + env(safe-area-inset-bottom));
+    }
+}

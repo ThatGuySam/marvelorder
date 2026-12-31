@@ -77,7 +77,7 @@ export function prepareTextures(small) {
 export function makeCity(renderer, data, textures, small, invalidate) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(27, 1, 0.8, 18000);
-    const bearing = 0.672;
+    const bearing = 0.616;
     const key = new T.Vector3(
         Math.sin(bearing),
         0.325,
@@ -273,11 +273,15 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         render,
         release: optical.release,
         prepare: async () => {
-            await Promise.all([
-                renderer.compileAsync(scene, camera),
-                optical.prepare(),
-            ]);
-            if (!disposed) bakeSun();
+            await optical.prepare(scene);
+            if (!disposed){
+                camera.position.set(-1180,380,1900);
+                camera.lookAt(0,109,0);
+                camera.aspect=16/9;
+                camera.updateProjectionMatrix();
+                bakeSun();
+                optical.warm(scene);
+            }
         },
         restore: () => {
             shadowsDirty = true;

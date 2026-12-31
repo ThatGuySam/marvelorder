@@ -12,12 +12,34 @@ The aerial view at the end of *Avengers: Doomsday* shows a walled city in a moun
 
 The supplied still is the reference for the skyline, a tower height about a fifth of the city diameter, the flared base, vertical gold ornament, ring wall and wooded backdrop. The original stays private. For the central terraces we drew on the [World Tree at Castle Doom](https://www.continuityguide.net/secret-wars), the [memorial in issue 5](https://uncannyxmen.net/comics/issue/secret-wars-5) and [the castle gardens in issue 6](https://www.mightyavengers.net/comics/issue/secret-wars-6). Root forms, memorial geometry, materials, paths and all unseen sides are artistic choices.
 
+### What changes between Latveria and Battleworld
+
+Joe Russo described *Secret Wars* as [high fantasy when discussing the credits scene](https://www.slashfilm.com/2355813/avengers-doomsday-red-hulk-post-credits-scene-explained-directors/). That tells us about the world and its range of dangers. It doesn't establish a particular architectural source. [Gavin Bocquet's account of the physical sets, with Robert Downey Jr.'s description of the throne room](https://www.awn.com/vfxworld/how-rushed-thunderbolts-end-credits-shaped-avengers-doomsday) is more specific. Latveria pairs the mass of Brutalism with a cathedral's sense of ritual. That earlier room gives us a design precedent. The supplied white court views give us the finishes and proportions for the new city.
+
+| Visible evidence | Interpretation for the reconstruction |
+| --- | --- |
+| [Doomstadt Tower on the licensed concept model](https://funko.com/concept-series-bitty-pop-towns-lord-doom-and-doomstadt-tower/92951.html), [Latverian skyline in motion](https://thedirect.com/article/avengers-doomsday-doctor-doom-castle-doomstadt), supplied frontal views 1–3 | Keep the two high, gently folded planes and a notch in the roof. Match a width of about 44% of the exposed height from the front. A deep slit, mechanical rings and an avenue give the tower a single dominant axis. The concept name refers to the earlier building. |
+| [Circular mosaic in promotional art](https://thedirect.com/article/avengers-doomsday-doctor-doom-doomstadt) and [four guardians around a flared base](https://fictionhorizon.com/new-avengers-doomsday-artwork-gives-a-closer-look-at-doctor-dooms-doomstadt-tower/) | The old dark silhouette is a more useful guide to form than the distant white aerial alone. Carve a round recess around a smaller tracery window. The diamond belongs within the circle. Four carved figures frame the platform. |
+| Supplied court views 4–10 | The pale stone carries fine blue-grey and rust veins. Gold marks the risers, throne edges and bronze floor inlays. The aisle and sill lines lead to a faceted opening. Folded drapes separate thin panes of amber glass. Repeat these elements at several scales, with ornament densest where a visitor would stand. |
+
+### Visual comparisons
+
+These are design comparisons for our model. I found no statement from the filmmakers attributing the set to these buildings or films.
+
+- [Chartres Cathedral's north rose](https://www.cathedrale-chartres.org/en/what-can-we-see/) places diamond medallions in a circular window. It suggests a way to join the round machinery of the dark tower to the gold lattice of the white room while keeping light between the bars.
+- [The Chrysler Building's Art Deco lobby, NYC Landmarks report, p. 5](https://s-media.nyc.gov/agencies/lpc/lp/0996.pdf#page=5) uses figured stone, recessed amber light and diagonal flooring to direct movement. Carry a gold line from the south gate to the throne steps. Let the big stone faces stay quiet.
+- [Alan Lee on building Minas Tirith for the camera](https://www.theonering.net/torwp/2004/12/12/24478-alan-lee-interview-4/) describes preparing sets for any bearing. That's especially useful here. Orbit behind the tower and the garden, roof edges, back gates and mountain passes need to hold up too. The circular plan and the single straight tower come from the aerial.
+
 ### Alternate views
 
 Generated with the built-in image tool on December 31, 2026. Both use the same supplied image. These are planning illustrations. Neither is a second film still or a texture on the city.
 
 [![An aerial study of the street plan](aerial.webp)](aerial.webp)
 [![A view from the main gate](gate.webp)](gate.webp)
+
+A third study uses the frontal tower, distant white tower and court details together. This supersedes the earlier guesses about the roof and the window.
+
+[![Study of the white tower's split roof, window and guardian plinths](split.webp)](split.webp)
 
 ### Source materials
 
@@ -36,6 +58,10 @@ Aerial
 Gate
 
 > New camera viewpoint: from right over the main gatehouse looking inward down the tree-lined ceremonial avenue toward the front of the tower. Low oblique drone at rooftop height, 30mm wide lens. Include the top of that tower silhouetted against bright clouds, the sweep of the flared base as it meets the monumental stepped terraces and the approach. Emphasize scale and useful construction detail: fluting, projecting eaves, punched windows, garden structure, flights of steps, a domed civic hall amid low interlocked courtyard roofs to either side.
+
+Updated tower study
+
+> Use case: stylized-concept. Single wide photographic production design study for modeling the architecture. Image 1 is the precise tower silhouette viewed head on in its earlier dark form. Image 2 is its later white form from a very distant three-quarter view with city and landscape. Images 3 and 4 show its later marble and gold interior detailing. Generate a new camera angle of the WHITE tower, a slightly elevated three-quarter view looking at the front from 30 degrees to the LEFT, from the height of its rose window. Show the full tower and its foot, in the city. The exterior is TWO adjoining enormous BLANK flat sheer rectilinear pale marble slab faces set at a shallow angle to each other like a partly folded sheet. Clear narrow dark slot BETWEEN the two faculties, recessed below the two sharp split roof peaks, with a glass and gold shaft in it. The slot broadens in a round void near the top to hold one ROUND mechanical rose window set into the tower, a sun in gold rings with warm luminous diamond tracery in the disk. This entire round window has a diameter about 30% of the facade width. A line of warm glass descends below through a narrow shadowy structural strip ending above a tiny high entry door. Width total of the two faces: 40% of the height. Extremely sparse and imposing. Preserve the flared tent-like sweep where the stone meets the broad low pedestal and the four standing guardian monuments of the first image, as pale carved abstract monolithic sentinels on the plaza, no people, no superheroes. Every shape of the dark building keeps its identity in white, finely veined limestone, warm honey colored backlit glass, flush gold infill. Subtle diagonal repeated motifs from the throne in the steps and paths. The tower stands in a densely built city of low white flat roofs, cypress trees, domes, ivory walls and tree lined ceremonial paths, with a storm and shafts of sunlight against slate mountains behind. Majestic and photorealistic. No spires, no metal cap, no round skyscraper, no centered diamond in place of the complete round window, no other tall structures. No signage, words, numbers, UI, people or watermark.
 
 Forest material
 
@@ -56,3 +82,4 @@ Cloud layer
 - December 31. Checked the map against the plate geometry, inspected the Tulsa lighting and camera code and prepared the two concept views and five runtime texture sources. Next, build the city and compare rendered views from these angles, then check the transition and controls in the globe.
 - December 31. Built the deterministic plan, terrain and ambient light field in `preview/battle/doomstadt/`. A first sightline test caught trees across a gate. Skipping those stands cleared all four avenues. Both model checks pass on the two geometry budgets. The renderer and globe entry still need wiring.
 - December 31. Compared the skyline, main gate, roofscape, gardens, crest and terrace views in hardware Chromium. Lowered the mountains, reseated the roots, added a directional cloud layer and refined the gold ornament. Checked the updated geometry again. Next, connect the camera and spoiler-gated entrance, measure the handoff and verify the deployed build.
+- December 31. Wired the globe, location card, direct links, phone controls, sharing and return trip. On the first exterior, local Chromium measured 327 ms to submit a prepared city frame including the 285 ms transition. Its GPU fence completed 46 ms later. The mobile run (emulated with reduced motion) measured 18 ms then 46 ms. These timings are observations on one machine. All 84 Battleworld tests passed, plus the city visit in Chromium and WebKit. The new frontal and interior references arrived during this pass. Next, rebuild the palace from the split-tower study, refine the approaches and verify again before the separate Battleworld deployment.

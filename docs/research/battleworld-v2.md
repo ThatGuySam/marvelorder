@@ -202,7 +202,7 @@ All positions are fan estimates. Positive values run east and north from the cen
 | [Arachnia](https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/) | Secret Wars · 16 | 74 | -19 | A web spans the treetops of a violet forest. |
 | [Marville](https://youtu.be/4xv8Z0LrlPc?t=956) | Secret Wars · 17 | -82 | 39 | A brick gateway welcomes visitors to town. |
 | [The Eye of Agamotto](https://youtu.be/4xv8Z0LrlPc?t=1393) | Secret Wars · 18 | -54 | -22 | Sheriff Strange watches the domains from this island. |
-| [Doomstadt](https://youtu.be/4xv8Z0LrlPc?t=648) | Secret Wars · 19 | 6 | 32 | Doom’s seat of power in the comics. The pale crown above the central rift suggests a setting for the film’s marble court. |
+| [Doomstadt](https://youtu.be/4xv8Z0LrlPc?t=648) | Secret Wars · 19 | 6 | 26 | [Castle Doom and the capital](doomstadt-2026-12-31/) sit above the rift, on the shelf east of Manhattan and southeast of Doomgard. |
 | [Manhattan](https://youtu.be/4xv8Z0LrlPc?t=441) | Secret Wars · 20 | -35 | -4 | Two versions of Manhattan share a kingdom after the final incursion. New Attilan floats above them. |
 | [The City](https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/) | Secret Wars · 21 | 107 | 52 | The divided metropolis includes the walled communities of Yinsen City and Mondo City. |
 | [The Warzone](https://youtu.be/4xv8Z0LrlPc?t=1065) | Secret Wars · 22 | 148 | -4 | A broken road ends at the Divide. |

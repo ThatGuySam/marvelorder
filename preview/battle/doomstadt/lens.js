@@ -133,10 +133,10 @@ export function lens(renderer, camera, sun) {
         depthWrite: false,
     });
     const dims = new T.Vector2();
-    function draw(scene, index = -1) {
+    function draw(scene, index = -1, warm = false) {
         const previous = renderer.getRenderTarget();
         const clearing = renderer.autoClear;
-        const { x: w, y: h } = renderer.getDrawingBufferSize(dims);
+        const { x: w, y: h } = warm ? dims.set(96,54) : renderer.getDrawingBufferSize(dims);
         const sample = samples[index];
         buffer.setSize(w, h);
         try {
@@ -181,7 +181,37 @@ export function lens(renderer, camera, sun) {
     }
     return {
         draw,
-        prepare: () => renderer.compileAsync(stage, screen),
+        async prepare(scene) {
+            // WebGL compiles different programs for screen and offscreen color.
+            // Keep the globe's target active outside each synchronous call.
+            const saved=renderer.getRenderTarget();
+            const work=[];
+            try{
+                renderer.setRenderTarget(buffer);
+                work.push(renderer.compileAsync(scene,camera));
+                renderer.setRenderTarget(still);
+                work.push(renderer.compileAsync(stage,screen));
+                renderer.setRenderTarget(null);
+                work.push(renderer.compileAsync(stage,screen));
+                quad.material=copy;
+                work.push(renderer.compileAsync(stage,screen));
+            }finally{
+                quad.material=material;
+                renderer.setRenderTarget(saved);
+            }
+            await Promise.all(work);
+        },
+        warm(scene) {
+            const saved=renderer.getRenderTarget();
+            const probe=new T.WebGLRenderTarget(96,54,{depthBuffer:false});
+            try{
+                renderer.setRenderTarget(probe);
+                draw(scene,0,true);
+            }finally{
+                renderer.setRenderTarget(saved);
+                probe.dispose();
+            }
+        },
         release: () => {
             buffer.setSize(1, 1);
             still.setSize(1, 1);

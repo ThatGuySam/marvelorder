@@ -62,6 +62,7 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
             const el = document.createElement("button");
             el.className = "pin" + (p.placement ? " film" : "");
             el.ariaLabel = p.name;
+            if(p.id==="doomstadt")el.classList.add("capital");
             el.onclick = () => pick(p);
             el.hidden = true;
             $("#pins").append(el);
@@ -143,6 +144,8 @@ export function locations({ pick, go, hide, share, invalidate, frameStart }) {
 export function locationCard(point) {
     const card = $("#detail");
     card.hidden = !point;
+    $("#enterCity").hidden=point?.id!=="doomstadt";
+    $("#cityError").hidden=true;
     $("#era").textContent = point ? point.group + " · Fan estimate" : "";
     $("#detail h2").textContent = point?.name || "";
     $("#detail p").textContent = point?.text || "";

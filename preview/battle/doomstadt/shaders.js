@@ -116,14 +116,14 @@ uniform mat4 sunMatrix;
 uniform float texel;
 float sunVisibility(vec3 p,vec3 n) {
     vec3 q=(sunMatrix*vec4(p+n*texel*2000.,1.)).xyz*.5+.5;
-    if(max(abs(q.x-.5),abs(q.y-.5))>.498) return 1.;
+    if(max(abs(q.x-.5),abs(q.y-.5))>.498 || q.z>=1. || q.z<=0.) return 1.;
     float bias=texel*mix(.64,.17,max(0.,dot(n,key)));
     vec2 uv=q.xy/texel-.5, b=(floor(uv)+.5)*texel;
     vec2 f=fract(uv);
     vec4 z=vec4(texture2D(sunMap,b).r,texture2D(sunMap,b+vec2(texel,0.)).r,
                 texture2D(sunMap,b+vec2(0.,texel)).r,texture2D(sunMap,b+vec2(texel)).r);
     vec4 v=smoothstep(vec4(-texel*.27),vec4(0.),z-(q.z-bias));
-    return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);
+    return mix(mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y),1.,smoothstep(.92,1.,q.z));
 }
 float skyVisibility(vec3 p,vec3 n){
     float top=smoothstep(.28,.77,n.y);
@@ -373,8 +373,18 @@ void main(){
     forestColor*=vec3(.63,.53,.59);
     vec3 mountain=mix(forestColor,vec3(.238,.216,.19)*(.65+mottling),min(1.,stony));
     float r=length(p.xz);
-    float road=(1.-smoothstep(13.,14.,min(abs(p.x),abs(p.z))))*(1.-smoothstep(1410.,1540.,r));
-    mountain=mix(mountain,vec3(.45,.36,.26),road);
+    bool crosswise=abs(p.x)>abs(p.z);
+    float side=crosswise?p.z:p.x;
+    float phase=crosswise?sign(p.x)*2.1:sign(p.z)*.87;
+    float t=max(0.,r-1050.);
+    float bend=smoothstep(0.,370.,t)*(73.*sin(t*.007+phase)+126.*sin(t*.0027+phase));
+    float width=mix(13.,5.2,smoothstep(1020.,1790.,r));
+    float delta=abs(side-bend);
+    float path=1.-smoothstep(width-1.,width+1.5,delta);
+    float road=path*(1.-smoothstep(1640.,3070.,r));
+    vec3 dust=mix(vec3(.41,.332,.24),vec3(.22,.18,.132),smoothstep(1060.,1850.,r));
+    dust*=.82+.43*a.g+.24*b.g-.11*smoothstep(.09,.78,delta/width);
+    mountain=mix(mountain,dust,road);
     float beam=sunVisibility(p,N)*mix(.66,1.,smoothstep(.05,.68,dot(N,key)));
     vec3 color=mountain*directLight(N,beam,.87);
     color*=.52+.48*smoothstep(920.,966.,r);
@@ -424,9 +434,9 @@ void main(){
     vec3 color=leaf.rgb*leaf.rgb;
     color*=mix(vec3(.56,.55,.47),vec3(1.,.84,.68),factor);
     color*=mix(.19,.97,tint);
-    color*=vec3(.2,.238,.32)+vec3(.75,.53,.39)*light*(.17+d+.44*rim);
+    color*=vec3(.2,.238,.32)+vec3(.75,.53,.39)*light*(.14+d+.46*rim);
     float rimEdge=smoothstep(.46,.96,uv.y)*light*rim;
-    color+=vec3(.46,.337,.105)*rimEdge*rimEdge*factor;
+    color+=vec3(.337,.269,.087)*rimEdge*rimEdge*factor;
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.94),1.);
 }`;
 export const treeShadow = `

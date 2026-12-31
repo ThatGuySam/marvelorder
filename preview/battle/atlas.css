@@ -572,7 +572,7 @@ textarea {
 .framed:not(.engaged) #stage {
     touch-action: pan-y;
 }
-#menu [data-mode] {
+#menu :is([data-mode], #tourCity) {
     display: flex;
     width: 100%;
     gap: 16px;
@@ -584,7 +584,7 @@ textarea {
     border-top: 1px solid var(--line);
     border-radius: 0;
 }
-#menu [data-mode]::after {
+#menu :is([data-mode], #tourCity)::after {
     content: "›";
     font-size: 24px;
     color: var(--gold);

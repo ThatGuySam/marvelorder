@@ -293,5 +293,6 @@ export function backdrop(
         } else ready.push(renderer.compileAsync(globe, camera, scene));
         await Promise.all(ready);
     };
+    draw.release = clear;
     return draw;
 }

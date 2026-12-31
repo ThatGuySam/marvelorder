@@ -105,6 +105,7 @@ export function projectURL({
     step,
     cut,
     embed,
+    city,
 } = {}) {
     const query = [];
     const named = VIEWS.includes(view);
@@ -118,6 +119,7 @@ export function projectURL({
     if (matches(STEP, step)) query.push("step=" + publicSlug(step));
     if (Number.isInteger(cut) && cut >= 0 && cut <= 100)
         query.push("cut=" + (cut + 0));
+    if(location==="doomstadt" && typeof city==="string" && /^[a-z0-9,.-]{1,90}$/.test(city)) query.push("city="+city);
     if (embed) query.push("embed=1");
     const hash = matches(SLUG, location) ? "#" + publicSlug(location) : "";
     return SITE + "?" + query.join("&") + hash;

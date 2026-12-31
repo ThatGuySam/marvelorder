@@ -13,6 +13,7 @@
             content="Orbit a reconstruction of Battleworld from Avengers: Doomsday and explore the domains of Secret Wars."
         />
         <link rel="stylesheet" href="atlas.css" />
+        <link rel="stylesheet" href="city.css" />
     </head>
     <body class="starting">
         <figure id="stillView">
@@ -112,6 +113,8 @@
             <p></p>
             <p id="placement" hidden></p>
             <a target="_blank" rel="noopener">View source ↗</a>
+            <button id="enterCity" hidden>Enter Doomstadt <span aria-hidden="true">→</span></button>
+            <p id="cityError" role="alert" hidden>We couldn’t load the city. Try entering again.</p>
         </aside>
         <div id="tools">
             <button
@@ -152,11 +155,61 @@
                 <small>Not affiliated with Marvel.</small>
             </p>
         </footer>
+        <section id="city" aria-label="Doomstadt" hidden>
+            <div class="cityTop">
+                <button id="cityBack" aria-label="Back to Battleworld">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
+                    Battleworld
+                </button>
+                <h2>Doomstadt</h2>
+                <div class="cityActions">
+                    <button id="cityShare" aria-label="Share this city view" title="Share this view">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 15V2m-4.5 5L12 2l4.5 5M7 10H4v11h16V10h-3" />
+                        </svg>
+                    </button>
+                    <button id="cityInfo" aria-label="About Doomstadt and camera controls" title="About Doomstadt">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="cityStatus" role="status"></div>
+            <div class="cityTools" role="group" aria-label="City controls">
+                <button id="cityPan" title="Pan instead of orbit (P)" aria-pressed="false" aria-label="Pan with one finger">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8.5 13.5V5a1.5 1.5 0 0 1 3 0v6m0-6V3.5a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1.7a7 7 0 0 1-5-2.1l-4.5-5a1.8 1.8 0 0 1 2.4-2.6L8.5 15z" />
+                    </svg>
+                </button>
+                <button id="cityPlus" aria-label="Zoom in on city">+</button>
+                <button id="cityMinus" aria-label="Zoom out of city">−</button>
+            </div>
+            <div class="cityBottom">
+                <div role="group" aria-label="Views of Doomstadt" class="cityViews">
+                    <button data-shot="skyline" aria-pressed="true">Skyline</button>
+                    <button data-shot="gate" aria-pressed="false">Gate</button>
+                    <button data-shot="crown" aria-pressed="false">Crown</button>
+                    <button data-shot="garden" aria-pressed="false">Gardens</button>
+                    <button data-shot="map" aria-pressed="false">Map</button>
+                </div>
+                <p><span>Drag to orbit · Shift-drag to pan · Double-click to focus</span>
+                    <a href="/" target="_blank" rel="noopener">marvelorder.com</a> · Not affiliated with Marvel.</p>
+            </div>
+        </section>
         <div id="frameGate" hidden></div>
         <dialog>
             <button id="dismiss" aria-label="Close">×</button>
             <section id="menu" hidden>
                 <h2>Explore Battleworld</h2>
+                <button id="tourCity">
+                    <svg class="cityMark" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="32" fill="currentColor"/>
+                        <path d="M11 42q3-4 14-6l7-22 7 22q11 2 14 6m-40 6q19 7 38 0M9 44q23 8 46 0" />
+                        <path d="M32 8v28m-8-9h16M17 40l15-26 15 26q-15 6-30 0Z" />
+                    </svg>
+                    <span><strong>Doomstadt in 3D</strong>Visit Castle Doom and the walled capital. <em>Film spoilers</em></span>
+                </button>
                 <button data-mode="reconstruction">
                     <img src="earlier-back.jpg" loading="lazy" alt="" />
                     <span
@@ -186,6 +239,16 @@
                     >
                 </button>
                 <button id="menuNotes">Read the field notes</button>
+            </section>
+            <section id="cityNotes" hidden>
+                <h2>Doomstadt</h2>
+                <small>Secret Wars · 19 · Fan estimate</small>
+                <p>We placed Doom’s capital east of Manhattan and southeast of Doomgard, above Battleworld’s central rift. The <a target="_blank" rel="noopener" href="https://lowbrowcomics.wordpress.com/wp-content/uploads/2015/05/img_7283.png">comics map</a> gives us the neighbors. The <a target="_blank" rel="noopener" href="https://www.slashfilm.com/2354762/marvel-battleworld-regions-confirmed-avengers-secret-wars/">film’s aerial view</a> gives us the walls, tower and valley. We don’t know the city’s screen name or exact location.</p>
+                <p>Behind the tower, look for the World Tree between two memorial pools. We drew those details from <em>Secret Wars</em> and imagined the streets in between.</p>
+                <h3>Move through the city</h3>
+                <p>Drag to orbit. Pinch or scroll to zoom. Double-tap a roof or courtyard to fly closer. Drag with two fingers, hold Shift or select the hand to pan.</p>
+                <p>Use the arrow keys to orbit, Shift and arrows to pan, and + or − to zoom. Home returns to the skyline. Escape returns to the globe.</p>
+                <a target="_blank" rel="noopener" href="https://github.com/ThatGuySam/marvelorder/tree/main/docs/research/doomstadt-2026-12-31">Model notes and references ↗</a>
             </section>
             <section id="consent" hidden>
                 <h2>Film spoilers</h2>

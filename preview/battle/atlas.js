@@ -33,7 +33,7 @@ Object.entries({
     ],
     doomstadt: [
         "Doomstadt",
-        "Doom’s seat of power in the comics. We put it on the pale crown above the central rift.",
+        "Castle Doom overlooks the capital. We placed it above the rift, east of Manhattan and southeast of Doomgard.",
     ],
     shield: [
         "The Shield",
@@ -68,7 +68,7 @@ const coords = [
     [74, -19],
     [-82, 39],
     [-54, -22],
-    [6, 32],
+    [6, 26],
     [-35, -4],
     [107, 52],
     [148, -4],

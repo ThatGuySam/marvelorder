@@ -10,6 +10,8 @@ import { decodeCamera, projectURL, readSlug } from "./share-view.js";
 import { poses, reframe } from "./framing.js";
 import { loadTerrainDetail, refinement } from "./refinement.js";
 import { backdrop } from "./backdrop.js";
+import { cityVisit } from "./doomstadt/visit.js";
+import { decodeVisit } from "./doomstadt/camera.js";
 const $ = (s) => document.querySelector(s),
     stage = $("#stage"),
     dialog = $("dialog");
@@ -77,6 +79,70 @@ const { pins, open, guard, endPrompt } = locations({
     },
 });
 
+const capital=points.find(p=>p.id==="doomstadt");
+function closeCity(){
+    clearTimeout(saveTimer);
+    city.reset();
+    resize();
+    invalidate();
+}
+function backToGlobe(){
+    if(history.state?.cityEntry) {
+        history.back();
+        return;
+    }
+    closeCity();
+    pick(capital);
+    stage.focus({preventScroll:true});
+}
+const city=cityVisit({
+    stage,canvas,framed,reduced,share,open,
+    back:backToGlobe,changed:afterGesture,
+    failed(){
+        resize();
+        pick(capital);
+        $("#cityError").hidden=false;
+        $("#enterCity").focus({preventScroll:true});
+    },
+});
+function requestCity(name="skyline",restore=false) {
+    if(city.active)return;
+    city.warm();
+    guard(()=>{
+        dialog.close();
+        if(guide)leaveGuide(false);
+        clearTimeout(saveTimer);
+        if(!restore) {
+            reflectURL();
+            try{
+                history.pushState({battleworld:true,cityEntry:true},"");
+            }catch{ /* The Back control also works in a sandboxed embed. */ }
+        }
+        const pin=pins.find(({p})=>p===capital)?.el;
+        const box=pin && !pin.hidden?pin.getBoundingClientRect():null;
+        const origin=box && box.width ? {x:box.left+box.width*.5,y:box.top+box.height*.5} : {x:innerWidth/2,y:innerHeight/2};
+        fingers.clear();
+        sharedView=null;
+        target=null;
+        selected=capital;
+        locationCard(capital);
+        city.enter(name,origin);
+        reflectURL();
+    },()=>{
+        if(restore)pick(capital);
+    });
+}
+for(const selector of ["#enterCity","#tourCity"]) {
+    const button=$(selector);
+    button.onclick=()=>requestCity();
+    button.addEventListener("focus",city.warm);
+    button.addEventListener("pointerenter",city.warm);
+}
+$("#pins").addEventListener("pointerover",e=>{
+    if(e.target.classList.contains("capital"))city.warm();
+});
+$("#explore").addEventListener("click",city.warm);
+
 function cameraState() {
     return { yaw, pitch, roll, zoom, focus: { ...focus } };
 }
@@ -121,6 +187,7 @@ function linkState() {
         view: sharedView,
         camera: home || centered || guide?.locked ? null : shot,
         location: selected?.id,
+        city:city.state,
         explore: guide?.name,
         step: guide?.step,
         cut: guide?.cut,
@@ -143,7 +210,7 @@ function remember(local = location.pathname + location.search + location.hash) {
     )
         return;
     try {
-        history.replaceState({ battleworld: true }, "", local);
+        history.replaceState({ battleworld: true,cityEntry:city.active && !!history.state?.cityEntry }, "", local);
     } catch {
         // A sandboxed frame may allow display but restrict history.
     }
@@ -203,6 +270,7 @@ function pick(p, camera) {
         sharedView = null;
         selected = p;
         locationCard(p);
+        if (p===capital)city.warm();
         if (camera) {
             aim(camera);
             resize();
@@ -394,13 +462,23 @@ function resize() {
 function scale(v, from = { x: 0, y: 0 }, to = from) {
     if (guide?.locked) return;
     leaveView();
-    const oldRadius = radius;
+    const oldRadius = radius, was=zoom;
     zoom = clamp(zoom * v, 0.73, 12);
     afterGesture();
     resize();
     if (!target) {
         focus = reframe(focus, oldRadius, radius, zoom, from, to);
         project();
+    }
+    // Only cross into the city when zooming through its selected pin.
+    // A pinch elsewhere on the planet still reaches the full globe range.
+    if(!guide && selected===capital && was<4.2 && zoom>=4.2){
+        const here=pinPosition(capital).applyEuler(new T.Euler(pitch,yaw,roll,"ZXY"));
+        const miss=Math.hypot((here.x-focus.x)*radius-to.x,(here.y-focus.y)*radius-to.y);
+        if(here.z>.18 && miss<Math.max(68,innerWidth*.073)){
+            fingers.clear();
+            requestCity();
+        }
     }
 }
 $("#plus").onclick = () => scale(1.5);
@@ -440,6 +518,7 @@ const pinch = () => {
     };
 };
 stage.onpointerdown = (e) => {
+    if(city.active)return city.input.down(e);
     if (guide?.locked) return;
     stage.focus({ preventScroll: true });
     stage.setPointerCapture(e.pointerId);
@@ -449,8 +528,9 @@ stage.onpointerdown = (e) => {
 stage.onpointercancel =
     stage.onpointerup =
     stage.onlostpointercapture =
-        (e) => fingers.delete(e.pointerId);
+        (e) => city.active ? city.input.up(e):fingers.delete(e.pointerId);
 stage.onpointermove = (e) => {
+    if(city.active)return city.input.drag(e);
     const last = fingers.get(e.pointerId);
     if (!last) return;
     movingUntil = performance.now() + 135;
@@ -464,6 +544,7 @@ stage.onpointermove = (e) => {
         spin(e.clientX - last.clientX, e.clientY - last.clientY);
 };
 stage.onwheel = (e) => {
+    if(city.active)return city.input.wheel(e);
     if (guide?.locked || (framed && document.activeElement !== stage)) return;
     e.preventDefault();
     movingUntil = performance.now() + 135;
@@ -474,6 +555,7 @@ stage.onwheel = (e) => {
 };
 window.onkeydown = (e) => {
     if (dialog.open || !$("#frameGate").hidden) return;
+    if(city.active)return city.input.key(e);
     if (e.key === "Escape") {
         if (guide) leaveGuide();
         else pick(null);
@@ -545,7 +627,11 @@ function restoreURL() {
     );
     const custom = preview ? null : decodeCamera(params.get("pose"));
     resize();
-    if (requested) {
+    const visit=params.get("city");
+    if (!requested && location.hash==="#doomstadt" && decodeVisit(visit)){
+        if(custom){aim(custom);resize();}
+        requestCity(visit,true);
+    } else if (requested) {
         const depth = params.get("cut");
         go(
             requested,
@@ -562,6 +648,7 @@ function restoreURL() {
 }
 window.onpopstate = (event) => {
     clearTimeout(saveTimer);
+    if(city.active)closeCity();
     if (!event.state?.battleworld) return;
     endPrompt();
     if (guide) resetGuide();
@@ -588,6 +675,7 @@ try {
     window.onresize = () => {
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
         renderer.setSize(innerWidth, innerHeight);
+        city.invalidate();
         resize();
     };
     window.onresize();
@@ -622,6 +710,7 @@ try {
     let pendingDraw;
     canvas.addEventListener("webglcontextrestored", () => {
         pendingDraw = null;
+        city.restored();
         dirty = true;
     });
     reduced.addEventListener("change", () => {
@@ -634,6 +723,7 @@ try {
         refine(performance.now(), radius * renderer.getPixelRatio(), false);
         await draw.prepare();
     }
+    city.attach(renderer,draw.release);
     $("#loading").hidden = true;
     stage.dataset.phase = "orbit";
     const v = new T.Vector3();
@@ -653,6 +743,15 @@ try {
             gl.deleteSync(pendingDraw);
             pendingDraw = null;
         }
+        if(city.visible){
+            if(city.frame(ms,exportStill)){
+                previous=ms;
+                pendingDraw=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+                exportStill=null;
+            }
+            return;
+        }
+        if(city.active && previous)return;
         const active =
             !guide &&
             !reduced.matches &&

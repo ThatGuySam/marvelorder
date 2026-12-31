@@ -1,0 +1,341 @@
+import { generate, makeCity, prepareTextures } from "./view.js";
+import { controls } from "./controls.js";
+import {
+    applyView,
+    between,
+    decodeVisit,
+    encodeVisit,
+    focusAt,
+    views,
+} from "./camera.js";
+
+const $ = (s) => document.querySelector(s);
+const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function cityVisit({
+    stage,
+    canvas,
+    reduced,
+    framed,
+    changed,
+    back,
+    failed,
+    share,
+    open,
+}) {
+    const globeLabel = stage.ariaLabel;
+    const small =
+        matchMedia("(pointer:coarse)").matches ||
+        innerWidth < 690 ||
+        navigator.deviceMemory <= 4;
+    const network = navigator.connection;
+    const conserve = network?.saveData || /2g|3g/.test(network?.effectiveType);
+    let renderer, releaseGlobe, load, inputs, world, heights, resolve;
+    const attached = new Promise((done) => {
+        resolve = done;
+    });
+    let active = false,
+        visible = false,
+        session = 0,
+        timeout,
+        expire;
+    let pose = views.skyline,
+        shot = "skyline",
+        flight,
+        moveUntil = 0,
+        dirty = true,
+        sample = 0;
+    const invalidate = () => {
+        dirty = true;
+        sample = 0;
+    };
+
+    function terrain() {
+        inputs ??= generate(small);
+        return inputs;
+    }
+    // At most a small script and transferable buffers while idling on the
+    // globe. Texture downloads and WebGL work wait for a sign of interest.
+    function idle() {
+        if (
+            framed ||
+            conserve ||
+            navigator.deviceMemory <= 2 ||
+            document.hidden ||
+            inputs ||
+            load
+        )
+            return;
+        terrain().catch(() => {
+            inputs = null;
+        });
+    }
+    function attach(globe, release) {
+        renderer = globe;
+        releaseGlobe = release;
+        resolve();
+        if ("requestIdleCallback" in window)
+            requestIdleCallback(idle, { timeout: 4500 });
+    }
+    async function build() {
+        performance.mark("doomstadt-intent");
+        const textures = prepareTextures(small);
+        const [data] = await Promise.all([terrain(), attached]);
+        performance.mark("doomstadt-geometry");
+        heights = data.heights;
+        const model = makeCity(renderer, data, textures, small, invalidate);
+        try {
+            await model.prepare();
+            world = model;
+            // Decoding may complete later. Don't gate a visit on a slow image.
+            await Promise.race([world.ready, later(185)]);
+            performance.mark("doomstadt-prepared");
+        } catch (error) {
+            model.dispose();
+            throw error;
+        }
+    }
+    function release() {
+        clearTimeout(expire);
+        world?.dispose();
+        world = heights = inputs = load = null;
+    }
+    function scheduleRelease() {
+        clearTimeout(expire);
+        if (!active) expire = setTimeout(release, small ? 45000 : 120000);
+    }
+    function prepare() {
+        load ??= build().then(scheduleRelease, (error) => {
+            release();
+            throw error;
+        });
+        return load;
+    }
+    function warm() {
+        if (!conserve && !active) prepare().catch(() => {});
+    }
+    function reset() {
+        active = visible = false;
+        session++;
+        clearTimeout(timeout);
+        flight = null;
+        input.reset();
+        canvas.getAnimations().forEach((animation) => animation.cancel());
+        delete document.body.dataset.city;
+        stage.dataset.phase = "orbit";
+        stage.ariaLabel = globeLabel;
+        stage.removeAttribute("aria-busy");
+        $("#city").hidden = true;
+        world?.release();
+        scheduleRelease();
+    }
+    function fail(error, id) {
+        if (id !== session || !active) return;
+        console.warn("Doomstadt could not be prepared", error);
+        reset();
+        failed();
+    }
+    function fly(to, duration) {
+        if (reduced.matches) {
+            pose = to;
+            flight = null;
+        } else flight = { from: pose, to, duration, start: performance.now() };
+        invalidate();
+    }
+    function highlight(name) {
+        if (shot === name && !active) return;
+        shot = name;
+        for (const btn of document.querySelectorAll("[data-shot]")) {
+            btn.ariaPressed = String(btn.dataset.shot === name);
+        }
+    }
+    function choose(name) {
+        if (!visible || !Object.hasOwn(views, name)) return;
+        highlight(name);
+        fly(views[name], 770);
+        changed();
+    }
+    function steer(to) {
+        if (!visible) return;
+        if (shot) highlight(null);
+        flight = null;
+        pose = to;
+        moveUntil = performance.now() + 128;
+        invalidate();
+        changed();
+    }
+    function focus(u, v) {
+        const point = focusAt(world.camera, heights, u, v);
+        if (!point) return;
+        const distance = Math.max(123, pose.distance * 0.42);
+        highlight(null);
+        fly(
+            { ...pose, ...point, distance, pitch: Math.max(0.18, pose.pitch) },
+            610
+        );
+        changed();
+    }
+    const input = controls({
+        stage,
+        framed,
+        pose: () => pose,
+        active: () => visible,
+        steer,
+        focus,
+        choose,
+        back,
+    });
+    $("#cityBack").onclick = back;
+    $("#cityShare").onclick = () => share(false);
+    $("#cityInfo").onclick = () => open("cityNotes");
+    stage.addEventListener("contextmenu", (e) => {
+        if (active) e.preventDefault();
+    });
+    async function enter(name, origin) {
+        const id = ++session;
+        clearTimeout(expire);
+        performance.mark("doomstadt-enter");
+        active = true;
+        visible = false;
+        highlight(Object.hasOwn(views, name) ? name : null);
+        const destination = decodeVisit(name) || views.skyline;
+        pose = destination;
+        document.body.dataset.city = "entering";
+        $("#city").hidden = false;
+        $("#cityStatus").textContent = "Approaching Doomstadt…";
+        stage.setAttribute("aria-busy", "true");
+        stage.ariaLabel =
+            "Doomstadt. Drag to orbit, shift-drag or use two fingers to pan. Pinch to zoom. Double tap to focus. Press Escape to return to Battleworld.";
+        stage.focus({ preventScroll: true });
+        const duration = reduced.matches ? 0 : 285;
+        if (duration && origin) {
+            const x = innerWidth / 2 - origin.x,
+                y = innerHeight / 2 - origin.y;
+            canvas.animate(
+                [
+                    { transform: "none", filter: "none" },
+                    {
+                        transform: `translate(${3.9 * x}px, ${3.9 * y}px) scale(3.9)`,
+                        filter: "brightness(1.42) blur(3px)",
+                    },
+                ],
+                {
+                    duration,
+                    easing: "cubic-bezier(.32,.1,.59,.98)",
+                    fill: "forwards",
+                }
+            );
+        }
+        timeout = setTimeout(() => fail("timeout", id), 18000);
+        try {
+            await Promise.all([prepare(), later(duration)]);
+            if (!active || id !== session) return;
+            clearTimeout(timeout);
+            canvas.getAnimations().forEach((animation) => animation.cancel());
+            releaseGlobe();
+            performance.mark("doomstadt-start");
+            visible = true;
+            if (!reduced.matches && name === "skyline") {
+                pose = { ...destination, pitch: 0.31, distance: 3160, fov: 31 };
+                fly(destination, 795);
+            }
+            invalidate();
+            stage.dataset.phase = "city";
+            document.body.dataset.city = "ready";
+            $("#cityStatus").textContent = "";
+            stage.ariaBusy = "false";
+            if (duration)
+                canvas.animate([{ opacity: 0.48 }, { opacity: 1 }], {
+                    duration: 190,
+                    easing: "ease-out",
+                });
+        } catch (error) {
+            fail(error, id);
+        }
+    }
+    function frame(ms, stamp) {
+        if (!visible || (!dirty && !flight && sample >= 4 && !stamp))
+            return false;
+        try {
+            if (flight) {
+                const t =
+                    stamp || reduced.matches
+                        ? 1
+                        : Math.max(
+                              0,
+                              Math.min(1, (ms - flight.start) / flight.duration)
+                          );
+                pose = t === 1 ? flight.to : between(flight.from, flight.to, t);
+                if (t === 1) flight = null;
+                invalidate();
+            }
+            const moving = !stamp && (flight || ms < moveUntil);
+            const budget = moving
+                ? small
+                    ? 390000
+                    : 760000
+                : small
+                  ? 1536000
+                  : 2840000;
+            const ratio = Math.min(
+                devicePixelRatio,
+                small ? 2 : 2.25,
+                Math.sqrt(budget / (innerWidth * innerHeight))
+            );
+            if (renderer.getPixelRatio() !== ratio) {
+                renderer.setPixelRatio(ratio);
+                invalidate();
+            }
+            applyView(world.camera, pose, innerWidth / innerHeight, heights);
+            if (!dirty && moving) return false;
+            dirty = false;
+            world.render(moving ? -1 : Math.min(sample, 3));
+            if (!moving) sample++;
+            if (stage.ariaBusy === "false") {
+                stage.removeAttribute("aria-busy");
+                performance.mark("doomstadt-frame");
+                performance.measure(
+                    "doomstadt-handoff",
+                    "doomstadt-enter",
+                    "doomstadt-frame"
+                );
+            }
+            if (stamp)
+                stamp(canvas, {
+                    frame: {
+                        left: 0,
+                        top: 0,
+                        width: innerWidth,
+                        height: innerHeight,
+                    },
+                    pins: [],
+                });
+            return true;
+        } catch (error) {
+            fail(error, session);
+            return false;
+        }
+    }
+    return {
+        attach,
+        warm,
+        enter,
+        input,
+        frame,
+        invalidate,
+        reset,
+        get active() {
+            return active;
+        },
+        get visible() {
+            return visible;
+        },
+        get state() {
+            return active ? shot || encodeVisit(flight?.to || pose) : null;
+        },
+        restored() {
+            world?.restore();
+            invalidate();
+        },
+    };
+}

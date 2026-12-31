@@ -1,0 +1,151 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const out = process.env.CITY_SHOTS;
+async function inspect(page, name) {
+    if (out) await page.screenshot({ path: path.join(out, name + ".png") });
+}
+const errors = [];
+async function observe(page) {
+    await page.addInitScript(() => {
+        window.visits = [];
+        let active = false;
+        const gl = WebGL2RenderingContext.prototype;
+        const fence = gl.fenceSync,
+            wait = gl.clientWaitSync;
+        let first;
+        gl.fenceSync = function (...args) {
+            const f = fence.apply(this, args);
+            if (document.querySelector("#stage")?.dataset.phase === "city") {
+                if (!active) {
+                    active = true;
+                    first = f;
+                    visits.push({ frames: [], submit: performance.now() });
+                }
+                visits.at(-1).frames.push(Math.round(performance.now()));
+            } else active = false;
+            return f;
+        };
+        gl.clientWaitSync = function (f, ...args) {
+            const status = wait.call(this, f, ...args);
+            if (first && first === f && status !== this.TIMEOUT_EXPIRED) {
+                visits.at(-1).ready = performance.now();
+                first = null;
+            }
+            return status;
+        };
+    });
+    page.on("pageerror", (e) => {
+        errors.push(String(e));
+        console.error(String(e));
+    });
+    page.on("console", (m) => {
+        if (
+            m.type() === "error" ||
+            /GL_INVALID|WebGL:|Doomstadt could not/i.test(m.text())
+        ) {
+            errors.push(m.text());
+            console.error(m.text());
+        }
+    });
+}
+async function settle(page) {
+    await page.waitForSelector('[data-phase="city"]:not([aria-busy])');
+    await page.waitForFunction(
+        () => document.querySelector("#cityBack").getAnimations().length === 0
+    );
+    await page.waitForTimeout(1200);
+}
+async function timings(page) {
+    return await page.evaluate(() => ({
+        marks: performance
+            .getEntriesByType("mark")
+            .filter((m) => m.name.startsWith("doomstadt"))
+            .map((e) => [e.name, Math.round(e.startTime)]),
+        handoff: performance
+            .getEntriesByName("doomstadt-handoff")
+            .map((e) => Math.round(e.duration)),
+        gpu: visits.map((v) => ({
+            lag: Math.round(v.ready - v.submit),
+            firstSecond: v.frames
+                .filter((t) => t - v.submit < 1000)
+                .map((t) => Math.round(t - v.submit)),
+        })),
+    }));
+}
+async function visit(browser, url) {
+    const page = await browser.newPage({
+        viewport: { width: 1366, height: 768 },
+    });
+    await observe(page);
+    try {
+        await page.goto(url);
+        await page.waitForSelector("[data-phase=orbit]");
+        const pin = page.getByRole("button", {
+            name: "Doomstadt",
+            exact: true,
+        });
+        await pin.click();
+        await page.waitForTimeout(680);
+        await inspect(page, "pin");
+        await page.click("#enterCity");
+        await page.waitForSelector("#allow");
+        await page.click("#avoid");
+        assert.ok(await page.isVisible("#detail"));
+        assert.ok(await page.isHidden("#city"));
+        await page.click("#enterCity");
+        await page.click("#allow");
+        await settle(page);
+        await inspect(page, "skyline");
+        console.log("Handoff", JSON.stringify(await timings(page)));
+        for (const name of ["gate", "crown", "garden", "map"]) {
+            await page.click('[data-shot="' + name + '"]');
+            await settle(page);
+            await inspect(page, "view-" + name);
+            assert.ok(page.url().includes("city=" + name));
+        }
+        await page.click("#cityBack");
+        await page.waitForSelector("#enterCity");
+        assert.ok(!page.url().includes("city="));
+        await page.goForward();
+        await settle(page);
+        assert.ok(page.url().includes("city=map"));
+        console.log("History", JSON.stringify(await timings(page)));
+    } finally {
+        await page.close();
+    }
+    assert.deepEqual(errors, []);
+}
+async function phone(browser, url) {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+        deviceScaleFactor: 2,
+        reducedMotion: "reduce",
+    });
+    await observe(page);
+    try {
+        await page.goto(url + "?city=skyline#doomstadt");
+        await page.waitForSelector("#allow");
+        await page.click("#allow");
+        await settle(page);
+        await inspect(page, "phone");
+        console.log("Phone handoff", JSON.stringify(await timings(page)));
+        await page.click('[data-shot="map"]');
+        await settle(page);
+        await inspect(page, "map-phone");
+        await page.click("#cityBack");
+        await page.waitForSelector("#enterCity");
+        await inspect(page, "phone-pin");
+    } finally {
+        await page.close();
+    }
+    assert.deepEqual(errors, []);
+}
+module.exports = async function verifyCity(browser, url) {
+    await visit(browser, url);
+    await phone(browser, url);
+    console.log(
+        "PASS city entry, spoiler controls, five views, history and mobile"
+    );
+};

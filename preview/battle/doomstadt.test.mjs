@@ -65,3 +65,119 @@ test("Every index on both mountain meshes lands on a vertex, with outward slopes
         }
     }
 });
+import { PerspectiveCamera, Vector3 } from "three";
+import {
+    applyView,
+    between,
+    constrain,
+    decodeVisit,
+    encodeVisit,
+    focusAt,
+    translate,
+    views,
+} from "./doomstadt/camera.js";
+import { points } from "./atlas.js";
+import { projectURL } from "./share-view.js";
+import { describe } from "./publisher.js";
+
+test("The capital stays on the high shelf east of Manhattan, southeast of Doomgard", () => {
+    const get = (id) => points.find((p) => p.id === id);
+    const city = get("doomstadt"),
+        gate = get("doomgard");
+    assert.ok(city.lon > get("manhattan").lon);
+    assert.ok(city.lon > gate.lon && city.lat < gate.lat);
+    assert.deepEqual([city.lon, city.lat], [6, 26]);
+    assert.equal(city.group, "Secret Wars · 19");
+});
+test("City links round-trip each view and reject unsafe or partial cameras", () => {
+    for (const id of Object.keys(views)) {
+        const p = decodeVisit(id);
+        const state = {
+            location: "doomstadt",
+            city: encodeVisit(p),
+            finish: "metal",
+        };
+        const url = new URL(projectURL(state));
+        assert.deepEqual(decodeVisit(url.searchParams.get("city")), p);
+        assert.equal(url.hash, "#doomstadt");
+        assert.match(describe({ ...state, city: id }).caption, /Film spoilers/);
+    }
+    assert.ok(!projectURL({ city: "skyline" }).includes("city="));
+    assert.ok(
+        !projectURL({ city: "a&bogus=1", location: "doomstadt" }).includes(
+            "bogus"
+        )
+    );
+    for (const query of [
+        "",
+        "__proto__",
+        null,
+        "0,1,2,3,4,5",
+        "0,1,65,0,8,0,66",
+        "1,1,410,10,415,0,30",
+        "0,0,650,890,4,888,31",
+        "0,0,0,0,8,4,33",
+        "NaN,0,9999,0,5,5,31",
+    ]) {
+        assert.equal(decodeVisit(query), null, query);
+    }
+});
+test("Focal-plane pan and zoom hold the anchor at the same pixel even mid-pinch", () => {
+    const heights = new Uint16Array(size * size);
+    for (const [w, h] of [
+        [390, 844],
+        [1440, 810],
+        [812, 375],
+    ]) {
+        const camera = new PerspectiveCamera(30, 1, 1, 18000);
+        const p = views.skyline;
+        applyView(camera, p, w / h, heights);
+        const x = w * 0.55,
+            y = h * 0.42;
+        const anchor = new Vector3(
+            (x / w) * 2 - 1,
+            1 - (y / h) * 2,
+            0
+        ).unproject(camera);
+        anchor
+            .sub(camera.position)
+            .multiplyScalar(
+                p.distance /
+                    -anchor
+                        .clone()
+                        .applyQuaternion(camera.quaternion.clone().invert()).z
+            )
+            .add(camera.position);
+        const moved = translate(p, w, h, -17, 9, 1.31, x, y);
+        applyView(camera, moved, w / h, heights);
+        anchor.project(camera);
+        assert.ok(Math.abs((anchor.x + 1) * w * 0.5 - x + 17) < 0.001);
+        assert.ok(Math.abs((1 - anchor.y) * h * 0.5 - y - 9) < 0.001);
+    }
+});
+test("Closest point, fly-to and unrestricted pan stay outside the tower", () => {
+    const heights = buildCity(true).heights;
+    const camera = new PerspectiveCamera(30, 1, 1, 18000);
+    for (const [name, shot] of Object.entries(views)) {
+        applyView(camera, shot, 1.77, heights);
+        const focus = focusAt(camera, heights, 0.5, 0.5);
+        assert.ok(focus, name);
+        if (name !== "garden")
+            assert.ok(Math.hypot(focus.x, focus.z) < 120, name);
+    }
+    for (let i = 0; i < 500; i++) {
+        const p = constrain({
+            ...between(views.crown, views.map, i / 500),
+            x: Math.sin(i * 0.63) * 140,
+            z: Math.cos(i * 0.47) * 130,
+            distance: i * 0.46,
+        });
+        applyView(camera, p, 1, heights);
+        const { x, y, z } = camera.position;
+        assert.ok([x, y, z].every(Number.isFinite));
+        assert.ok(y > HEIGHT || Math.hypot(x, z) >= 74.9);
+    }
+    const pan = translate(views.skyline, 390, 844, 50000, 50000, 1);
+    assert.ok(Math.hypot(pan.x, pan.z) <= 914);
+    assert.equal(pan.y, HEIGHT);
+});

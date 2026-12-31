@@ -12,6 +12,8 @@ const server = require("node:http").createServer((req, res) => {
         "Content-Type",
         file.endsWith(".jpg")
             ? "image/jpeg"
+            : file.endsWith(".webp")
+            ? "image/webp"
             : file.endsWith(".css")
             ? "text/css"
             : file.endsWith(".js")
@@ -1466,6 +1468,9 @@ server.listen(0, "127.0.0.1", async () => {
         const origin = live
             ? "https://marvelorder.com/battleworld/"
             : "http://127.0.0.1:" + server.address().port + "/";
+        if(process.argv.includes("--city")) {
+            return await require("./verify-city.cjs")(browser,live?origin:origin+"battleworld/");
+        }
         const guides = require("./verify-guides.cjs");
         if (process.argv.includes("--guides")) {
             await guides(browser, origin, settledShot);
