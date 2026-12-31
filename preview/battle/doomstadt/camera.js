@@ -1,11 +1,15 @@
 import * as T from "three";
 import { cell, size, span } from "./light.js";
-import { envelope, HEIGHT, flare, ARENA, MARKET } from "./dimensions.js";
+import { envelope, HEIGHT, ARENA, MARKET, RADIUS } from "./dimensions.js";
 import { elevation } from "./valley.js";
 
 const { sin, cos, hypot, abs, max, min, PI } = Math;
 const { clamp, lerp } = T.MathUtils;
 const wrap = (a) => (abs(a) <= PI ? a : Math.atan2(sin(a), cos(a)));
+// Use Tulsa's 18 m close framing, with an optical push past the point
+// where moving a physical camera would bury it in a neighboring facade.
+const CLOSE = 18,
+    SAFE_DISTANCE = 65;
 const axes = ["yaw", "pitch", "distance", "x", "y", "z", "fov"];
 const pose = (values) => Object.fromEntries(axes.map((k, i) => [k, values[i]]));
 // Angles in radians, focal distance and target in city metres. FOV is vertical.
@@ -32,11 +36,11 @@ export function constrain(p) {
             z: clamp(p.z, 0, 6),
             fov: clamp(p.fov, 32, 61),
         };
-    const fit = min(1, 913 / max(1, hypot(p.x, p.z)));
+    const fit = min(1, (RADIUS - 7) / max(1, hypot(p.x, p.z)));
     return {
         yaw: wrap(p.yaw),
         pitch: clamp(p.pitch, -0.22, 1.557),
-        distance: clamp(p.distance, 65, 4800),
+        distance: clamp(p.distance, CLOSE, 4800),
         x: p.x * fit,
         y: clamp(p.y, 4, HEIGHT),
         z: p.z * fit,
@@ -83,6 +87,25 @@ function lensAngle(p, aspect) {
         (2 * Math.atan(Math.tan((p.fov * PI) / 360) * adjust) * 180) / PI
     );
 }
+// Move relative to the bearing, keeping the ground ahead level as on
+// the Tulsa flight camera. Use human-sized steps inside the court.
+export function travel(p, side, forward, up, fast = false) {
+    const step = p.inside
+        ? fast
+            ? 1.1
+            : 0.32
+        : fast
+          ? 65
+          : min(16, 0.17 * p.distance);
+    const c = cos(p.yaw),
+        s = sin(p.yaw);
+    return constrain({
+        ...p,
+        x: p.x + step * (side * c - forward * s),
+        z: p.z - step * (side * s + forward * c),
+        y: p.y + step * up,
+    });
+}
 // Project a pointer translation and a pinch onto the camera's focal plane.
 // The same image point stays under the fingers even during a moving pinch.
 export function translate(
@@ -97,7 +120,7 @@ export function translate(
 ) {
     const distance = p.inside
         ? clamp(p.distance / zoom, 2.64, 22)
-        : clamp(p.distance / zoom, 65, 4800);
+        : clamp(p.distance / zoom, CLOSE, 4800);
     const unit =
         (2 * Math.tan((lensAngle(p, width / height) * PI) / 360)) / height;
     const du =
@@ -127,7 +150,7 @@ export function focusAt(camera, heights, u, v) {
     for (let d = camera.near; d < 6200; d += 3) {
         ray.ray.at(d, p);
         if (p.y < 0) break;
-        if (p.x * p.x + p.z * p.z > 913 * 913) continue;
+        if (p.x * p.x + p.z * p.z > (RADIUS - 7) ** 2) continue;
 
         const h = top(heights, p.x, p.z);
         if (
@@ -141,9 +164,64 @@ export function focusAt(camera, heights, u, v) {
     return null;
 }
 
+// Round the collision envelope. The centerline of a camera swept straight
+// through the palace has no preferred side. Rise over the roof there before
+// releasing the horizontal margin. All three transitions are continuous.
+function clearPalace(eye, pitch) {
+    const r = hypot(eye.x, eye.z);
+    if (r >= 239 || eye.y >= HEIGHT + 88) return;
+    const weight = T.MathUtils.smoothstep;
+    const through = 1 - weight(r, 5, 63);
+    const down = weight(pitch, 0.66, 1.43) * (1 - weight(r, 36, 205));
+    const lift = max(through, down);
+    const base = max(38, eye.y);
+    eye.y = lerp(base, HEIGHT + 88, lift);
+    const foot = 1 - weight(eye.y, 39, 151);
+    const over = clamp((eye.y - HEIGHT - 8) / 80, 0, 1);
+    const margin = (98 + 72 * foot) * (1 - over);
+    if (r > 0 && r < margin) {
+        eye.x *= margin / r;
+        eye.z *= margin / r;
+    }
+}
+
+// Look ahead to the roofs around each position. A tall cell raises the
+// eye before it reaches the parapet, regardless of the direction of pan.
+function clearRoofs(heights, x, z) {
+    const r = hypot(x, z);
+    if (r > 1100) return 0;
+    const weight = T.MathUtils.smoothstep;
+    const ground = 38;
+    const bank = abs(r - RADIUS);
+    const wall = 77 - 39 * weight(bank, 31, 87);
+    const pier =
+        102 - 64 * weight(max(bank - 39, min(abs(x), abs(z)) - 64), 0, 77);
+    const garden = 82 - 44 * weight(hypot(x, z + 238), 52, 104);
+    let high = max(ground, wall, pier, garden);
+    const col = (x + span * 0.5) / cell - 0.5,
+        row = (z + span * 0.5) / cell - 0.5;
+    const n = 16,
+        right = min(size, Math.ceil(col + n)),
+        bottom = min(size, Math.ceil(row + n));
+    const left = max(0, Math.floor(col - n)),
+        upper = max(0, Math.floor(row - n));
+    for (let j = upper; j < bottom; j++) {
+        const dz = j - row;
+        for (let i = left; i < right; i++) {
+            const h = heights[j * size + i];
+            if (h === HEIGHT || h + 12 <= high) continue;
+            const dx = i - col;
+            const t = weight(Math.sqrt(dx * dx + dz * dz), 3, n);
+            high = max(high, lerp(h + 12, ground, t));
+        }
+    }
+    return high;
+}
+
 export function applyView(camera, p, aspect, heights) {
     const eye = camera.position;
-    eye.setFromSphericalCoords(p.distance, PI / 2 - p.pitch, p.yaw);
+    const orbitRadius = p.inside ? p.distance : max(SAFE_DISTANCE, p.distance);
+    eye.setFromSphericalCoords(orbitRadius, PI / 2 - p.pitch, p.yaw);
     eye.x += p.x;
     eye.y += p.y;
     eye.z += p.z;
@@ -163,42 +241,20 @@ export function applyView(camera, p, aspect, heights) {
         camera.updateMatrixWorld();
         return;
     }
-    const r = hypot(eye.x, eye.z);
-    // Allow a plan view over the roof and a grazing view along its face.
-    // Blend toward the nearest safe surface as the camera approaches it.
-    const flat = T.MathUtils.smoothstep(abs(p.pitch), 0.99, 1.34);
-    const limit = 98 + 72 * flare(eye.y - 6);
-    if (r < limit && eye.y < HEIGHT + 14) {
-        const over =
-            flat * (1 - T.MathUtils.smoothstep(r, limit * 0.78, limit));
-        const angle = r < 0.01 ? p.yaw : Math.atan2(eye.x, eye.z);
-        const offset = lerp(limit, r, over);
-        eye.x = sin(angle) * offset;
-        eye.z = cos(angle) * offset;
-        if (over > 0) eye.y = max(eye.y, HEIGHT + 14);
+    if (p.distance < orbitRadius) {
+        const half = (camera.fov * PI) / 360;
+        camera.fov =
+            (Math.atan((Math.tan(half) * p.distance) / orbitRadius) * 360) / PI;
     }
-    const ground = r > 934 ? elevation(eye.x, eye.z, r) : 0;
-    let roof = 0;
-    for (let j = -8; j <= 8; j += 4)
-        for (let i = -8; i <= 8; i += 4) {
-            const h = top(heights, eye.x + i, eye.z + j);
-            if (h < HEIGHT) roof = max(roof, h);
-        }
-    // Include the thinner structures missing from the grid, such as gate
-    // piers, the high tree canopy behind the podium and the outer rampart.
-    const gate = min(abs(eye.x), abs(eye.z)) < 64 && abs(r - 920) < 39;
-    const garden = hypot(eye.x, eye.z + 238) < 52;
-    const edge = abs(r - 920) < 31;
-    eye.y = max(
-        eye.y,
-        ground +
-            38 +
-            27 *
-                T.MathUtils.smoothstep(r, 934, 1190) *
-                (1 - T.MathUtils.smoothstep(r, 2620, 3300)),
-        roof + 12,
-        gate ? 102 : edge ? 77 : garden ? 82 : 0
-    );
+    clearPalace(eye, p.pitch);
+    const r = hypot(eye.x, eye.z);
+    const ground = r > RADIUS + 14 ? elevation(eye.x, eye.z, r) : 0;
+    const trees =
+        27 *
+        T.MathUtils.smoothstep(r, RADIUS + 14, 1190) *
+        (1 - T.MathUtils.smoothstep(r, 2620, 3300));
+    eye.y = max(eye.y, ground + 38 + trees);
+    if (eye.y < 145) eye.y = max(eye.y, clearRoofs(heights, eye.x, eye.z));
     camera.far = 18000;
     camera.near = max(0.7, p.distance * 0.008);
     camera.lookAt(p.x, p.y, p.z);

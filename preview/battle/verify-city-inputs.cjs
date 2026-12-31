@@ -191,9 +191,23 @@ async function interaction(browser, url, { observe, inspect }) {
         await camera(page, () => page.click('[data-shot="market"]'));
         const close = await camera(page, () => page.mouse.dblclick(535, 340));
         assert.ok(
-            close[2] >= 65 && close[2] < 82,
+            Math.abs(close[2] - 82 * 0.42) < 0.001,
             "Zoom toward a market stall"
         );
+        const detail = await camera(page, () => page.mouse.dblclick(535, 340));
+        assert.equal(detail[2], 18);
+        await ready(page);
+        await page.waitForTimeout(300);
+        await inspect(page, "market-detail");
+        await camera(page, () => page.keyboard.press("Home"));
+        const up = await camera(page, () => page.keyboard.press("r"));
+        assert.equal(up[4], 135);
+        const fast = await camera(page, () => page.keyboard.press("Shift+f"));
+        assert.equal(fast[4], 70);
+        const forward = await camera(page, () => page.keyboard.press("w"));
+        assert.ok(Math.abs(Math.hypot(forward[3], forward[5]) - 16) < 0.001);
+        const back = await camera(page, () => page.keyboard.press("s"));
+        assert.ok(Math.hypot(back[3], back[5]) < 0.001);
         await camera(page, () => page.click('[data-shot="court"]'));
         await camera(page, () => page.keyboard.press("ArrowLeft"));
         const court = savedView(page);

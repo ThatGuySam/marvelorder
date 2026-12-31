@@ -1,4 +1,4 @@
-import { constrain, translate } from "./camera.js";
+import { constrain, translate, travel } from "./camera.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -123,6 +123,19 @@ export function controls({
     function key(e) {
         if (e.key === "Escape") return back();
         if (e.ctrlKey || e.metaKey || e.altKey || !active()) return;
+        const strafe = {
+            w: [0, 1, 0],
+            s: [0, -1, 0],
+            a: [-1, 0, 0],
+            d: [1, 0, 0],
+            r: [0, 0, 1],
+            f: [0, 0, -1],
+        }[e.key.toLowerCase()];
+        if (strafe) {
+            e.preventDefault();
+            steer(travel(pose(), ...strafe, e.shiftKey));
+            return;
+        }
         const step = 46;
         const delta = {
             ArrowLeft: [step, 0],

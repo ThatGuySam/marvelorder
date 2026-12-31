@@ -213,6 +213,7 @@ import {
     encodeVisit,
     focusAt,
     translate,
+    travel,
     views,
 } from "./doomstadt/camera.js";
 import { points } from "./atlas.js";
@@ -299,6 +300,14 @@ test("Closest point, fly-to and unrestricted pan stay outside the tower", () => 
     const camera = new PerspectiveCamera(30, 1, 1, 18000);
     for (const [name, shot] of Object.entries(views)) {
         applyView(camera, shot, 1.77, heights);
+        const expected = new Vector3()
+            .setFromSphericalCoords(
+                shot.distance,
+                Math.PI / 2 - shot.pitch,
+                shot.yaw
+            )
+            .add(new Vector3(shot.x, shot.y, shot.z));
+        assert.ok(camera.position.distanceTo(expected) < 1e-5, name);
         if (shot.inside) {
             assert.equal(camera.far, 85);
             continue;
@@ -494,4 +503,69 @@ test("Map keeps all four gates clear of the bottom controls", () => {
             assert.ok(Math.abs(p.x) < 0.82 && p.y > -0.75 && p.y < 0.8);
         }
     }
+});
+test("Close zoom changes the lens beyond the safe eye position and round-trips", () => {
+    const camera = new PerspectiveCamera();
+    const map = new Uint16Array(size * size);
+    const p = { ...views.crown, distance: 65, z: 82 };
+    const close = translate(p, 1200, 800, 0, 0, 100);
+    assert.equal(close.distance, 18);
+    assert.deepEqual(decodeVisit(encodeVisit(close)), close);
+    assert.equal(decodeVisit(encodeVisit(close).replace(",18,", ",17,")), null);
+    for (const aspect of [1.85, 0.45]) {
+        applyView(camera, p, aspect, map);
+        const eye = camera.position.clone();
+        const field = Math.tan((camera.fov * Math.PI) / 360);
+        applyView(camera, close, aspect, map);
+        assert.ok(camera.position.distanceTo(eye) < 1e-6);
+        assert.ok(
+            Math.abs(Math.tan((camera.fov * Math.PI) / 360) / field - 18 / 65) <
+                1e-6
+        );
+    }
+});
+test("Flight keys move in ground metres in any bearing without tilting the camera", () => {
+    for (const yaw of [0, Math.PI / 2, -2.91, 0.12]) {
+        const p = { ...views.skyline, yaw };
+        const ahead = travel(p, 0, 1, 0);
+        const right = travel(p, 1, 0, 0);
+        const fast = travel(p, 0, 1, 0, true);
+        const lift = travel(p, 0, 0, 1);
+        assert.ok(Math.abs(ahead.x * right.x + ahead.z * right.z) < 1e-5);
+        assert.ok(Math.abs(Math.hypot(fast.x, fast.z) - 65) < 1e-5);
+        assert.equal(lift.y - p.y, 16);
+        assert.equal(lift.pitch, p.pitch);
+        assert.deepEqual(travel(ahead, 0, -1, 0), p);
+    }
+    const forward = travel(views.court, 0, 0, 1);
+    assert.ok(Math.abs(forward.y - views.court.y - 0.32) < 1e-5);
+});
+test("Panning across the gates and tilting over the crown have no cuts", () => {
+    const camera = new PerspectiveCamera();
+    const heights = buildCity(true).heights;
+    function sweep(steps, shot, limit) {
+        const previous = new Vector3();
+        for (let i = 0; i <= steps; i++) {
+            applyView(camera, shot(i), 1.77, heights);
+            if (i)
+                assert.ok(
+                    camera.position.distanceTo(previous) < limit,
+                    "move at step " + i
+                );
+            previous.copy(camera.position);
+        }
+    }
+    const eye = { ...views.gate, distance: 65, y: 17 };
+    sweep(201, (i) => ({ ...eye, z: 712 + i }), 2);
+    sweep(320, (i) => ({ ...eye, x: 0.1, z: i - 224 }), 15);
+    sweep(
+        1450,
+        (i) => ({ ...views.crown, distance: 55, pitch: i / 1000, z: 0 }),
+        1.8
+    );
+    sweep(
+        1480,
+        (i) => ({ ...views.market, distance: 55, x: i - 740, y: 9 }),
+        2
+    );
 });
