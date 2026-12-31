@@ -48,7 +48,6 @@ export function prepareTextures(small) {
                 : await images.loadAsync(path);
             if (bitmap) {
                 texture.flipY = false;
-                texture.addEventListener("dispose", () => bitmap.close());
                 texture.needsUpdate = true;
             } else await texture.image.decode?.();
             texture.colorSpace = T.NoColorSpace;
@@ -266,6 +265,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             if (!tex) return;
             if (disposed) {
                 tex.dispose();
+                tex.image?.close?.();
                 return;
             }
             resources.add(tex);
@@ -349,6 +349,19 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         pools.reflect(scene, sample);
         optical.draw(scene, sample, false, false, dusk);
     }
+    // Each WebGL upload registers cleanup against the context that owns
+    // the handle. Detach those listeners before Three creates a new context.
+    // Keep the CPU geometry and decoded images for the next draw.
+    function freeGPU() {
+        interior?.dispose();
+        pools?.dispose();
+        shadow.dispose();
+        optical.dispose();
+        for (const map of resources) map.dispose();
+        for (const mesh of scene.children) mesh.geometry.dispose();
+        for (const m of materials) m.dispose();
+    }
+    renderer.domElement.addEventListener("webglcontextlost", freeGPU);
     return {
         camera,
         ready,
@@ -397,13 +410,9 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         },
         dispose() {
             disposed = true;
-            interior?.dispose();
-            pools?.dispose();
-            shadow.dispose();
-            optical.dispose();
-            for (const map of resources) map.dispose();
-            for (const mesh of scene.children) mesh.geometry.dispose();
-            for (const m of materials) m.dispose();
+            renderer.domElement.removeEventListener("webglcontextlost", freeGPU);
+            freeGPU();
+            for (const map of resources) map.image?.close?.();
         },
     };
 }

@@ -123,6 +123,12 @@ export function backdrop(
         material.uniforms.backdropColor.value = null;
         material.uniforms.backdropDepth.value = null;
     }
+    // Drop render targets while their context is still the current one.
+    renderer.domElement.addEventListener("webglcontextlost", () => {
+        clear();
+        small?.dispose();
+        small = undefined;
+    });
     renderer.domElement.addEventListener("webglcontextrestored", clear);
     // Very large displays skip the full-resolution cache. A small depth
     // pass still gives strikes a surface to land on, once per settled pose.

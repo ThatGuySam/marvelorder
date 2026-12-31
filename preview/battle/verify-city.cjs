@@ -261,6 +261,16 @@ async function phone(browser, url) {
     assert.deepEqual(errors, []);
 }
 module.exports = async function verifyCity(browser, url) {
+    if (process.argv.includes("--loading")) {
+        await require("./verify-city-loading.cjs")(browser, url, {
+            observe,
+            settle,
+            inspect,
+            checkMarble,
+        });
+        assert.deepEqual(errors, []);
+        return;
+    }
     if (process.argv.includes("--inputs")) {
         await require("./verify-city-inputs.cjs")(browser, url, {
             observe,
