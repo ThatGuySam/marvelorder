@@ -1,5 +1,6 @@
 import * as T from "three";
 import { surface as mat } from "./plan.js";
+import { hip, portal } from "./quarters.js";
 import { dial } from "./market.js";
 import { monument } from "./memorials.js";
 import { arena } from "./arena.js";
@@ -229,6 +230,8 @@ export const forms = {
     pitch: () => gable(false),
     scroll: () => gable(true),
     cupola,
+    hip: () => relief(hip(), [1, 1, 1]),
+    portal: () => relief(portal(mat), [1, 1, 1]),
     bay: () => new T.CylinderGeometry(0.5, 0.5, 1, 8).rotateY(Math.PI / 8),
     dial: () => relief(dial(mat), [1, 1, 1]),
     rosette,

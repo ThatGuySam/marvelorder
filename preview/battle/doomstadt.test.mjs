@@ -112,6 +112,8 @@ test("The arena and cut-glass ornaments keep a valid finish on every face", () =
         "halo",
         "orbitals",
         "dial",
+        "portal",
+        "hip",
     ]) {
         const g = forms[key]();
         const { position, normal, finish } = g.attributes;

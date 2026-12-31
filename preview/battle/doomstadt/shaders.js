@@ -246,7 +246,10 @@ void main(){
         vec2 unit=fr-.5;
         vec2 fw=max(fwidth(grid),vec2(.0001));
         float px=max(fw.x,fw.y);
-        float inset=mix(.27,.135,step(.52,seed));
+        float inset=mix(.252,.148,step(.52,seed));
+        float lintel=unitLine(grid.y-.855,.027,fw.y);
+        float width=1.-smoothstep(inset+.063-px*.52,inset+.083+px*.52,abs(unit.x));
+        float lower=1.-smoothstep(.95,1.05,grid.y);
         float dx=abs(unit.x)-inset;
         float arch=.32-.15*square(unit.x/inset)*step(.4,seed);
         float dy=max(unit.y-arch,-unit.y-.29);
@@ -257,17 +260,26 @@ void main(){
         float sill=unitLine(grid.y-.178,.028,fw.y);
         float rail=unitLine(grid.x-.5,.018,fw.x);
         float edge=smoothstep(.01,.083,min(st.y,1.-st.y));
-        float room=hash(floor(grid)+floor(seed*88.));
-        vec3 interior=mix(vec3(.028,.037,.045),vec3(.125,.113,.092),room);
+        float room=hash(floor(grid)+floor(seed*88.)+floor(p.y*.014));
+        float sky=smoothstep(.19,.69,unit.y*2.+.29+R.y*.6+room*.27);
+        vec3 interior=mix(vec3(.016,.026,.036),vec3(.082,.104,.117),room);
+        interior+=sky*mix(vec3(.118,.105,.091),vec3(.162,.187,.188),room);
+        // Deep, splayed reveals and a stone return at sill height.
+        float bar=unitLine(grid.y-.63,.011,fw.y);
+        float crosspiece=max(bar,rail);
+        float apron=unitLine(grid.y-.12,.036,fw.y)*width;
+        float band=unitLine(grid.y,.034,fw.y);
         float reveal=smoothstep(-.11,.015,dx)*smoothstep(-.3,.18,unit.x*sign(R.x+R.z));
-        interior+=vec3(.24,.16,.085)*(reveal+.66*rail);
-        interior+=vec3(.6,.34,.11)*step(.965,room)*.8;
-        color*=mix(.76,1.,edge);
-        color*=1.-border*.24*fade+.19*sill*border;
-        float windows=mix(.12,hole,fade);
+        interior+=vec3(.239,.168,.113)*reveal;
+        interior+=vec3(.441,.223,.071)*smoothstep(.927,.97,room);
+        interior=mix(interior,vec3(.536,.471,.367),crosspiece*fade*.72);
+        color*=mix(.67,1.,edge);
+        color*=1.-(border*.47+.19*apron)*fade+.37*sill*width+.23*lintel*width;
+        color*=1.-.19*band-.16*lower;
+        float windows=mix(.137,hole,fade);
         color=mix(color,interior,windows);
-        spec+=windows*.19;
-        rough-=windows*.6;
+        spec+=windows*.126;
+        rough-=windows*.531;
         masonry=grid*vec2(2.,3.);
     } else if(mat==PALACE || mat==MARBLE || mat==JAMB) {
         float h=p.y-36.;
@@ -292,6 +304,18 @@ void main(){
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
         rough=mat==PALACE?.42:.27;
         spec=.083;
+    } else if(mat==RIBBED){
+        // The dome is split into stone gores by narrow gilded ribs.
+        vec2 globe=st*vec2(24.,9.);
+        vec2 line=max(fwidth(globe),vec2(.0001));
+        float flutes=unitLine(globe.x,.026,line.x);
+        float grooves=unitLine(globe.x,.079,line.x);
+        float bands=unitLine(globe.y,.014,line.y);
+        float resolved=1.-smoothstep(.12,.73,line.x);
+        color=vec3(.69,.618,.532)*(.978-.064*grooves-.16*bands);
+        color*=1.+.081*cos(globe.x*TAU)*resolved;
+        color=mix(color,vec3(.91,.52,.167),flutes);
+        metal=.25+flutes*.54;rough=.47-.22*flutes;
     } else if(mat==EMERALD) {
         vec2 t=uv*vec2(2.6,1.26);
         vec2 cut=vec2(t.x+t.y,t.x-t.y);
@@ -339,11 +363,12 @@ void main(){
         color=vec3(.012,.024,.028);
         color+=vec3(.49,.213,.079)*step(.89,seed);
         rough=.166; spec=.168;
-    } else if(mat==TILE || mat==AWNING) {
+    } else if(mat==TILE || mat==AWNING || mat==SHINGLE) {
         if(mat==AWNING){
             color=mix(vec3(.213,.027,.018),vec3(.72,.575,.376),step(.77,fract(plane.x*1.17)));
         }else{
             color=mix(vec3(.123,.116,.11),vec3(.312,.159,.073),seed*seed);
+            if(mat==SHINGLE)color=mix(vec3(.32,.297,.258),vec3(.59,.543,.477),seed);
             vec2 t=abs(N.x)>.21?vec2(p.z,p.x):p.xz;
             t/=vec2(.24,.31);
             t.x+=.5*mod(floor(t.y),2.);

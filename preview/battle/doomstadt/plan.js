@@ -1,5 +1,6 @@
 import { worldTree } from "./arbor.js";
 import { buildArena } from "./arena.js";
+import { ornament } from "./quarters.js";
 import { marketSquare } from "./market.js";
 import { ARENA, MARKET, DECK, HEIGHT, RADIUS } from "./dimensions.js";
 export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
@@ -35,6 +36,8 @@ export const surface = {
     copper: 26,
     glass: 27,
     awning: 28,
+    shingle: 29,
+    ribbed: 30,
 };
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
@@ -173,6 +176,11 @@ export function plan() {
             box(surface.brass, 0, y + h + 0.8, 0, span + 1, 0.28, depth + 1.5);
         });
     }
+    const { pitched, streetFront, rotunda } = ornament(
+        { place, part, occlude, around },
+        surface,
+        randomStream(102634)
+    );
     function hall(x, z, r, rot = 0) {
         counts.domes++;
         place(x, z, rot, () => {
@@ -190,10 +198,22 @@ export function plan() {
             );
             round(surface.stone, 0, e + 11, 0, r * 1.1, 1.4);
             round(surface.brass, 0, e + 12.4, 0, r * 1.08, 0.75);
-            part("dome", surface.bronze, 0, e + 13, 0, 2 * r, r * 0.68, 2 * r);
-            round(surface.gold, 0, e + 12 + r * 0.68, 0, r * 0.11, 2.8);
+            const corner = counts.domes <= 4;
+            const tall = !corner && counts.domes % 3 === 2;
+            const cap =
+                corner || tall
+                    ? surface.ribbed
+                    : counts.domes % 3
+                      ? surface.copper
+                      : surface.bronze;
+            const rise =
+                r *
+                (corner ? 0.65 : tall ? 0.93 : counts.domes % 3 ? 0.58 : 0.47);
+            part("dome", cap, 0, e + 13, 0, 2 * r, rise, 2 * r);
+            round(surface.gold, 0, e + 12 + rise, 0, r * 0.11, 2.8);
+            rotunda(w, r, e, rise, tall, corner);
             occlude(0, 0, w, w, e + 7);
-            occlude(0, 0, 1.65 * r, 1.65 * r, 1.3 * r + 12);
+            occlude(0, 0, 1.65 * r, 1.65 * r, e + 12 + rise);
         });
     }
 
@@ -499,6 +519,7 @@ export function plan() {
         const top = base + h;
         part("block", surface.house, x, base, z, w, h, d, 0, style);
         occlude(x, z, w, d, top);
+        streetFront(x, z, w, d, base, storeys, style);
         box(surface.stone, x, top - 0.48, z, w + 1.3, 0.81, d + 1.3);
         box(surface.roof, x, top + 0.33, z, w - 0.95, 0.14, d - 0.95);
         // Cornices, reliefs and loggias are secondary details. Keep the street
@@ -637,18 +658,61 @@ export function plan() {
                 0.14,
                 b - 1.2
             );
+            if (style > 0.5 && Math.min(a, b) > 8.2)
+                pitched(offX, offZ, a, b, top + rise + 1.15, style);
         } else if (type < 0.65) {
             const mat = pick([surface.stone, surface.slate, surface.brass]);
-            for (let k = 0; k < 3; k++) {
-                box(
-                    mat,
-                    x + w * (k - 1) * 0.175,
-                    top + 0.47,
-                    z,
-                    d > 12 ? 2 : 1.7,
-                    range(0.48, 1.6),
-                    d * 0.38
-                );
+            // Keep the parcel draw count the same for either roof finish.
+            const lengths = Array.from({ length: 3 }, () => [
+                range(0.48, 1.6),
+                random(),
+            ]);
+            if (style > 0.33 && Math.min(w, d) > 10) {
+                pitched(x, z, w, d, top + 0.46, style);
+            } else {
+                const turn = w > d ? 0 : PI / 2;
+                const width = Math.max(w, d),
+                    depth = Math.min(w, d);
+                place(x, z, turn, () => {
+                    for (const [k, [rise, shade]] of lengths.entries()) {
+                        const u = width * (k - 1) * 0.224;
+                        const span = Math.min(width * 0.158, 5);
+                        part(
+                            "block",
+                            mat,
+                            u,
+                            top + 0.47,
+                            0,
+                            span,
+                            rise,
+                            depth * 0.44,
+                            0,
+                            shade
+                        );
+                        part(
+                            "hip",
+                            surface.glass,
+                            u,
+                            top + 0.47 + rise,
+                            0,
+                            span + 0.12,
+                            0.96,
+                            depth * 0.44 + 0.1,
+                            0,
+                            0.21
+                        );
+                        for (const s of [-1, 1])
+                            trim(
+                                surface.jamb,
+                                u,
+                                top + rise + 0.47,
+                                s * depth * 0.182,
+                                span + 0.47,
+                                0.42,
+                                0.31
+                            );
+                    }
+                });
             }
         } else if (type < 0.81 && Math.min(w, d) > 11) {
             const xx = w * 0.62,
@@ -694,6 +758,8 @@ export function plan() {
                 1.15,
                 1.63
             );
+        } else if (type <= 0.88 && Math.min(w, d) > 10) {
+            pitched(x, z, w, d, top + 0.47, style);
         } else if (type > 0.88) {
             box(surface.grass, x, top + 0.45, z, w * 0.8, 0.65, d * 0.8);
             tree(x, z, range(5, 8), 3, top + 1.1);
