@@ -1,0 +1,2 @@
+# Every byte is a terrain sample, including carriage returns and line feeds.
+tatra.bin binary

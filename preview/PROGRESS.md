@@ -1782,3 +1782,12 @@ untested. No outreach sent.
 ## Dec 28 · History and shared views
 
 Back and Forward now restore the requested Battleworld view, including guide and camera state. Run `node build.mjs` in `preview/battle`, then `node verify.cjs --links` and repeat with `--webkit` with Playwright Core and sharp available. Both engines passed four history scenarios plus illustrated sharing, competing readings and spoiler gates on the local minified build. All 78 Battleworld Node tests and 185 project Vitest tests passed. Vitest excludes archived copies under .artifacts. Physical Safari and the live build remain unverified.
+
+## Dec 31 · Doomstadt release candidate
+
+[Open Doomstadt](https://marvelorder.com/battleworld/?city=skyline#doomstadt) with the trailing slash before the question mark. See the [source guide, 17 views, four generated studies and placement research](../docs/research/doomstadt-2026-12-31/). Source photos stay private. The tower, throne room, city and browser shaders are under `preview/battle/doomstadt`. The pin is the fan estimate at 6° E, 26° N. The gallery and three GLB downloads load separately.
+
+Candidate `2fcdf93` includes the Dec 28 history update. q30530 built `preview/battle/dist/v2` with `node build.mjs`. q30546 passed 99 tests. q30532–36 and q30541 passed the local globe, links, finishes and guide checks. q30519–20 recovered from a graphics reset and late textures. q30543–45 and q30548–50 passed mobile, desktop, downloads, gallery and camera checks in Chromium and WebKit. The prepared local visits took 373 ms and 329 ms respectively to the first GPU fence, including the 285 ms globe move. The terrain sample file now has a binary Git attribute so line-ending normalization cannot alter the relief.
+
+q30527 confirmed version `b5dd8809-6325-4198-8276-043614e89fec` on the two routes of `marvelorder-battleworld`. After the layout checks, publish only this Worker with `wrangler deploy --config wrangler.jsonc` from `preview/battle`. Verify the traffic, files and openers, city, gallery and globe on the live site. No catalog changes.
+q30538 and q30540 completed the continuous corners checks. q30542 checked the local files and links. q30551–52 found no layout faults on the globe, spoiler choice, open city or gallery at 390 and 1280 CSS pixels. No GitHub push workflow is attached to this page.
