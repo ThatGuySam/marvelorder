@@ -10,7 +10,9 @@ const server = require("node:http").createServer((req, res) => {
         return res.writeHead(404).end();
     res.setHeader(
         "Content-Type",
-        file.endsWith(".jpg")
+        file.endsWith(".glb")
+            ? "model/gltf-binary"
+            : file.endsWith(".jpg")
             ? "image/jpeg"
             : file.endsWith(".webp")
             ? "image/webp"
@@ -22,6 +24,8 @@ const server = require("node:http").createServer((req, res) => {
             ? "image/png"
             : "text/html"
     );
+    if (file.endsWith(".glb"))
+        res.setHeader("Content-Disposition", 'attachment; filename="' + file + '"');
     fs.createReadStream(__dirname + "/dist/v2/" + file).pipe(res);
 });
 

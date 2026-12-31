@@ -32,6 +32,29 @@
 #enterCity span {
     font-size: 20px;
 }
+.cityFiles {
+    margin-block: 12px 18px;
+    border-block-end: 1px solid var(--line);
+}
+.cityFiles a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-block-start: 1px solid var(--line);
+    font-size: 14px;
+    gap: 8px;
+    min-height: 46px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.cityFiles a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+}
+.cityFiles span {
+    color: var(--ink);
+    white-space: nowrap;
+    font-size: 12px;
+}
 .cityMark {
     flex: none;
     width: 62px;

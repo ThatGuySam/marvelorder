@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { models } from "./doomstadt/portable.mjs";
 import { copyFile, mkdir } from "node:fs/promises";
 process.chdir(import.meta.dirname);
 const outdir = process.env.BATTLE_OUT || "dist/v2";
@@ -38,4 +39,6 @@ for (const file of [
     "../site/OFL.txt",
 ])
     await copyFile(file, outdir + "/" + file.split("/").pop());
+// Files are fetched only through explicit download links.
+await models(outdir);
 if (!process.env.BATTLE_OUT) await import("./plates.mjs");

@@ -1,5 +1,19 @@
 # Doomstadt on Battleworld
 
+## Model views
+
+Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Share saves the camera and the light.
+
+### Download the geometry
+
+| Model | File | Contents |
+| --- | --- | --- |
+| [Walled city](https://marvelorder.com/battleworld/doomstadt.glb) | 6.1 MB | Seven camera positions, the citadel, streets, market, arena, garden, walls and planting. Use a viewer that supports [EXT_mesh_gpu_instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing) for the repeated parts. |
+| [Tower and approaches](https://marvelorder.com/battleworld/doomstadt-tower.glb) | 1.35 MB | Two cameras, the split tower, glass, statues and terraced plinth. No instancing extension needed. |
+| [Throne room](https://marvelorder.com/battleworld/throne-room.glb) | 2.31 MB | The white interior with its own camera, dais, carved surround, curtains, stained glass and geometric floor inlays. No instancing extension needed. |
+
+These are separate binary glTF 2.0 models in metres with Y up and embedded materials. In the exterior, positive Z runs toward the south gate. The 410 m tower height and 1,840 m span across the city set a consistent scale for the model. They are estimates. The web version adds the valley, lodges, sky, light field, reflective water and polished floors. Its vegetation uses photographic cutouts, while the downloads have solid tree crowns. A viewer's environment lighting affects the gold, glass and stone. None of the GLBs are needed for the interactive site. To reproduce them, install the Bun dependencies in the repository root and in `preview/battle`, then run `node build.mjs` there. The builder writes the models to `dist/v2`.
+
 ## Where to put it
 
 The [map in Secret Wars #2](https://lowbrowcomics.wordpress.com/wp-content/uploads/2015/05/img_7283.png) puts domain 19 near the middle of the populated belt. Manhattan (20) is immediately west, Doomgard (14) is northwest and The City (21) is south. The coast curves down the east side. [Map legend and issue context](https://lowbrowcomics.wordpress.com/2015/05/22/secret-wars-battleworld-maps/).
@@ -25,7 +39,9 @@ Joe Russo described *Secret Wars* as [high fantasy when discussing the credits s
 
 ### A comparison from the same viewpoint
 
-Open [the main facade in daylight](https://marvelorder.com/battleworld/?city=gate#doomstadt) or [the earlier finish at dusk](https://marvelorder.com/battleworld/?city=gate&tower=dark#doomstadt). The moon button keeps every vertex and the camera fixed. Look at the green glass against the dark slabs, then switch back to see what changes when that same window casts a warmer light against veined stone. The evening study keeps the Battleworld city around the tower so the two silhouettes line up. It does not reconstruct the whole earlier city. The interior has only the white finish seen in the supplied views.
+Open [the main facade in daylight](https://marvelorder.com/battleworld/?city=gate#doomstadt) or [the earlier finish at dusk](https://marvelorder.com/battleworld/?city=gate&tower=dark#doomstadt). The moon button keeps the geometry and camera fixed. Look at the green glass against the dark slabs, then switch back to see what changes when that same window casts a warmer light against veined stone. The evening study keeps the Battleworld city around the tower so the two silhouettes line up. It does not reconstruct the whole earlier city. The interior has only the white finish seen in the supplied views.
+
+For the frontal comparison we projected the tower into the 640 × 797 source frame. Its upper edge, round window, lower sill and all four pairs of feet and head positions agree within 11 pixels after aligning the top and the terrace. The two nearer statues stand on projecting corner bays, so the rear pair remain visible. In the interactive view the camera leaves extra room for controls.
 
 ### A market square with a real address
 
@@ -132,3 +148,4 @@ Cloud layer
 - December 31. Expanded the camera controls check to include 15 phone, desktop and embed sizes. Fixed two crowded embed sizes. Chromium and WebKit passed pin zoom, orbit, panning, double tap, share still, history, Explore and cancel during startup. Chromium also passed a two-finger pinch with a moving center. The corners scan passed for all 37 UI files. The automated layout tool passed on the globe and needs a narrower run on the city link. Next, compare the earlier dark materials under evening light on the same shape.
 - December 31. Added a material comparison with the green glass and dark stone in the Latveria photos. Checked the switch, saved views and direct links in both engines. All 92 tests passed. On two Chromium runs the first draw after the 285 ms move took an additional 370–380 ms, while WebKit was ready at 317 ms plus 12 ms. Next, isolate that delay and check the projection of the four guardians in the frontal study.
 - December 31. Aligned the coping, slit, ring and all four guardians with the 640 × 797 frontal image. The nearer pair now stand on projecting corner bays. Protected the facade proportions and the map margins with two projection tests. Kept the globe buffer steady while shaders link, decoded images asynchronously and divided setup across browser tasks. The prepared transition measured 334 ms plus 40 ms in hardware Chromium and 316 ms plus 13 ms in WebKit, including the 285 ms move. Both engines passed all eight views. The full Battleworld suite passed 94 checks. Next, verify the portable geometry and compare it with the site.
+- December 31. Added separate city, tower and interior GLBs. Opened each through a separate glTF loader, checked all ten named cameras and counted 971,288 triangles in the instanced city. The Khronos validator reported no errors or warnings and one informational note about the instancing extension, which the validator itself does not evaluate. Both browser engines verified zero model transfers during a normal visit, then all three binary downloads. All 96 automated checks passed. Next, check the side-by-side render, small screens and the complete globe before publishing.

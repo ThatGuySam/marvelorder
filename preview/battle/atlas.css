@@ -72,6 +72,10 @@ body.still #stillView {
     max-width: 40ch;
     margin: 8px auto;
 }
+#stillView a {
+    display: block;
+    padding-block: 10px;
+}
 #stillView small {
     display: block;
     margin-top: 10px;

@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { readFile } = require("node:fs/promises");
 const out = process.env.CITY_SHOTS;
 async function inspect(page, name) {
     if (out) await page.screenshot({ path: path.join(out, name + ".png") });
@@ -102,6 +103,40 @@ async function timings(page) {
         })),
     }));
 }
+async function files(page) {
+    await page.click("#cityInfo");
+    const links = page.locator(".cityFiles a[download]");
+    assert.equal(await links.count(), 3);
+    const auto = await page.evaluate(
+        () =>
+            performance
+                .getEntriesByType("resource")
+                .filter((request) =>
+                    new URL(request.name).pathname.endsWith(".glb")
+                ).length
+    );
+    assert.equal(auto, 0, "Visiting the city should never fetch its downloads");
+    await links.first().scrollIntoViewIfNeeded();
+    await inspect(page, "city-files");
+    for (const file of [
+        "doomstadt.glb",
+        "doomstadt-tower.glb",
+        "throne-room.glb",
+    ]) {
+        const [download] = await Promise.all([
+            page.waitForEvent("download", { timeout: 18000 }),
+            page.click('.cityFiles a[href="' + file + '"]'),
+        ]);
+        assert.equal(download.suggestedFilename(), file);
+        const bytes = await readFile(await download.path());
+        assert.equal(bytes.toString("ascii", 0, 4), "glTF");
+        assert.equal(bytes.readUInt32LE(4), 2);
+        assert.equal(bytes.readUInt32LE(8), bytes.length);
+        await download.delete();
+    }
+    await page.click("#dismiss");
+    console.log("PASS no eager GLB fetch and three complete binary downloads");
+}
 async function visit(browser, url) {
     const page = await browser.newPage({
         viewport: { width: 1366, height: 768 },
@@ -171,6 +206,7 @@ async function visit(browser, url) {
             if (name === "court") assert.ok(await page.isHidden("#cityDusk"));
             assert.ok(page.url().includes("city=" + name));
         }
+        await files(page);
         await page.click("#cityBack");
         await page.waitForSelector("#enterCity");
         assert.ok(!page.url().includes("city="));
