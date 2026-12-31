@@ -1816,3 +1816,7 @@ Doomstadt now uses elapsed time through the existing WebGL fence to choose its r
 q30654 passed 105 tests. q30656 and q30658 found no corner issues. q30655 built the page. q30659 and q30661 verified progressive refinement, idle behavior, motion and sharing in Chromium and WebKit. Both reached 1170 × 2532 in an emulated 390 × 844 phone viewport. Desktop WebKit reached 3840 × 2160 throughout. Chromium reached 2718 × 1529 on entry and 3840 × 2160 in the hall. These timings reflect the test host, not physical phone performance.
 
 q30662 found no layout faults at 390 and 1280 px. q30664 and q30665 passed delayed loading, Data Saver and context recovery in both engines. Next, publish only the Battleworld routes over version 7fd797de-c317-4b6b-93c0-70c95e8e64ab and compare the deployed files and browser results.
+
+q30667 published 5bc1d1e as c201a648-a96e-485d-829d-729558e0c724. Only orbit.js changed among the 56 assets. Live verification follows.
+
+q30671 confirmed 100% traffic and q30669 matched all 56 live files. q30668 and q30670 reached 1170 × 2532 on the emulated phone skyline after 691 ms in Chromium and 532 ms in WebKit from the preview. Both reached 4K in the hall. The desktop skyline reached 2752 × 1548 and 3840 × 2160 respectively. q30672 and q30673 passed all eight views, navigation, entry, downloads and mobile checks. From the prepared planet the first frame completed in 373 ms and 327 ms including the camera move. Next useful check is sustained orbit on a physical handset. The browser runs do not measure phone heat or battery draw.
