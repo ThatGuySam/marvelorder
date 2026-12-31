@@ -154,6 +154,10 @@ async function visit(browser, url) {
         await inspect(page, "pin");
         await page.click("#enterCity");
         await page.waitForSelector("#allow");
+        // The warning stays open until the visitor decides, even after warmup.
+        await page.waitForTimeout(2100);
+        assert.ok(await page.isVisible("#allow"));
+        assert.ok(await page.isHidden("#city"));
         await page.click("#avoid");
         assert.ok(await page.isVisible("#detail"));
         assert.ok(await page.isHidden("#city"));

@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { gallery } from "./doomstadt/gallery.mjs";
 import { models } from "./doomstadt/portable.mjs";
 import { copyFile, mkdir } from "node:fs/promises";
 process.chdir(import.meta.dirname);
@@ -18,7 +19,8 @@ await build({
     legalComments: "external",
 });
 for (const file of [
-    "index.html",
+    "doomstadt.css",
+    "comparison.js",
     "atlas.css",
     "city.css",
     ...[
@@ -41,4 +43,5 @@ for (const file of [
     await copyFile(file, outdir + "/" + file.split("/").pop());
 // Files are fetched only through explicit download links.
 await models(outdir);
+await gallery(outdir);
 if (!process.env.BATTLE_OUT) await import("./plates.mjs");

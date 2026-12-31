@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width,initial-scale=1,viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex" />
+        <link rel="icon" href="data:," />
+        <title>Doomstadt · Battleworld studies · MarvelOrder</title>
+        <meta
+            name="description"
+            content="Explore the tower, white court and walled capital in a fan reconstruction of Battleworld. Includes spoilers for Avengers: Doomsday."
+        />
+        <link rel="stylesheet" href="doomstadt.css" />
+        <script type="module" src="comparison.js"></script>
+    </head>
+    <body>
+        <header>
+            <a href="./" class="back"
+                ><span aria-hidden="true">‹</span> Battleworld</a
+            >
+            <nav aria-label="Page sections">
+                <a href="#tower">Tower</a>
+                <a href="#studies">Studies</a>
+                <a href="#models">3D files</a>
+            </nav>
+        </header>
+        <main>
+            <section class="hero">
+                <img
+                    src="render-skyline.webp"
+                    width="1920"
+                    height="1080"
+                    alt="A sunlit marble tower rising above a circular walled city, woods and mountain ridges."
+                    fetchpriority="high"
+                />
+                <div class="heroText">
+                    <div class="kicker">
+                        Battleworld &ensp;·&ensp; Film spoilers
+                    </div>
+                    <h1>Doomstadt</h1>
+                    <p>
+                        A reconstruction of Doom’s capital from the final scenes
+                        of <cite>Avengers: Doomsday</cite>.
+                    </p>
+                    <a class="primary" href="./?city=skyline#doomstadt"
+                        >Explore in 3D <span aria-hidden="true">↗</span></a
+                    >
+                </div>
+            </section>
+            <div class="page">
+                <section id="tower" class="tower">
+                    <div class="prose">
+                        <div class="kicker">Front elevation</div>
+                        <h2>The split tower</h2>
+                        <p>
+                            Look at the notch at the top. Two tall slabs fold
+                            back from a circular window. Below it, a ribbon of
+                            glass stops short of the door.
+                        </p>
+                        <p>
+                            The earlier
+                            <a
+                                href="https://thedirect.com/article/avengers-doomsday-doctor-doom-doomstadt"
+                                >Latverian artwork</a
+                            >
+                            shows the window up close. Four guards frame the
+                            approach. Here the dark stone and green glass give
+                            way to veined white marble, bronze and amber.
+                        </p>
+                        <p class="note">
+                            Both images show the same 3D model. We kept the new
+                            capital around the tower in the dusk study to make
+                            the comparison easier.
+                        </p>
+                    </div>
+                    <div class="comparison">
+                        <figure id="pair">
+                            <img
+                                class="day"
+                                src="render-white.webp"
+                                width="1280"
+                                height="1594"
+                                alt="Model in daylight with white stone and golden tracery."
+                            />
+                            <img
+                                class="night"
+                                src="render-latveria.webp"
+                                width="1280"
+                                height="1594"
+                                alt="Model of the earlier tower at dusk with a green glass lens."
+                            />
+                            <div class="bar" aria-hidden="true">
+                                <span>‹ ›</span>
+                            </div>
+                            <input
+                                hidden
+                                type="range"
+                                min="0"
+                                max="100"
+                                value="50"
+                                aria-label="How much of the dark tower to show"
+                            />
+                        </figure>
+                        <div
+                            class="switch"
+                            aria-label="Compare tower finishes"
+                            role="group"
+                            hidden
+                        >
+                            <button data-position="100">Dusk</button>
+                            <button data-position="50">Split</button>
+                            <button data-position="0">Daylight</button>
+                        </div>
+                        <div class="links">
+                            <a href="./?city=gate&amp;tower=dark#doomstadt"
+                                >Orbit at dusk ↗</a
+                            >
+                            <a href="./?city=gate#doomstadt"
+                                >Orbit in daylight ↗</a
+                            >
+                        </div>
+                    </div>
+                </section>
+                <section id="studies">
+                    <div class="kicker">Concept and construction</div>
+                    <h2>Four ways into the city</h2>
+                    <p class="intro">
+                        Joe Russo described <cite>Secret Wars</cite> as
+                        <a
+                            href="https://www.slashfilm.com/2355813/avengers-doomsday-red-hulk-post-credits-scene-explained-directors/"
+                            >high fantasy</a
+                        >. Accounts of the
+                        <a
+                            href="https://www.awn.com/vfxworld/how-rushed-thunderbolts-end-credits-shaped-avengers-doomsday"
+                            >earlier Latverian sets</a
+                        >
+                        point to Brutalism and the scale of a cathedral. We used
+                        those clues to imagine the missing angles. Each
+                        generated study is paired with a view from the
+                        interactive city.
+                    </p>
+                    <div class="index">{{comparisons}}</div>
+                </section>
+                <section class="addresses">
+                    <div class="kicker">Beyond the palace</div>
+                    <h2>The city on the map</h2>
+                    <p class="intro">
+                        The
+                        <a
+                            href="https://lowbrowcomics.wordpress.com/wp-content/uploads/2015/05/img_7283.png"
+                            ><cite>Secret Wars</cite> map</a
+                        >
+                        puts domain 19 east of Manhattan and southeast of
+                        Doomgard. That places our capital on a broad shelf above
+                        the central rift, near 6° E, 26° N on this globe. The
+                        <a
+                            href="https://www.slashfilm.com/2354762/marvel-battleworld-regions-confirmed-avengers-secret-wars/"
+                            >film’s aerial view</a
+                        >
+                        leaves the name and location open.
+                    </p>
+                    <div class="destinations">{{destinations}}</div>
+                    <p>
+                        <a class="line" href="./#doomstadt"
+                            >Find the capital on Battleworld ↗</a
+                        >
+                    </p>
+                </section>
+                <section id="models" class="downloads">
+                    <div>
+                        <div class="kicker">Binary glTF 2.0</div>
+                        <h2>Download the models</h2>
+                        <p>
+                            Each file includes materials and cameras. For the
+                            full city, choose a viewer with
+                            <a
+                                href="https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing"
+                                >GPU instancing</a
+                            >. The web version adds the mountain valley, sky and
+                            changing light.
+                        </p>
+                    </div>
+                    <div class="cityFiles">{{downloads}}</div>
+                </section>
+            </div>
+        </main>
+        <footer>
+            <a href="https://marvelorder.com/">MarvelOrder</a>
+            <span>Fan reconstruction · Not affiliated with Marvel.</span>
+            <a
+                href="https://github.com/ThatGuySam/marvelorder/tree/main/docs/research/doomstadt-2026-12-31"
+                >Research and references ↗</a
+            >
+        </footer>
+    </body>
+</html>
