@@ -191,6 +191,14 @@ async function phone(browser, url) {
     assert.deepEqual(errors, []);
 }
 module.exports = async function verifyCity(browser, url) {
+    if (process.argv.includes("--inputs")) {
+        await require("./verify-city-inputs.cjs")(browser, url, {
+            observe,
+            inspect,
+        });
+        assert.deepEqual(errors, []);
+        return;
+    }
     await visit(browser, url);
     await phone(browser, url);
     console.log(

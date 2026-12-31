@@ -219,20 +219,20 @@ body[data-city] #stage.panning {
         display: none;
     }
 }
-@media (max-width: 710px) {
+@media (max-width: 880px) {
     .cityTools {
         bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px));
     }
     .cityViews {
-        max-width: calc(100% - 2px);
+        max-width: calc(100% - 24px);
         overflow-x: auto;
         scrollbar-width: none;
         gap: 0;
     }
     #city .cityViews button {
         min-width: 44px;
-        padding: 0 clamp(1px, calc(6vw - 23px), 13px);
-        font-size: clamp(11px, 3vw, 13px);
+        padding: 0 clamp(2px, calc(4vw - 15px), 13px);
+        font-size: clamp(12px, 2.5vw, 13px);
     }
     #city #cityBack {
         padding: 0 10px 0 2px;
@@ -243,7 +243,7 @@ body[data-city] #stage.panning {
         font-size: 11px;
     }
 }
-@media (max-width: 380px) {
+@media (max-width: 499px) {
     .cityTools {
         bottom: max(155px, calc(env(safe-area-inset-bottom) + 145px));
     }
@@ -253,12 +253,14 @@ body[data-city] #stage.panning {
         gap: 2px;
         width: calc(100% - 26px);
     }
-    .cityTop h2 {
-        font-size: 24px;
-    }
     #city .cityViews button {
         font-size: 13px;
         padding: 0 1px;
+    }
+}
+@media (max-width: 380px) {
+    .cityTop h2 {
+        font-size: 24px;
     }
     #city #cityBack {
         font-size: 0;
@@ -288,14 +290,14 @@ body[data-city] #stage.panning {
         padding: 0 clamp(1px, calc(4vw - 14px), 9px);
     }
 }
-@media (max-height: 475px) and (max-width: 626px) {
+@media (max-height: 475px) and (max-width: 730px) {
     .cityTools {
         display: flex;
         bottom: calc(90px + env(safe-area-inset-bottom));
     }
 }
-@media (max-height: 475px) and (max-width: 380px) {
+@media (max-height: 475px) and (max-width: 499px) {
     .cityTools {
-        bottom: calc(129px + env(safe-area-inset-bottom));
+        bottom: calc(142px + env(safe-area-inset-bottom));
     }
 }
