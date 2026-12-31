@@ -111,11 +111,15 @@ const city = cityVisit({
         $("#enterCity").focus({ preventScroll: true });
     },
 });
-function requestCity(name = "skyline", restore = false) {
+function requestCity(name = "skyline", restore = false, earlier = false) {
     if (city.active) return;
     city.warm();
+    // On a direct city link the spoiler prompt can resolve before the
+    // first globe frame. Do not flash the globe controls during that cut.
+    if (restore) document.body.classList.add("cityPrompt");
     guard(
         () => {
+            document.body.classList.remove("cityPrompt");
             dialog.close();
             if (guide) leaveGuide(false);
             clearTimeout(saveTimer);
@@ -144,10 +148,11 @@ function requestCity(name = "skyline", restore = false) {
             target = null;
             selected = capital;
             locationCard(capital);
-            city.enter(name, origin);
+            city.enter(name, origin, earlier);
             reflectURL();
         },
         () => {
+            document.body.classList.remove("cityPrompt");
             if (restore) pick(capital);
         }
     );
@@ -208,6 +213,7 @@ function linkState() {
         camera: home || centered || guide?.locked ? null : shot,
         location: selected?.id,
         city: city.state,
+        earlier: city.earlier,
         explore: guide?.name,
         step: guide?.step,
         cut: guide?.cut,
@@ -671,7 +677,7 @@ function restoreURL() {
             aim(custom);
             resize();
         }
-        requestCity(visit, true);
+        requestCity(visit, true, params.get("tower") === "dark");
     } else if (requested) {
         const depth = params.get("cut");
         go(
@@ -688,6 +694,7 @@ function restoreURL() {
     }
 }
 window.onpopstate = (event) => {
+    document.body.classList.remove("cityPrompt");
     clearTimeout(saveTimer);
     if (city.active) closeCity();
     if (!event.state?.battleworld) return;

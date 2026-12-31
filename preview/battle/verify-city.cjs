@@ -139,7 +139,36 @@ async function visit(browser, url) {
             await page.click('[data-shot="' + name + '"]');
             await settle(page);
             await inspect(page, "view-" + name);
-            if (name === "crown") await checkMarble(page);
+            if (name === "gate" || name === "crown") {
+                if (name === "crown") await checkMarble(page);
+                await page.click("#cityDusk");
+                await settle(page);
+                await inspect(page, "dusk-" + name);
+                assert.equal(
+                    new URL(page.url()).searchParams.get("tower"),
+                    "dark"
+                );
+                assert.ok(await page.isVisible("#cityStudy"));
+                if (name === "gate") {
+                    await page.click("#cityShare");
+                    assert.match(
+                        await page.inputValue("#code"),
+                        /city=gate&tower=dark#doomstadt/
+                    );
+                    assert.match(
+                        await page.textContent("#caption"),
+                        /Latverian/
+                    );
+                    await page.waitForSelector("#download");
+                    await page.click("#dismiss");
+                }
+                await page.click("#cityDusk");
+                await page.waitForFunction(
+                    () => !location.search.includes("tower=")
+                );
+                assert.ok(await page.isHidden("#cityStudy"));
+            }
+            if (name === "court") assert.ok(await page.isHidden("#cityDusk"));
             assert.ok(page.url().includes("city=" + name));
         }
         await page.click("#cityBack");
@@ -173,6 +202,7 @@ async function phone(browser, url) {
         await page.click('[data-shot="court"]');
         await settle(page);
         await inspect(page, "court-phone");
+        assert.ok(await page.isHidden("#cityDusk"));
         await page.click('[data-shot="market"]');
         await settle(page);
         await inspect(page, "market-phone");

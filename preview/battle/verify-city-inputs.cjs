@@ -168,6 +168,16 @@ async function interaction(browser, url, { observe, inspect }) {
         );
         assert.equal(c[0], b[0]);
         assert.notEqual(c[3], b[3]);
+        const view = savedView(page);
+        await page.click("#cityDusk");
+        await page.waitForFunction(() =>
+            location.search.includes("tower=dark")
+        );
+        assert.equal(savedView(page), view);
+        await page.click("#cityDusk");
+        await page.waitForFunction(() => !location.search.includes("tower="));
+        assert.equal(savedView(page), view);
+        await page.mouse.move(530, 346);
         const d = await camera(page, () => page.mouse.wheel(0, -110));
         assert.ok(d[2] < c[2]);
         const e = await camera(page, () => page.click("#cityPlus"));
@@ -313,7 +323,7 @@ async function returnWhileLoading(browser, url, { observe }) {
         await route.continue();
     });
     try {
-        await p.goto(url + "?city=gate#doomstadt", {
+        await p.goto(url + "?city=gate&tower=dark#doomstadt", {
             waitUntil: "domcontentloaded",
         });
         await p.click("#allow");

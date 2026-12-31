@@ -112,20 +112,34 @@ function frameDescription({ camera, view }, selected, guide, name, dots) {
 }
 
 export function describe(state, selected, guide, dots = 0) {
-    if(state.city)return {
-        summary:"Doomstadt · Readers choose whether to see spoilers.",
-        caption:"Film spoilers. Doomstadt on Battleworld, inspired by Avengers: Doomsday and Secret Wars. AI-assisted fan reconstruction by MarvelOrder. Not affiliated with Marvel.",
-        alt:({
-            skyline:"A pale tower rises above a circle of walls, domes and woods in the mountains.",
-            gate:"A tree-lined avenue leads from the main gate to the flared base of the tower.",
-            crown:"An illuminated rose window cut into the two marble faces of Doomstadt Tower.",
-            court:"An empty gold throne framed by carved marble and amber windows above seven broad steps.",
-            garden:"The World Tree and two memorial pools behind the palace.",
-            market:"Doomstadt’s market square with a clock, three copper cupolas and a fountain.",
-            arena:"A tiered oval arena ringed by open arcades near the southwest wall of Doomstadt.",
-            map:"Four gates and avenues radiate from the tower at the heart of a circular city."
-        })[state.city]||"A view of the 3D reconstruction of Doomstadt on Battleworld.",
-    };
+    if (state.city && state.earlier)
+        return {
+            summary: "Doomstadt · Earlier tower study",
+            caption:
+                "Film spoilers. The dark Latverian tower on the same city plan as our Battleworld reconstruction. AI-assisted fan study by MarvelOrder. Not affiliated with Marvel.",
+            alt: "Doomstadt at dusk. Cool lamps shine up the tower terrace and window lights trace the streets around it.",
+        };
+    if (state.city)
+        return {
+            summary: "Doomstadt · Readers choose whether to see spoilers.",
+            caption:
+                "Film spoilers. Doomstadt on Battleworld, inspired by Avengers: Doomsday and Secret Wars. AI-assisted fan reconstruction by MarvelOrder. Not affiliated with Marvel.",
+            alt:
+                {
+                    skyline:
+                        "A pale tower rises above a circle of walls, domes and woods in the mountains.",
+                    gate: "A tree-lined avenue leads from the main gate to the flared base of the tower.",
+                    crown: "An illuminated rose window cut into the two marble faces of Doomstadt Tower.",
+                    court: "An empty gold throne framed by carved marble and amber windows above seven broad steps.",
+                    garden: "The World Tree and two memorial pools behind the palace.",
+                    market: "Doomstadt’s market square with a clock, three copper cupolas and a fountain.",
+                    arena: "A tiered oval arena ringed by open arcades near the southwest wall of Doomstadt.",
+                    map: "Four gates and avenues radiate from the tower at the heart of a circular city.",
+                }[state.city] ||
+                (state.city.startsWith("court,")
+                    ? "An angled view inside Doomstadt’s white and gold throne room."
+                    : "A view of the 3D reconstruction of Doomstadt on Battleworld."),
+        };
     const spoiler =
         !!selected?.placement || needsSpoilers(guide?.name, guide?.step);
     const name = guide?.reveal === 100 ? "metal" : palettes[state.finish][0];

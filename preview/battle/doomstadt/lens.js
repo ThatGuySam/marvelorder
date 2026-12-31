@@ -7,7 +7,23 @@ void main(){
     gl_Position=vec4(position.xy,0.,1.);
 }`;
 
+// A quarter-resolution image of just the highlights. Average the energy
+// before taking wide samples so tiny lamps cast a soft glow without dots.
+const highlights = `
+uniform sampler2D frame;
+uniform vec2 pixel;
+varying vec2 st;
+vec3 bright(vec2 delta) {
+    vec3 v=texture2D(frame,st+delta*pixel).rgb;
+    return max(v*v*7.-.42,vec3(0.));
+}
+void main(){
+    vec3 energy=bright(vec2(-1.,-1.))+bright(vec2(1.,-1.))+
+                bright(vec2(-1.,1.))+bright(vec2(1.,1.));
+    gl_FragColor=vec4(energy/28.,1.);
+}`;
 const fragmentShader = `
+uniform sampler2D glow;
 uniform sampler2D frame;
 uniform highp sampler2D zMap;
 uniform vec2 pixel;
@@ -27,6 +43,9 @@ float depth(vec2 at){
 vec3 lightAt(vec2 at) {
     vec3 x=texture2D(frame,at).rgb;
     return x*x*7.;
+}
+vec3 soft(vec2 offset,float level){
+    return textureLod(glow,st+offset*pixel,level).rgb;
 }
 // Look for concavities in opposed pairs to cancel the gradient across
 // sloped ground. Ignore silhouettes many metres in front of our point.
@@ -55,21 +74,16 @@ void main(){
     vec2 axis=st-source.xy;
     axis.x*=pixel.y/pixel.x;
     float r2=dot(axis,axis);
-    // Diffusion on bright stone, gold and silver. Spiral samples break up
-    // the cross pattern of a fixed horizontal/vertical blur.
-    vec3 bloom=vec3(0.);
-    vec3 average=vec3(0.);
-    vec2 off=u;
-    for(int i=0;i<8;i++) {
-        float r=float(i)+grain;
-        vec3 l=lightAt(st+off*pixel*(.74+.207*r*r));
-        if (i<3) average+=l;
-        bloom+=max(l-.46,vec3(0.));
-        off=mat2(-.737,.676,-.676,-.737)*off;
-    }
+    // At native resolution use three close samples for the lens.
+    // Two more octaves spread energy without crossing a dark edge twice.
+    vec3 average=lightAt(st+u*pixel*.78)+lightAt(st+v*pixel*1.14)+lightAt(st-u*pixel*1.63);
     float sheen=min(1.,luma(average));
     c=mix(c,average/3.,mix(.23,.095,settled)*(.7+.3*sheen));
-    c+=bloom*.024;
+    vec3 bloom=soft(vec2(0.),.0)*.22;
+    vec2 da=vec2(4.1,2.3),db=vec2(-2.3,4.1);
+    bloom+=.12*(soft(da,0.)+soft(db,0.)+soft(-da,0.)+soft(-db,0.));
+    bloom+=.075*(soft(da*2.25,1.42)+soft(db*2.25,1.42)+soft(-da*2.25,1.42)+soft(-db*2.25,1.42));
+    c+=bloom*(.198*7.);
     if(source.z>0. && r2<2.){
         float exposure=source.z*exp(-r2*3.6);
         float beam=0.;
@@ -106,7 +120,13 @@ export function lens(renderer, camera, sun) {
         depthTexture: new T.DepthTexture(1, 1),
     });
     const still = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    const glow = new T.WebGLRenderTarget(1, 1, {
+        depthBuffer: false,
+        generateMipmaps: true,
+        minFilter: T.LinearMipmapLinearFilter,
+    });
     const uniforms = {
+        glow: { value: glow.texture },
         frame: { value: buffer.texture },
         zMap: { value: buffer.depthTexture },
         pixel: { value: new T.Vector2() },
@@ -124,6 +144,13 @@ export function lens(renderer, camera, sun) {
         depthTest: false,
         depthWrite: false,
     });
+    const extract = new T.ShaderMaterial({
+        uniforms: { frame: uniforms.frame, pixel: uniforms.pixel },
+        vertexShader,
+        fragmentShader: highlights,
+        depthTest: false,
+        depthWrite: false,
+    });
     const quad = new T.Mesh(plane, material);
     stage.add(quad);
     const copy = new T.ShaderMaterial({
@@ -137,7 +164,13 @@ export function lens(renderer, camera, sun) {
         depthWrite: false,
     });
     const dims = new T.Vector2();
-    function draw(scene, index = -1, warm = false, inside = false) {
+    function draw(
+        scene,
+        index = -1,
+        warm = false,
+        inside = false,
+        dusk = false
+    ) {
         const previous = renderer.getRenderTarget();
         const clearing = renderer.autoClear;
         const { x: w, y: h } = warm
@@ -150,6 +183,13 @@ export function lens(renderer, camera, sun) {
             renderer.setRenderTarget(buffer);
             renderer.render(scene, camera);
             uniforms.pixel.value.set(1 / w, 1 / h);
+            glow.setSize(
+                Math.max(1, Math.ceil(w / 4)),
+                Math.max(1, Math.ceil(h / 4))
+            );
+            quad.material = extract;
+            renderer.setRenderTarget(glow);
+            renderer.render(stage, screen);
             uniforms.unit.value =
                 (2 * Math.tan((camera.fov * Math.PI) / 360)) / h;
             uniforms.range.value.set(camera.near, camera.far);
@@ -162,7 +202,7 @@ export function lens(renderer, camera, sun) {
             p.applyMatrix4(camera.projectionMatrix)
                 .multiplyScalar(0.5)
                 .addScalar(0.5);
-            p.z = inside ? 0 : visibility;
+            p.z = inside || dusk ? 0 : visibility;
             quad.material = material;
             material.blending = T.NoBlending;
             if (sample) {
@@ -197,6 +237,10 @@ export function lens(renderer, camera, sun) {
             try {
                 renderer.setRenderTarget(buffer);
                 work.push(renderer.compileAsync(scene, camera));
+                renderer.setRenderTarget(glow);
+                quad.material = extract;
+                work.push(renderer.compileAsync(stage, screen));
+                quad.material = material;
                 renderer.setRenderTarget(still);
                 work.push(renderer.compileAsync(stage, screen));
                 renderer.setRenderTarget(null);
@@ -224,11 +268,14 @@ export function lens(renderer, camera, sun) {
         },
         release: () => {
             buffer.setSize(1, 1);
+            glow.setSize(1, 1);
             still.setSize(1, 1);
         },
         dispose() {
             plane.dispose();
             buffer.dispose();
+            glow.dispose();
+            extract.dispose();
             still.dispose();
             material.dispose();
             copy.dispose();

@@ -91,6 +91,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
     const empty = placeholder();
     const uniforms = {
         sun: { value: sun },
+        dusk: { value: 0 },
         key: { value: key },
         sunMap: { value: depth },
         sunMatrix: {
@@ -294,7 +295,8 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         interior ??= createCourt(renderer, camera, uniforms, small);
         return interior;
     }
-    function render(sample, inside = false) {
+    function render(sample, inside = false, dusk = false) {
+        uniforms.dusk.value = dusk ? 1 : 0;
         if (inside) {
             const hall = court();
             hall.illuminate();
@@ -310,7 +312,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                     Math.tan((8.4 * Math.PI) / 180)
             );
         pools.reflect(scene, sample);
-        optical.draw(scene, sample);
+        optical.draw(scene, sample, false, false, dusk);
     }
     return {
         camera,

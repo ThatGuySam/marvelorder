@@ -46,6 +46,7 @@ export function cityVisit({
         session = 0,
         timeout,
         expire;
+    let dark = false;
     let pose = views.skyline,
         shot = "skyline",
         flight,
@@ -179,10 +180,27 @@ export function cityVisit({
             btn.ariaPressed = String(btn.dataset.shot === name);
         }
     }
+    function showStudy(enabled, inside) {
+        dark = enabled;
+        const button = $("#cityDusk");
+        button.hidden = !!inside;
+        button.ariaPressed = String(dark);
+        button.title = dark
+            ? "Restore the white tower"
+            : "Compare the earlier tower at dusk";
+        $("#cityStudy").hidden = !!inside || !dark;
+        invalidate();
+    }
+    $("#cityDusk").onclick = () => {
+        if (!visible || pose.inside) return;
+        showStudy(!dark, false);
+        changed();
+    };
     function choose(name) {
         if (!visible || !Object.hasOwn(views, name)) return;
         highlight(name);
         const next = views[name];
+        showStudy(dark, next.inside);
         if (!!pose.inside !== !!next.inside) {
             // The hall has its own metre-scale coordinate system. Cut
             // between the cameras instead of flying through solid walls.
@@ -256,7 +274,7 @@ export function cityVisit({
     stage.addEventListener("contextmenu", (e) => {
         if (active) e.preventDefault();
     });
-    async function enter(name, origin) {
+    async function enter(name, origin, earlier = false) {
         const id = ++session;
         clearTimeout(expire);
         performance.mark("doomstadt-enter");
@@ -265,6 +283,7 @@ export function cityVisit({
         highlight(Object.hasOwn(views, name) ? name : null);
         const destination = decodeVisit(name) || views.skyline;
         pose = destination;
+        showStudy(earlier, pose.inside);
         document.body.dataset.city = "entering";
         $("#city").hidden = false;
         $("#cityStatus").textContent = "Approaching Doomstadt…";
@@ -354,7 +373,7 @@ export function cityVisit({
             applyView(world.camera, pose, innerWidth / innerHeight, heights);
             if (!dirty && moving) return false;
             dirty = false;
-            world.render(moving ? -1 : Math.min(sample, 3), pose.inside);
+            world.render(moving ? -1 : Math.min(sample, 3), pose.inside, dark);
             if (!moving) sample++;
             if (stage.ariaBusy === "false") {
                 stage.removeAttribute("aria-busy");
@@ -395,6 +414,9 @@ export function cityVisit({
         },
         get visible() {
             return visible;
+        },
+        get earlier() {
+            return active && dark && !pose.inside;
         },
         get state() {
             return active ? shot || encodeVisit(flight?.to || pose) : null;

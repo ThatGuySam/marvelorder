@@ -421,3 +421,20 @@ test("A silent or blocked geometry worker falls back once, and a successful work
     assert.equal(await generate(true, source, null), 2);
     assert.equal(stopped, 3);
 });
+test("The earlier finish shares only with a city and keeps the custom camera", () => {
+    const city = encodeVisit({ ...views.gate, yaw: 0.24 });
+    const url = new URL(
+        projectURL({ location: "doomstadt", city, earlier: true })
+    );
+    assert.equal(url.searchParams.get("city"), city);
+    assert.equal(url.searchParams.get("tower"), "dark");
+    assert.ok(
+        !projectURL({ location: "doomstadt", earlier: true }).includes("tower=")
+    );
+    assert.ok(
+        !projectURL({ location: "manhattan", city, earlier: true }).includes(
+            "tower="
+        )
+    );
+    assert.match(describe({ city, earlier: true }).caption, /study/);
+});

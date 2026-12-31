@@ -1,5 +1,6 @@
 import { surface } from "./plan.js";
 import { span } from "./light.js";
+import { duskSky, cityLights } from "./dusk.js";
 
 const types = Object.entries(surface)
     .map(([key, number]) => `const float ${key.toUpperCase()}=${number}.;`)
@@ -15,6 +16,7 @@ uniform float coverMix;
 uniform vec3 sun;
 uniform vec3 key;
 uniform float disc;
+uniform float dusk;
 const float TAU=6.28318530718;
 float luma(vec3 c) { return dot(c,vec3(.2126,.7152,.0722)); }
 float square(float x) {return x*x;}
@@ -23,6 +25,7 @@ float hash(vec2 p) {
     k+=dot(k,k.yzx+33.33);
     return fract((k.x+k.y)*k.z);
 }
+${duskSky}
 vec2 sphere(vec3 d) {
     float a=atan(d.z,d.x)-atan(sun.z,sun.x)+2.8449;
     float h=asin(clamp(d.y,-1.,1.))-asin(sun.y)+.0323;
@@ -44,7 +47,8 @@ vec3 overcast(vec3 d,vec3 clear,float lod) {
 }
 vec3 skyAt(vec3 d,float roughness) {
     vec3 sampleColor=textureLod(panorama,sphere(d),roughness).rgb;
-    return overcast(d,sampleColor*sampleColor*7.,roughness);
+    vec3 radiance=overcast(d,sampleColor*sampleColor*7.,roughness);
+    return dusk>.5?twilight(d,radiance):radiance;
 }
 vec3 horizon(vec3 ray) {
     float alignment=max(0.,dot(normalize(ray.xz+vec2(1.e-6)),normalize(sun.xz)));
@@ -64,6 +68,7 @@ vec3 atmosphere(vec3 p,vec3 dir,vec3 color) {
     od*=1.-.19*high;
     float forward=pow(max(0.,dot(dir,sun)),26.);
     vec3 haze=mix(vec3(.113,.18,.293),horizon(dir),.052+.182*forward);
+    if(dusk>.5) haze=vec3(.019,.034,.055)+vec3(.047,.028,.012)*forward;
     return mix(color,haze,1.-exp(-od));
 }
 // Same square-root encoding as the sky keeps highlights for the lens
@@ -106,6 +111,7 @@ void main(){
     float r=sep/disc;
     color+=vec3(22.,13.,4.)*edge*(1.-.35*square(min(r,1.)))+
         vec3(2.7,1.65,.64)*exp(-r*.43)+vec3(.61,.36,.14)*exp(-r*.13);
+    if(dusk>.5) color=twilight(d,color);
     gl_FragColor=vec4(film(color*.86),1.);
 }`;
 
@@ -144,6 +150,7 @@ float skyVisibility(vec3 p,vec3 n){
 vec3 directLight(vec3 n,float beam,float ao){
     vec3 ambient=mix(vec3(.075,.059,.047),vec3(.175,.224,.324),max(0.,n.y*.5+.5));
     float incidence=max(0.,dot(n,key));
+    if(dusk>.5)return ambient*vec3(.141,.216,.275)*ao+vec3(.181,.102,.054)*beam*incidence;
     return ambient*ao+vec3(3.06,2.363,1.68)*beam*incidence;
 }
 `;
@@ -189,6 +196,7 @@ void main(){
 export const solidFragment =
     lit +
     types +
+    cityLights +
     `
 varying vec3 p, n, local;
 flat varying vec4 sizeKind;
@@ -240,6 +248,7 @@ void main(){
     float rough=.88, metal=0., spec=.034, extra=0.;
     vec3 stone=mix(vec3(.56,.482,.37),vec3(.87,.826,.761),seed);
     vec3 color=stone;
+    vec3 lamps=vec3(0.);
     vec2 masonry=uv/vec2(3.2,1.5);
     if (mat==HOUSE && up<.4) {
         // Whole rows and bays per face. The recess, outer trim and mullion
@@ -282,6 +291,12 @@ void main(){
         color*=1.-.19*band-.16*lower;
         float windows=mix(.137,hole,fade);
         color=mix(color,interior,windows);
+        if(dusk>.5){
+            vec3 lit=mix(vec3(.31,.73,1.),vec3(1.,.54,.19),step(.38,hash(floor(grid)+seed*47.)));
+            // Individual windows merge to a dim average in the distance.
+            lamps=mix(.029,.11+room*room*.78,fade)*lit*windows;
+            lamps*=mix(.34,smoothstep(.6,.92,room),fade)*(1.-crosspiece*.84);
+        }
         spec+=windows*.126;
         rough-=windows*.531;
         masonry=grid*vec2(2.,3.);
@@ -306,6 +321,11 @@ void main(){
             color*=mix(.9,1.,inset);
         }
         if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
+        if(dusk>.5 && (mat==PALACE || (p.y>36.1 && max(abs(p.x),abs(p.z))<139.))){
+            color*=vec3(.067,.111,.125);
+            color*=1.+.079*fleck-.37*joints;
+            metal=.34;
+        }
         rough=mat==PALACE?.42:.27;
         spec=.083;
     } else if(mat==RIBBED){
@@ -340,6 +360,10 @@ void main(){
         float att=1.-smoothstep(2.,21.,d);
         extra=(.52+att*1.61)*(.82+caustic*caustic);
         if(abs(p.y-333.)>26.) extra*=.77;
+        if(dusk>.5){
+            color=mix(vec3(.002,.095,.058),vec3(.045,.813,.46),smoothstep(.2,1.38,caustic));
+            extra*=.36+.35*att;
+        }
         rough=.2;
     } else if(mat==BRASS || mat==GOLD || mat==BRONZE || mat==SEAL) {
         color=vec3(.83,.475,.142);
@@ -353,7 +377,9 @@ void main(){
             color=mat==GOLD?vec3(1.,.656,.2):vec3(1.,.79,.35);
             rough=mat==GOLD?.18:.10;
             extra=mat==SEAL?1.94:.082;
+            if(dusk>.5 && mat==SEAL)color=vec3(.134,1.,.643);
         }
+        if(dusk>.5 && mat!=SEAL){color*=vec3(.52,.72,.83);extra*=.23;}
     } else if(mat==RECESS || mat==FABRIC || mat==SLATE || mat==IRON){
         color=mat==SLATE?vec3(.21,.195,.173):vec3(.018,.033,.026);
         if(mat==FABRIC)color=vec3(.014,.123,.075)*(.8+.24*sin(uv.x*6.));
@@ -366,6 +392,7 @@ void main(){
     } else if(mat==GLASS){
         color=vec3(.012,.024,.028);
         color+=vec3(.49,.213,.079)*step(.89,seed);
+        if(dusk>.5) lamps=vec3(.44,.207,.061)*smoothstep(.487,.617,seed);
         rough=.166; spec=.168;
     } else if(mat==TILE || mat==AWNING || mat==SHINGLE) {
         if(mat==AWNING){
@@ -402,6 +429,10 @@ void main(){
         rough=.143;spec=.123;
     } else if(mat==LAMP) {
         color=vec3(1.,.72,.31); extra=.56;
+        if (dusk>.5) {
+            if(max(abs(p.x),abs(p.z))<208.)color=vec3(.83,.953,1.);
+            extra=3.25;
+        }
     } else if(mat==SAND){
         color=mix(vec3(.274,.147,.068),vec3(.61,.428,.235),grain(p.xz*.26));
         rough=.965;
@@ -440,11 +471,22 @@ void main(){
         light+=vec3(.086,.067,.048);
         if(mat==JAMB) light+=vec3(.254,.13,.052)*exp(-abs(p.z-38.)*.15)*max(0.,N.x*sign(-p.x));
     }
-    vec3 outgoing=color*light*(1.-.62*metal)+color*extra;
+    if(dusk>.5){
+        light=directLight(N,beam,ao);
+        if(mat==PALACE){
+            float crown=smoothstep(100.,430.,p.y);
+            light+=vec3(.044,.095,.134)+vec3(.385,.206,.087)*max(0.,N.x);
+            light+=vec3(.975,.66,.292)*max(0.,N.x)*crown;
+            light+=vec3(.017,.223,.123)*exp2(-abs(p.x)*.078);
+        }
+        light+=illumination(p,N);
+    }
+    vec3 outgoing=color*light*(1.-.62*metal)+color*extra+lamps;
     float fresnel=pow(1.-max(0.,dot(N,-eye)),5.);
     float highlight=pow(max(0.,dot(R,key)),mix(180.,6.,rough*rough));
     float disk=pow(max(0.,dot(R,sun)),mix(1600.,32.,rough*rough));
     vec3 mirror=mix(vec3(.26,.214,.171)*ao,skyAt(R,1.+rough*6.),smoothstep(-.24,.17,R.y));
+    if(dusk>.5)mirror*=mix(.12,1.,smoothstep(-.21,.24,R.y));
     if(mat==WATER && poolMix>.0){
         vec4 clip=poolMatrix*vec4(p.x,1.52,p.z,1.);
         vec2 at=clip.xy/clip.w*.5+.5;
@@ -453,6 +495,7 @@ void main(){
         mirror=mix(mirror,view*view*7.,poolMix*fade);
         spec=.23;
     }
+    if(dusk>.5)beam*=.033;
     vec3 gloss=(mirror*(.47+.53*ao)+beam*vec3(1.4,1.,.64)*(highlight+disk*3.6));
     // Wet polished flagstones and pale roofs catch the low, obscured sun.
     float glint=smoothstep(.2,.94,N.y)*pow(max(dot(R,sun),.0),46.);
@@ -515,6 +558,7 @@ void main(){
     color+=cold*mountain*(.047+.679*max(0.,dot(N,sideLight)))*vec3(.85,.9,1.);
     color+=(.012+scar*.041)*vec3(.486,.549,.69)*smoothstep(980.,3200.,r);
     color*=.52+.48*smoothstep(920.,966.,r);
+    if(dusk>.5)color*=vec3(.33,.54,.64);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.9),1.);
 }`;
 
@@ -591,6 +635,7 @@ void main(){
     float rimTint=mix(.98,.22+detail*1.26,wild);
     color+=vec3(.365,.29,.091)*rimEdge*rimEdge*mix(.36,1.3,factor)*rimTint;
     color=mix(color,vec3(luma(color)),wild*.18);
+    if(dusk>.5)color*=vec3(.046,.083,.15);
     gl_FragColor=vec4(film(atmosphere(p,eye,color)*.94),1.);
 }`;
 export const treeShadow =
