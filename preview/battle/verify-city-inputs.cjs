@@ -146,6 +146,24 @@ async function interaction(browser, url, { observe, inspect }) {
             fetched.filter((f) => f === "doomstadt-worker.js").length,
             1
         );
+        // No angle is written while circling. Pausing should preserve the
+        // current angle rather than returning to the named starting position.
+        const play = page.locator("#cityOrbit");
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        await play.click();
+        await page.waitForFunction(
+            () => !document.querySelector("[data-shot][aria-pressed=true]")
+        );
+        assert.equal(await play.getAttribute("aria-pressed"), "true");
+        assert.equal(savedView(page), "skyline");
+        const paused = await camera(page, () => play.click());
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        assert.ok(paused[0] > -0.738);
+        assert.equal(paused[2], 2296);
+        await play.click();
+        await page.mouse.click(536, 343);
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
+        await camera(page, () => page.keyboard.press("Home"));
         const drag = async () => {
             await page.mouse.move(530, 346);
             await page.mouse.down();
@@ -208,7 +226,10 @@ async function interaction(browser, url, { observe, inspect }) {
         assert.ok(Math.abs(Math.hypot(forward[3], forward[5]) - 16) < 0.001);
         const back = await camera(page, () => page.keyboard.press("s"));
         assert.ok(Math.hypot(back[3], back[5]) < 0.001);
+        await play.click();
         await camera(page, () => page.click('[data-shot="court"]'));
+        assert.ok(await play.isHidden());
+        assert.equal(await play.getAttribute("aria-pressed"), "false");
         await camera(page, () => page.keyboard.press("ArrowLeft"));
         const court = savedView(page);
         assert.match(court, /^court,/);
@@ -245,7 +266,7 @@ async function interaction(browser, url, { observe, inspect }) {
         await camera(page, () => page.keyboard.press("Home"));
         await checkControls(page, inspect);
         console.log(
-            "PASS pin zoom, orbit, hand, keyboard, focus, still, custom court link and 15 layouts"
+            "PASS pin zoom, orbit, play/pause, hand, keyboard, focus, still, custom court link and 15 layouts"
         );
     } finally {
         await page.close();

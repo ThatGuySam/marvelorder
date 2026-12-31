@@ -205,6 +205,13 @@ body[data-city] #stage.panning {
     color: #191911;
     background: #ffefcd;
 }
+#cityOrbit[aria-pressed="true"] .play,
+#cityOrbit[aria-pressed="false"] .pause {
+    display: none;
+}
+#cityOrbit .pause {
+    stroke-width: 3;
+}
 .cityBottom {
     position: absolute;
     bottom: max(2.5vh, env(safe-area-inset-bottom), 10px);

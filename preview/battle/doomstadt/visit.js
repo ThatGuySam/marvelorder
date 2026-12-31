@@ -147,6 +147,7 @@ export function cityVisit({
     }
     function reset() {
         active = visible = false;
+        pauseOrbit();
         session++;
         clearTimeout(timeout);
         flight = null;
@@ -180,7 +181,42 @@ export function cityVisit({
             btn.ariaPressed = String(btn.dataset.shot === name);
         }
     }
+    // Start only on request. A tour never writes the history entry every
+    // frame. The angle belongs to the visitor when they stop or share it.
+    const play = $("#cityOrbit");
+    let turning = false,
+        turnTime = 0;
+    function pauseOrbit() {
+        if (!turning) return;
+        turning = false;
+        play.ariaPressed = "false";
+        play.title = "Start a slow orbit";
+        invalidate();
+        if (visible) changed();
+    }
+    play.onclick = () => {
+        if (!visible || pose.inside) return;
+        if (turning) return pauseOrbit();
+        turning = true;
+        turnTime = performance.now();
+        play.ariaPressed = "true";
+        play.title = "Pause orbit";
+        invalidate();
+    };
+    function turn(ms) {
+        // Limit the angle of a single frame when returning from a hidden
+        // tab. Reduce the speed along with the field of view at close zoom.
+        const dt = Math.max(0, Math.min(83, ms - turnTime));
+        turnTime = ms;
+        if (!dt) return;
+        if (shot) highlight(null);
+        const speed = 0.000031 * Math.min(1, pose.distance / 65);
+        pose = constrain({ ...pose, yaw: pose.yaw + dt * speed });
+        invalidate();
+    }
     function showStudy(enabled, inside) {
+        pauseOrbit();
+        play.hidden = !!inside;
         dark = enabled;
         const button = $("#cityDusk");
         button.hidden = !!inside;
@@ -217,6 +253,7 @@ export function cityVisit({
     }
     function steer(to) {
         if (!visible) return;
+        pauseOrbit();
         if (shot) highlight(null);
         flight = null;
         pose = to;
@@ -269,8 +306,16 @@ export function cityVisit({
         back,
     });
     $("#cityBack").onclick = back;
-    $("#cityShare").onclick = () => share(false);
-    $("#cityInfo").onclick = () => open("cityNotes");
+    $("#cityShare").onclick = () => {
+        pauseOrbit();
+        share(false);
+    };
+    $("#cityInfo").onclick = () => {
+        pauseOrbit();
+        open("cityNotes");
+    };
+    stage.addEventListener("pointerdown", pauseOrbit);
+    $("#cityPan").addEventListener("click", pauseOrbit);
     stage.addEventListener("contextmenu", (e) => {
         if (active) e.preventDefault();
     });
@@ -338,7 +383,10 @@ export function cityVisit({
         }
     }
     function frame(ms, stamp) {
-        if (!visible || (!dirty && !flight && sample >= 4 && !stamp))
+        if (
+            !visible ||
+            (!dirty && !flight && !turning && sample >= 4 && !stamp)
+        )
             return false;
         try {
             if (flight) {
@@ -353,7 +401,8 @@ export function cityVisit({
                 if (t === 1) flight = null;
                 invalidate();
             }
-            const moving = !stamp && (flight || ms < moveUntil);
+            if (turning && !flight && !stamp) turn(ms);
+            const moving = !stamp && (flight || turning || ms < moveUntil);
             const budget = moving
                 ? small
                     ? 390000
