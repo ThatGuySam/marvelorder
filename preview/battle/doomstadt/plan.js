@@ -43,6 +43,7 @@ export const surface = {
     awning: 28,
     shingle: 29,
     ribbed: 30,
+    clerestory: 31,
 };
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
@@ -172,9 +173,10 @@ export function plan({ towerOnly = false } = {}) {
                 depth + 1.2
             );
             box(surface.brass, 0, y + h + 0.8, 0, span + 1, 0.28, depth + 1.5);
+            if (depth >= 4) cover(span, depth, bays, y + h + 1.08);
         });
     }
-    const { pitched, streetFront, rotunda } = ornament(
+    const { pitched, streetFront, rotunda, cover } = ornament(
         { place, part, occlude, around },
         surface,
         randomStream(102634)
@@ -189,7 +191,7 @@ export function plan({ towerOnly = false } = {}) {
             around(4, w / 2, () => arcade(0, 3, 0, w + 1, e + 1, 2.6, 7));
             box(surface.stone, 0, e + 5, 0, w + 4, 1.65, w + 4);
             box(surface.roof, 0, e + 6.6, 0, w + 2, 1, w + 2);
-            round(surface.recess, 0, e + 7, 0, r * 1.04, 5);
+            round(surface.clerestory, 0, e + 7, 0, r * 1.04, 5);
             round(surface.brass, 0, e + 7, 0, r * 1.12, 1);
             around(28, r * 1.03, () =>
                 box(surface.stone, 0, e + 7, 0, 1.5, 5, 1.5)

@@ -439,8 +439,24 @@ void main(){
                 }
             }
         }
-    } else if(mat==RECESS || mat==FABRIC || mat==SLATE || mat==IRON){
+    } else if(mat==RECESS || mat==CLERESTORY || mat==FABRIC || mat==SLATE || mat==IRON){
         color=mat==SLATE?vec3(.21,.195,.173):vec3(.018,.033,.026);
+        // A ring of clerestory windows sits between the 28 marble
+        // supports of each dome. Repeat the small leaded diamond panes.
+        if(mat==CLERESTORY && up<.1){
+            vec2 sash=st*vec2(28.,1.);
+            vec2 cut=sash*vec2(2.,1.19);
+            float lead=panel(vec2(cut.x+cut.y,cut.x-cut.y),vec2(.046));
+            float bar=unitLine(sash.x*3.,.039,max(.001,3.*fwidth(sash.x)));
+            float fragmentLight=hash(floor(vec2(cut.x+cut.y,cut.x-cut.y)));
+            float border=1.-smoothstep(.23,.32,st.y);
+            vec3 pane=mix(vec3(.036,.069,.08),vec3(.17,.198,.167),fragmentLight);
+            float metalwork=max(border,max(lead*.72,bar));
+            color=mix(pane,vec3(.71,.408,.13),metalwork);
+            color*=.59+.41*smoothstep(.03,.22,1.-st.y);
+            if(dusk>.5)lamps=vec3(.98,.42,.124)*(.19+fragmentLight*.26)*(1.-metalwork);
+            rough=.21;spec=.163;metal=.41*metalwork;
+        }
         if(mat==FABRIC)color=vec3(.014,.123,.075)*(.8+.24*sin(uv.x*6.));
         rough=.42;
     } else if(mat==COPPER){
@@ -451,8 +467,37 @@ void main(){
     } else if(mat==GLASS){
         color=vec3(.012,.024,.028);
         color+=vec3(.49,.213,.079)*step(.89,seed);
-        if(dusk>.5) lamps=vec3(.44,.207,.061)*smoothstep(.487,.617,seed);
+        float lit=smoothstep(.487,.617,seed);
         rough=.166; spec=.168;
+        // Recessed sash windows use the actual opening in metres. Project
+        // the view through the glass onto a return, a curtain, then the room.
+        if(abs(N.y)<.2 && pixel<.53){
+            vec2 sight=vec2(dot(eye.xz,vec2(N.z,-N.x)),eye.y)/max(.15,-dot(N,eye));
+            vec2 cloth=(local.xy+sight*.26)/wallSpan;
+            vec2 room=(local.xy+sight*1.86)/wallSpan;
+            vec2 edge=.5-abs(cloth);
+            float px=pixel/max(1.,wallSpan.x);
+            float close=1.-smoothstep(.08,.49,pixel);
+            float returnWall=1.-smoothstep(-px,.01+px,min(edge.x,edge.y));
+            float floorLight=smoothstep(.29,.91,-room.y);
+            float backLight=1.-smoothstep(.09,.24,abs(room.x));
+            vec3 roomColor=mix(vec3(.017,.024,.024),vec3(.084,.037,.012),lit);
+            roomColor+=vec3(.052,.069,.086)*floorLight;
+            roomColor+=vec3(.087,.043,.019)*backLight*lit;
+            // Gather the silk at a slightly different width in each bay.
+            float sling=.038+.17*hash(vec2(seed,7.9))+.22*square(cloth.y+.13);
+            float curtain=1.-smoothstep(sling-px,sling+.011+px,edge.x);
+            float fold=sin((edge.x-.91*sling)*105.+seed*2.);
+            float folds=.76+(.26*fold-.17*square(fold))*(1.-smoothstep(.008,.054,px));
+            vec3 silk=mix(vec3(.092,.126,.123),vec3(.381,.289,.182),step(.32,seed))*folds;
+            vec3 pane=mix(roomColor,silk,curtain);
+            pane=mix(pane,vec3(.202,.123,.052),returnWall);
+            pane*=.41+.59*smoothstep(0.,.13,.5-abs(local.y)/wallSpan.y);
+            color=mix(color,pane,close);
+            lit*=mix(1.,(.52+.48*backLight)*(1.-.44*curtain)*(1.-.98*returnWall),close);
+            spec+=.055*close;
+        }
+        if(dusk>.5) lamps=vec3(.44,.207,.061)*lit;
     } else if(mat==TILE || mat==AWNING || mat==SHINGLE) {
         if(mat==AWNING){
             color=mix(vec3(.213,.027,.018),vec3(.72,.575,.376),step(.77,fract(plane.x*1.17)));

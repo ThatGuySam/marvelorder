@@ -241,12 +241,112 @@ export function ornament({ place, part, occlude, around }, m, draw) {
         );
         piece("jewel", m.gold, 0, base + span * 1.18, 0, 0.87, 1.31, 0.87);
     }
+    // Eight open walks mark the edge of the palace precinct. Keep the
+    // portico silhouette low so the gardens can still be seen from the city.
+    function cover(span, depth, bays, y) {
+        const roof = depth + 1.07;
+        const beam = (shape, mat, x, dy, z, w, h, d, seed = 0.52) =>
+            part(shape, mat, x, y + dy, z, w, h, d, 0, seed);
+        if (depth < 7) {
+            beam("hip", m.shingle, 0, 0, 0, span + 0.8, 1.34, roof);
+            return;
+        }
+        const width = span / bays;
+        const cross = width * 1.18;
+        const half = (span - cross) * 0.5;
+        const outside = (span - half) * 0.5;
+        for (const s of [-1, 1]) {
+            beam(
+                "hip",
+                m.shingle,
+                s * outside,
+                0,
+                0,
+                half + 0.81,
+                2.74,
+                roof,
+                0.76
+            );
+            beam(
+                "block",
+                m.marble,
+                s * outside,
+                2.62,
+                0,
+                half * 0.69,
+                0.37,
+                0.77
+            );
+            // Stone piers at both ends carry the daylight lamps.
+            const end = s * span * 0.5;
+            beam("block", m.jamb, end, -1.93, 0, 2.74, 3.02, roof + 0.57);
+            beam("block", m.brass, end, 1.08, 0, 2.93, 0.32, roof + 0.86);
+            beam("block", m.marble, end, 1.4, 0, 2.65, 0.64, roof + 0.65);
+            for (const side of [-1, 1]) {
+                const z = side * (depth * 0.5 - 0.53);
+                beam("bay", m.bronze, end, 2.04, z, 1.86, 0.42, 1.86);
+                beam("jewel", m.lamp, end, 2.21, z, 1.27, 2.44, 1.27);
+                beam("bay", m.brass, end, 4.27, z, 1.2, 0.23, 1.2);
+            }
+            // A triangular return over the middle arch repeats the slit
+            // and faceted diamond above the stairs at the throne.
+            const z = s * (roof * 0.5 + 0.85);
+            beam("pitch", m.marble, 0, 1.05, z, cross, 4.34, 0.33);
+            beam(
+                "pitch",
+                m.copper,
+                0,
+                1.32,
+                z + s * 0.19,
+                cross - 2.19,
+                3.21,
+                0.17
+            );
+            beam("lozenge", m.gold, 0, 0.48, z + s * 0.43, 1.72, 3.43, 0.34);
+            beam("lozenge", m.jamb, 0, 0.94, z + s * 0.66, 1.09, 2.26, 0.23);
+        }
+        beam("block", m.marble, 0, -1, 0, cross - 0.84, 1.83, roof + 1);
+        beam("block", m.brass, 0, 0.78, 0, cross + 0.28, 0.37, roof + 2.33);
+        beam("pitch", m.marble, 0, 1.13, 0, cross + 0.23, 4.59, roof + 1.6);
+        beam("pitch", m.copper, 0, 1.43, 0, cross + 0.27, 4.82, roof + 1.47);
+        beam("block", m.brass, 0, 6.1, 0, 0.42, 0.33, roof + 1.74);
+    }
     function rotunda(w, r, e, h, tall, corner) {
         lantern(e + 13 + h, r, tall, corner);
         around(4, w * 0.496, () => {
             // A raised porch runs beyond the row of arches. Its gable
             // conceals part of the terrace edge when seen from below.
             const portico = w * 0.327;
+            // Meet the inner wall behind the middle arch. Fix the values
+            // here to preserve the existing city and roof variations.
+            const wall = 0.004 * w - 2.5;
+            const span = w * 0.103,
+                rise = 0.73 * e;
+            part("portal", 0, 0, 3, wall + 0.51, span, rise, 1.86, 0, 0);
+            part(
+                "block",
+                m.marble,
+                0,
+                3 + rise,
+                wall + 0.2,
+                span * 1.17,
+                0.71,
+                1.47,
+                0,
+                0.62
+            );
+            part(
+                "block",
+                m.brass,
+                0,
+                3.61 + rise,
+                wall + 0.32,
+                span * 1.19,
+                0.18,
+                1.63,
+                0,
+                0.46
+            );
             brick(m.stone, 0, 0.12, 2.38, portico + 2.61, 3, 6.51);
             for (let k = 0; k < 9; k++)
                 brick(
@@ -300,5 +400,5 @@ export function ornament({ place, part, occlude, around }, m, draw) {
             }
         });
     }
-    return { pitched, streetFront, rotunda };
+    return { pitched, streetFront, rotunda, cover };
 }

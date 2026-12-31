@@ -41,6 +41,11 @@ test("Portable models carry the city, tower and court without sidecar files", as
             assert.ok(finishes.includes(name));
         assert.ok(glb.images.length >= 2);
         const city = shots.includes("map");
+        if (city) {
+            for (const name of ["clerestory", "ribbed"]) {
+                assert.ok(finishes.includes(name));
+            }
+        }
         let instances = 0;
         let count = 0;
         for (const node of glb.nodes) {
@@ -56,8 +61,18 @@ test("Portable models carry the city, tower and court without sidecar files", as
                 instances += n;
             }
             for (const face of glb.meshes[node.mesh].primitives) {
-                assert.ok(glb.materials[face.material]);
+                const mat = glb.materials[face.material];
+                assert.ok(mat);
                 const pos = glb.accessors[face.attributes.POSITION];
+                if (
+                    mat.pbrMetallicRoughness?.baseColorTexture ||
+                    mat.emissiveTexture
+                )
+                    assert.equal(
+                        glb.accessors[face.attributes.TEXCOORD_0]?.count,
+                        pos.count,
+                        mat.name + " needs one texture coordinate per vertex"
+                    );
                 assert.ok([...pos.min, ...pos.max].every(Number.isFinite));
                 assert.equal(
                     glb.accessors[face.attributes.NORMAL].count,

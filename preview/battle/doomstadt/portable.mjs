@@ -8,7 +8,7 @@ import { forms } from "./forms.js";
 import { fortress } from "./fortress.js";
 import { hall, finish } from "./hall.js";
 import { carving } from "./carve.js";
-import { palette, embeddedMaps } from "./materials.mjs";
+import { palette, embeddedMaps, mapName } from "./materials.mjs";
 import { applyView, views } from "./camera.js";
 import { size } from "./light.js";
 
@@ -66,6 +66,13 @@ function surfaces(g, base = 0, room = false, bays = null) {
                 const [w, h, d] = bays;
                 if (horizontal) uv.push(0.04, 0.017);
                 else uv.push((u + 0.5) * (across ? w : d), (0.5 - v) * h);
+            } else if (key === "clerestory" || key === "ribbed") {
+                const glass = key === "clerestory";
+                const param = g.attributes.uv;
+                uv.push(
+                    param.getX(j) * (glass ? 28 : 24),
+                    (1 - param.getY(j)) * (glass ? 1 : 9)
+                );
             } else {
                 const scale =
                     key === "palace"
@@ -90,19 +97,7 @@ function surfaces(g, base = 0, room = false, bays = null) {
             "normal",
             new T.Float32BufferAttribute(part.normals, 3)
         );
-        if (
-            [
-                "house",
-                "palace",
-                "marble",
-                "emerald",
-                "amber",
-                "alabaster",
-                "floor",
-                "mosaic",
-                "screen",
-            ].includes(key)
-        )
+        if (mapName(key))
             mesh.setAttribute("uv", new T.Float32BufferAttribute(part.uv, 2));
         mesh.setIndex(part.indices);
         return [mesh, key];

@@ -36,7 +36,8 @@ const finishes = {
     glass: [0x343b44, 0.21, 0.21],
     awning: [0x9f4a38],
     shingle: [0x56565c],
-    ribbed: [0xa3a5a5, 0.41, 0.41],
+    ribbed: [0xffffff, 0.41, 0.39, 0, "ribs"],
+    clerestory: [0x8db7bf, 0.22, 0.26, 0.041, "amber"],
     alabaster: [0xfffcf3, 0.37, 0.02, 0, "marble"],
     velvet: [0xc7bcb4],
     linen: [0xfffcf5],
@@ -49,6 +50,7 @@ const finishes = {
     oak: [0x65733a],
     ash: [0x868039],
 };
+export const mapName = (name) => finishes[name]?.[4];
 export function palette() {
     return Object.fromEntries(
         Object.entries(finishes).map(
@@ -79,9 +81,8 @@ async function image(name) {
             .resize(1024)
             .jpeg({ quality: 91 })
             .toBuffer();
-    const pattern =
-        name === "bay"
-            ? `
+    const patterns = {
+        bay: `
     <rect fill="#e4dcc9" width="128" height="128"/>
     <path fill="#b1a99b" d="M0 4H128V9H0Z M29 20H99V105H29Z"/>
     <path fill="#f9efda" d="M31 20H97V103H31Z"/>
@@ -89,15 +90,23 @@ async function image(name) {
     <path fill="#536268" d="M41 31H92V100H41Z"/>
     <path fill="#cdbaa1" d="M62 25H66V100H62Z M36 45H92V49H36Z"/>
     <path fill="#9b8e7c" d="M27 103H101V111H27Z"/>
-    <path fill="#faf0dc" d="M26 100H102V106H26Z"/>`
-            : `
+    <path fill="#faf0dc" d="M26 100H102V106H26Z"/>`,
+        ribs: `
+    <rect fill="#d5cebc" width="128" height="128"/>
+    <path fill="#8f7a5c" d="M0 0H12V128H0Z M116 0H128V128H116Z"/>
+    <path fill="#deaf5b" d="M0 0H8V128H0Z M120 0H128V128H120Z"/>
+    <path stroke="#776a5a" stroke-width="2" d="M0 0H128 M0 128H128"/>`,
+        amber: `
     <rect fill="#fff0cf" width="128" height="128"/>
     <path fill="#edca80" d="M0 64L64 0L128 64L64 128Z"/>
     <g fill="none" stroke="#865229" stroke-width="3">
       <path d="M0 0L128 128M128 0L0 128M0 64L64 0L128 64L64 128Z"/>
       <path d="M31 64L64 31L97 64L64 97ZM0 0H128V128H0Z"/>
       <circle cx="64" cy="64" r="23"/>
-    </g>`;
+    </g>`,
+    };
+    const pattern = patterns[name];
+    if (!pattern) throw Error("Missing portable texture " + name);
     return sharp(
         Buffer.from(
             `<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg">${pattern}</svg>`
@@ -120,7 +129,7 @@ export function embeddedMaps(writer) {
                 json.cameras[out.camera].name = object.name;
         },
         async writeMaterialAsync(material, out) {
-            const name = finishes[material.name]?.[4];
+            const name = mapName(material.name);
             if (!name) return;
             if (!textures.has(name)) {
                 const bufferView = await writer.processBufferViewImage(
