@@ -50,3 +50,4 @@ Tree profiles
 ## Work log
 
 - December 31. Checked the map against the plate geometry, inspected the Tulsa lighting and camera code and prepared the two concept views and five runtime texture sources. Next, build the city and compare rendered views from these angles, then check the transition and controls in the globe.
+- December 31. Built the deterministic plan, terrain and ambient light field in `preview/battle/doomstadt/`. A first sightline test caught trees across a gate. Skipping those stands cleared all four avenues. Both model checks pass on the two geometry budgets. The renderer and globe entry still need wiring.

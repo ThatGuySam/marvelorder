@@ -1,0 +1,23 @@
+import { plan } from "./plan.js";
+import { valley } from "./valley.js";
+import { cityHeight, horizons } from "./light.js";
+
+export function buildCity(small) {
+    const {batches,trees,solids,counts} = plan();
+    const heights = cityHeight(solids);
+    const light = horizons(heights);
+    const land = valley(small);
+    return {batches,trees,counts,heights,light,land};
+}
+
+if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+    self.onmessage = event => {
+        const city = buildCity(event.data.small);
+        const arrays = [
+            ...Object.values(city.batches), city.trees, city.heights,
+            ...Object.values(city.light), ...Object.values(city.land)
+        ];
+        self.postMessage(city,arrays.map(a=>a.buffer));
+        self.close();
+    };
+}
