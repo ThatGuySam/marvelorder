@@ -26,13 +26,15 @@ const noise = (() => {
 
 // Keep the four passes clear where they leave the wall. The same bends
 // are sampled by the terrain material and the forest scatter below.
-export function roadDistance(x,z,r=Math.hypot(x,z)){
-    const horizontal=abs(x)>abs(z);
-    const side=horizontal?z:x;
-    const phase=horizontal?Math.sign(x)*2.1:Math.sign(z)*.87;
-    const t=max(0,r-1050);
-    const bend=step(0,370,t)*(73*sin(t*.007+phase)+126*sin(t*.0027+phase));
-    return abs(side-bend);
+export function roadDistance(x, z, r = Math.hypot(x, z)) {
+    const horizontal = abs(x) > abs(z);
+    const side = horizontal ? z : x;
+    const phase = horizontal ? Math.sign(x) * 2.1 : Math.sign(z) * 0.87;
+    const t = max(0, r - 1050);
+    const bend =
+        step(0, 370, t) *
+        (73 * sin(t * 0.007 + phase) + 126 * sin(t * 0.0027 + phase));
+    return abs(side - bend);
 }
 // A flat floor for the walls, rolling foothills then successive alpine ridges.
 // Vary the bearing and height of each ridge to avoid a circular crater profile.
@@ -57,7 +59,11 @@ export function elevation(x, z, r = Math.hypot(x, z)) {
         16 * noise(x / 212, z / 212) +
         24 * noise(x / 344, z / 312) +
         value * 16;
-    const road = mix(step(14, 68, roadDistance(x,z,r)),1,step(1060,1550,r));
+    const road = mix(
+        step(14, 68, roadDistance(x, z, r)),
+        1,
+        step(1060, 1550, r)
+    );
     return (
         -0.4 +
         step(RADIUS + 14, 1310, r) * mix(foothill, mountain, shelf) * road
@@ -95,10 +101,10 @@ export function valley(small) {
     const count = small ? 14200 : 25900;
     for (let i = 0; i < count; i++) {
         const a = random() * 2 * PI;
-        const r = RADIUS + 17 + random() ** 1.59 * (810+random()*805);
+        const r = RADIUS + 17 + random() ** 1.59 * (810 + random() * 805);
         const x = r * sin(a),
             z = r * cos(a);
-        if (roadDistance(x,z,r) < 19 - 7*step(1030,1840,r)) continue;
+        if (roadDistance(x, z, r) < 19 - 7 * step(1030, 1840, r)) continue;
         const y = elevation(x, z, r);
         const h = (9 + random() ** 1.8 * 18) * (1 + max(0, r - 1120) / 2500);
         const stand = noise(x / 133, z / 133) + random() * 0.58;

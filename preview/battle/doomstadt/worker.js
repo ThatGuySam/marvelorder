@@ -1,4 +1,5 @@
-import { plan } from "./plan.js";
+import { fortress } from "./fortress.js";
+import { plan, surface } from "./plan.js";
 import { valley } from "./valley.js";
 import { cityHeight, horizons } from "./light.js";
 
@@ -7,7 +8,15 @@ export function buildCity(small) {
     const heights = cityHeight(solids);
     const light = horizons(heights);
     const land = valley(small);
-    return { batches, trees, counts, heights, light, land };
+    return {
+        batches,
+        trees,
+        counts,
+        heights,
+        light,
+        land,
+        palace: fortress(surface),
+    };
 }
 
 if (
@@ -22,6 +31,7 @@ if (
             city.heights,
             ...Object.values(city.light),
             ...Object.values(city.land),
+            ...Object.values(city.palace),
         ];
         self.postMessage(
             city,

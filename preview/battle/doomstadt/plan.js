@@ -1,9 +1,7 @@
-// One scene unit is a nominal metre. +Z leads from the palace to the south gate.
-// The worker sends *instances*, never a copy of a mesh for every bay or house.
-export const RADIUS = 920;
-export const HEIGHT = 410;
-export const BODY = 116;
-export const DECK = 36;
+import { DECK, HEIGHT, RADIUS } from "./dimensions.js";
+export { DECK, HEIGHT, RADIUS, BODY } from "./dimensions.js";
+
+// The worker sends instances, never a copy of a mesh for every bay or house.
 export const surface = {
     stone: 0,
     house: 1,
@@ -25,6 +23,9 @@ export const surface = {
     bark: 17,
     bloom: 18,
     seal: 19,
+    marble: 20,
+    amber: 21,
+    jamb: 22,
 };
 const { sin, cos, PI, sqrt } = Math;
 const tau = 2 * PI;
@@ -239,243 +240,41 @@ export function plan() {
         });
     }
     function citadel() {
-        for (let i = 0; i < 3; i++) {
-            const radius = 166 - i * 18,
-                y = i * 10;
-            round(surface.stone, 0, y, 0, radius, 9.5);
-            round(surface.brass, 0, y + 9.4, 0, radius + 1.2, 0.7);
-            round(surface.walk, 0, y + 10, 0, radius + 0.7, 0.68);
-            occlude(0, 0, 1.64 * radius, 1.64 * radius, y + 10);
+        // The sculpted walls and plinth are one indexed mesh in fortress.js.
+        // Keep the regular parts with the other instances.
+        occlude(0, 0, 287, 284, DECK);
+        occlude(0, -10, 64, 84, HEIGHT);
+        for (const sx of [-1, 1]) {
+            occlude(55 * sx, -6, 47, 46, HEIGHT);
+            for (const sz of [-1, 1])
+                occlude(sx * 112, sz * 126, 14, 14, DECK + 40);
         }
-        round(surface.stone, 0, 30, 0, 122, 6);
-        round(surface.brass, 0, 35.39, 0, 122.5, 0.56);
-        round(surface.walk, 0, 35.9, 0, 121.8, 0.12);
-        // Arcaded galleries wrap the three lower decks between the landings.
-        for (let i = 0; i < 3; i++) {
-            const radius = 166 - i * 18,
-                y = i * 10;
-            around(96, radius + 3.5, (j) => {
-                const angle = ((j % 24) * tau) / 96;
-                if (
-                    Math.min(Math.abs(sin(angle)), Math.abs(cos(angle))) *
-                        radius <
-                    53
-                )
-                    return;
-                const width = radius * 0.0658;
-                part("arch", surface.stone, 0, y + 0.52, 0, width, 8.75, 4.2);
-                box(surface.brass, 0, y + 9.24, 0, width + 0.14, 0.58, 5.1);
-                box(surface.stone, 0, y + 9.81, -1.0, width + 0.35, 0.74, 7.41);
-                box(
-                    surface.recess,
-                    0,
-                    y + 0.62,
-                    -2.03,
-                    width * 0.96,
-                    8.41,
-                    0.94
-                );
-                box(
-                    surface.stone,
-                    -width * 0.5,
-                    y + 1,
-                    0,
-                    width * 0.23,
-                    0.66,
-                    5
-                );
-                box(
-                    surface.brass,
-                    -width * 0.5,
-                    y + 4.74,
-                    0,
-                    width * 0.23,
-                    0.36,
-                    4.61
-                );
-            });
-        }
-        around(4, 0, () => {
-            for (let i = 0; i < 3; i++) {
-                box(
-                    surface.stone,
-                    0,
-                    0,
-                    142.5 - 18 * i,
-                    96,
-                    10 * (i + 1) + 0.68,
-                    72
-                );
-                stairway(0, 10 * i, 197 - 18 * i, 55 - i * 4, 10.75, 18.52, 24);
-                for (const side of [-1, 1]) {
-                    box(
-                        surface.stone,
-                        side * 38,
-                        10 * i,
-                        181 - 18 * i,
-                        14,
-                        10.7,
-                        14
-                    );
-                    box(
-                        surface.stone,
-                        side * 38,
-                        10 * i + 9.14,
-                        181 - 18 * i,
-                        14.6,
-                        1.25,
-                        14.6
-                    );
-                    box(
-                        surface.brass,
-                        side * 38,
-                        10 * i + 9,
-                        181 - 18 * i,
-                        14.37,
-                        0.33,
-                        14.37
-                    );
-                    box(
-                        surface.leaf,
-                        side * 38,
-                        10 * i + 10.68,
-                        181 - 18 * i,
-                        10,
-                        1.42,
-                        10
-                    );
-                    tree(side * 38, 182 - 18 * i, 17, 2, 10 * (i + 1) + 0.7);
-                }
-            }
-            stairway(0, 30.72, 143, 40, 5.31, 20.9, 15);
-            box(surface.recess, 0, DECK, 85, 28, 23, 28);
+        box(surface.recess, 0, DECK, -2, 65, HEIGHT - 11 - DECK, 27);
+        box(surface.recess, 0, DECK, -31, 17.92, HEIGHT - 11 - DECK, 40.1);
+        box(surface.recess, 0, DECK, 21.86, 20.54, HEIGHT - 11 - DECK, 24.22);
+        box(surface.brass, 0, HEIGHT - 11.1, -8, 17.92, 0.27, 83.68);
+        around(4, 0, (k) => {
+            stairway(0, 0, 198, 49, DECK + 0.08, 45.64, 68);
             for (const side of [-1, 1]) {
-                box(surface.stone, side * 14.82, DECK, 85.9, 2.4, 23, 33.4);
-                box(
-                    surface.brass,
-                    side * 15.9,
-                    DECK + 19.3,
-                    86.5,
-                    0.32,
-                    1.64,
-                    32
-                );
-                for (let k = 0; k < 4; k++) {
-                    box(
-                        surface.stone,
-                        side * 16.1,
-                        DECK,
-                        79 + k * 6,
-                        1.47,
-                        20,
-                        1.61
-                    );
+                for (let i = 0; i < 3; i++) {
+                    const x = side * 31;
+                    const h = (i + 1) * 12 + 1.28;
+                    const z = 188 - i * 16;
+                    box(surface.marble, x, 0, z, 8.3, h, 16);
+                    box(surface.brass, x, h, z, 8.5, 0.47, 16.35);
+                    box(surface.marble, x, h + 0.47, z, 7, 0.76, 14);
+                    box(surface.lamp, x, h + 1.23, z, 3.28, 0.84, 3.28);
                 }
-            }
-            for (let door = -1; door <= 1; door++) {
-                const x = door * 10.67;
-                box(surface.bronze, x, DECK, 99.2, 6.9, 14, 0.9);
-                box(surface.gold, x, DECK, 99.7, 0.11, 14, 0.22);
-                part(
-                    "lozenge",
-                    surface.brass,
-                    x,
-                    DECK + 4.2,
-                    99.71,
-                    3.7,
-                    5.6,
-                    0.6
-                );
-                part(
-                    "lozenge",
-                    surface.recess,
-                    x,
-                    DECK + 4.7,
-                    100.14,
-                    2.83,
-                    4.5,
-                    0.5
-                );
-            }
-            box(surface.stone, 0, DECK + 22.85, 87, 35, 2.1, 38);
-            box(surface.brass, 0, DECK + 24.91, 87, 35.8, 0.6, 38.8);
-            box(surface.stone, 0, DECK + 25.48, 87, 34.5, 0.73, 37.2);
-            for (let i = -8; i <= 8; i++)
-                box(surface.gold, 2 * i, DECK + 23.1, 106, 0.55, 1.56, 0.32);
-            for (const side of [-1, 1])
-                for (let k = 0; k < 3; k++) {
-                    const x = side * (18 + k * 5);
-                    part(
-                        "arch",
-                        surface.stone,
-                        x,
-                        DECK,
-                        88 - k * 2,
-                        5,
-                        14.2,
-                        9
-                    );
-                    box(surface.recess, x, DECK, 83 - k * 2, 4.6, 13.4, 1.5);
+                for (let i = 0; i <= 6; i++) {
+                    const x = side * (44 + i * 12);
+                    box(surface.marble, x, 0.43, 153, 2.84, 28.35, 5.75);
+                    box(surface.brass, x, 28.78, 153, 3.77, 0.66, 6.17);
+                    box(surface.marble, x, 29.44, 152, 3.25, 6.59, 6.07);
+                    box(surface.lamp, x, 1.75, 156.07, 2.52, 1.33, 2.32);
+                    if (i % 2) tree(x, 165, 22 + k * 0.97, 2);
                 }
-            arcade(0, DECK, 103, 32, 22, 4, 3);
-            for (const side of [-1, 1]) {
-                pool(side * 25, 112, 4, 18, DECK);
-                part("pillar", surface.stone, side * 23, DECK, 99, 3, 30, 3);
-                box(surface.gold, side * 23, DECK + 28, 99, 3.4, 2.4, 3.4);
             }
         });
-
-        part("tower", surface.palace, 0, DECK, 0, BODY, HEIGHT - DECK, BODY);
-        occlude(0, 0, BODY * 0.91, BODY * 0.91, HEIGHT);
-        around(16, 0, (i) => {
-            const a = (i * tau) / 16;
-            const scale =
-                (Math.abs(sin(a)) ** 3 + Math.abs(cos(a)) ** 3) ** (-1 / 3);
-            if (i % 4) part("root", surface.palace, 0, DECK, 0, 1, 1, scale);
-        });
-        // Gilded channels follow the taper all the way down into the entry.
-        part("inlay", surface.recess, 0, DECK, 0, 17, 1, 1);
-        for (const side of [-1, 1]) {
-            part("fillet", surface.gold, side * 7.2, DECK, 0, 2.4, 1, 1);
-            part("fillet", surface.brass, side * 4.8, DECK, 0, 0.64, 1, 1);
-        }
-        part("fillet", surface.brass, 0, DECK, 0, 1.4, 1, 1);
-        const level = 343;
-        for (const [i, w, h, d, m] of [
-            [0, 37, 68, 8, surface.brass],
-            [1, 32, 60, 8, surface.gold],
-            [2, 27, 53, 8, surface.recess],
-            [3, 23, 47, 7, surface.gold],
-        ]) {
-            part("lozenge", m, 0, level - h * 0.5, 58 + i * 2.4, w, h, d);
-        }
-        part("lozenge", surface.bronze, 0, level - 19.8, 67.6, 19, 39.6, 4);
-        part("raySeal", surface.gold, 0, level - 18.8, 70.1, 19, 37.6, 2.1);
-        part("ring", surface.gold, 0, level - 6.8, 71.1, 13.6, 13.6, 1.5);
-        part("ring", surface.brass, 0, level - 5.65, 71.3, 11.3, 11.3, 1.7);
-        part("jewel", surface.seal, 0, level - 5.5, 72.1, 9.6, 11, 7.3);
-        part("crown", surface.brass, 0, HEIGHT - 1.93, 0, 1, 2.08, 1);
-        for (let k = 0; k < 8; k++) {
-            const angle = (k * tau) / 8;
-            part(
-                "jewel",
-                surface.seal,
-                sin(angle) * 7.2,
-                level - 1.8 + cos(angle) * 10.2,
-                70.45,
-                1.85,
-                3.6,
-                2.38
-            );
-        }
-        round(surface.brass, 0, HEIGHT - 0.65, 0, 50, 1.2);
-        round(surface.roof, 0, HEIGHT + 0.54, 0, 48.5, 0.6);
-        round(surface.stone, 0, HEIGHT + 1.1, 0, 42, 0.42);
-        round(surface.brass, 0, HEIGHT + 1.5, 0, 19, 0.3);
-        round(surface.slate, 0, HEIGHT + 1.77, 0, 17.9, 0.32);
-        around(16, 34, () =>
-            box(surface.brass, 0, HEIGHT + 1.55, 0, 0.8, 0.2, 28)
-        );
     }
     function gardens() {
         box(surface.walk, 0, -0.65, 0, 610, 0.68, 610);

@@ -71,13 +71,14 @@ export function prepareTextures(small) {
         band: photo(band),
         forest: photo("canopy.webp"),
         profiles: photo("trees.webp"),
+        marble: photo("calacatta.webp"),
     };
 }
 
 export function makeCity(renderer, data, textures, small, invalidate) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(27, 1, 0.8, 18000);
-    const bearing = 0.616;
+    const bearing = 0.813;
     const key = new T.Vector3(
         Math.sin(bearing),
         0.325,
@@ -134,6 +135,8 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         profiles: { value: empty },
         treesLoaded: { value: 0 },
         forestLoaded: { value: 0 },
+        marble: { value: empty },
+        marbleMix: { value: 0 },
     };
     const material = (vertexShader, fragmentShader, options = {}) =>
         new T.ShaderMaterial({
@@ -143,6 +146,7 @@ export function makeCity(renderer, data, textures, small, invalidate) {
             ...options,
         });
     const stone = material(shaders.solidVertex, shaders.solidFragment);
+    stone.defaultAttributeValues.finish = [0];
     const terrain = material(shaders.valleyVertex, shaders.valleyFragment);
     const canopy = material(shaders.treeVertex, shaders.treeFragment);
     const sky = material(shaders.skyVertex, shaders.skyFragment, {
@@ -166,6 +170,9 @@ export function makeCity(renderer, data, textures, small, invalidate) {
     }
     for (const [key, rows] of Object.entries(data.batches))
         add(instanced(forms[key](), rows), stone);
+    const palace = geometry(data.palace);
+    palace.setAttribute("finish", new T.BufferAttribute(data.palace.finish, 1));
+    add(instanced(palace, new Float32Array([0, 0, 0, 0, 1, 1, 1, 0])), stone);
     const ground = add(
         instanced(
             new T.CylinderGeometry(0.5, 0.5, 1, 160),
@@ -221,6 +228,10 @@ export function makeCity(renderer, data, textures, small, invalidate) {
                 tex.wrapT = T.RepeatWrapping;
                 uniforms.forestLoaded.value = 1;
             }
+            if (name === "marble") {
+                tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping;
+                uniforms.marbleMix.value = 1;
+            }
             if (name === "band") {
                 uniforms.bandWidth.value = tex.image.width;
                 uniforms.bandMix.value = 1;
@@ -274,10 +285,10 @@ export function makeCity(renderer, data, textures, small, invalidate) {
         release: optical.release,
         prepare: async () => {
             await optical.prepare(scene);
-            if (!disposed){
-                camera.position.set(-1180,380,1900);
-                camera.lookAt(0,109,0);
-                camera.aspect=16/9;
+            if (!disposed) {
+                camera.position.set(-1180, 380, 1900);
+                camera.lookAt(0, 109, 0);
+                camera.aspect = 16 / 9;
                 camera.updateProjectionMatrix();
                 bakeSun();
                 optical.warm(scene);

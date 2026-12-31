@@ -1,6 +1,6 @@
 import * as T from "three";
 import { cell, size, span } from "./light.js";
-import { BODY, HEIGHT, DECK } from "./plan.js";
+import { envelope, HEIGHT, flare } from "./dimensions.js";
 import { elevation } from "./valley.js";
 
 const { sin, cos, hypot, abs, max, min, PI } = Math;
@@ -10,9 +10,9 @@ const axes = ["yaw", "pitch", "distance", "x", "y", "z", "fov"];
 const pose = (values) => Object.fromEntries(axes.map((k, i) => [k, values[i]]));
 // Angles in radians, focal distance and target in city metres. FOV is vertical.
 export const views = {
-    skyline: pose([-0.527, 0.095, 2440, 0, 109, 0, 25.2]),
-    gate: pose([-0.112, 0.018, 995, 0, 166, 0, 37.8]),
-    crown: pose([-0.46, 0.096, 346, 0, 330, 39, 30.5]),
+    skyline: pose([-0.732, 0.104, 2415, 0, 126, 0, 25.1]),
+    gate: pose([-0.012, 0.013, 981, 0, 184, 0, 36.4]),
+    crown: pose([-0.229, 0.086, 352, 0, 336, 37, 32.1]),
     garden: pose([-2.59319, 0.424, 361, 0, 27, -192, 46]),
     map: pose([-0.127, 1.38, 3140, 0, 13, 0, 39.6]),
 };
@@ -103,13 +103,12 @@ export function focusAt(camera, heights, u, v) {
         ray.ray.at(d, p);
         if (p.y < 0) break;
         if (p.x * p.x + p.z * p.z > 913 * 913) continue;
-        const tower = (abs(p.x) ** 3 + abs(p.z) ** 3) ** (1 / 3);
+
         const h = top(heights, p.x, p.z);
         if (
             p.y < 3 ||
             (h < HEIGHT && p.y <= h) ||
-            (p.y < HEIGHT &&
-                tower < BODY * 0.5 + 43 * Math.exp(-max(0, p.y - DECK) / 21))
+            (abs(p.x) < 130 && abs(p.z) < 130 && envelope(p.x, p.y, p.z))
         ) {
             return { x: p.x, y: clamp(p.y, 9, HEIGHT), z: p.z };
         }
@@ -127,7 +126,7 @@ export function applyView(camera, p, aspect, heights) {
     // Allow a plan view over the roof and a grazing view along its face.
     // Blend toward the nearest safe surface as the camera approaches it.
     const flat = T.MathUtils.smoothstep(abs(p.pitch), 0.99, 1.34);
-    const limit = 75 + 46 * Math.exp(-max(eye.y - 36, 0) / 29);
+    const limit = 93 + 64 * flare(eye.y - 6);
     if (r < limit && eye.y < HEIGHT + 14) {
         const over =
             flat * (1 - T.MathUtils.smoothstep(r, limit * 0.78, limit));

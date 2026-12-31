@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { plan, HEIGHT, DECK, RADIUS, surface } from "./doomstadt/plan.js";
+import { plan, HEIGHT, RADIUS, surface } from "./doomstadt/plan.js";
 import { buildCity } from "./doomstadt/worker.js";
 import { cell, size, span } from "./doomstadt/light.js";
 
@@ -8,10 +8,29 @@ test("The palace and four avenues survive both geometry budgets", () => {
     const data = buildCity(true);
     const { batches, counts, heights, light } = data;
     assert.deepEqual(batches, plan().batches);
-    assert.equal(batches.tower.length, 8);
-    assert.equal(batches.tower[0], 0);
-    assert.equal(batches.tower[2], 0);
-    assert.equal(batches.tower[5] + DECK, HEIGHT);
+    const { positions, indices, finish } = data.palace;
+    assert.equal(positions.length, finish.length * 3);
+    assert.ok(positions.every(Number.isFinite));
+    assert.ok(finish.every(Number.isFinite));
+    assert.ok(indices.every((i) => i < finish.length));
+    let peak = -Infinity,
+        aperture = Infinity,
+        notch = Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+        const x = Math.abs(positions[i]),
+            y = positions[i + 1],
+            z = positions[i + 2];
+        if (finish[i / 3] === surface.brass) {
+            peak = Math.max(peak, y);
+            if (y > HEIGHT - 0.2) notch = Math.min(notch, x);
+        }
+        if (finish[i / 3] !== surface.palace) continue;
+        if (z > 33) aperture = Math.min(aperture, Math.hypot(x, y - 333));
+    }
+    // The thin weathering strip stands a fraction above the roof.
+    assert.ok(peak >= HEIGHT && peak < HEIGHT + 0.4);
+    assert.ok(aperture >= 29.5 && aperture < 31);
+    assert.ok(notch >= 8.7 && notch < 10.6);
     assert.ok(HEIGHT / (2 * RADIUS) > 0.19 && HEIGHT / (2 * RADIUS) < 0.24);
     assert.equal(counts.gates, 4);
     assert.ok(counts.homes > 500);

@@ -164,6 +164,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(point(),1.);}
 export const solidVertex =
     building +
     `
+attribute float finish;
 varying vec3 p, n, local;
 varying vec4 sizeKind;
 varying vec2 st, wallSpan;
@@ -173,6 +174,7 @@ void main(){
     n.xz=rotateY(origin.w)*n.xz;
     local=position*volume.xyz;
     sizeKind=volume;
+    sizeKind.w+=finish;
     st=uv;
     wallSpan=vec2(abs(normal.x)>.8 ? volume.z:volume.x,volume.y);
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -186,6 +188,8 @@ varying vec3 p, n, local;
 varying vec4 sizeKind;
 varying vec2 st, wallSpan;
 
+uniform sampler2D marble;
+uniform float marbleMix;
 float unitLine(float x,float width,float px) {
     float d=abs(fract(x+.5)-.5);
     return (1.-smoothstep(width-px*.5,width+px*.5,d))*(1.-smoothstep(.32,.75,px));
@@ -219,7 +223,9 @@ void main(){
     vec2 plane=abs(N.z)>abs(N.x)?p.xy:p.zy;
     vec2 uv=up>.62 ? p.xz:plane;
     float pixel=max(.001,length(fwidth(p))*.64);
-    float ao=skyVisibility(p,N);
+    // The city's ambient field has four metre cells. Resolve the smooth
+    // flared facade analytically to keep its own coarse proxy off the stone.
+    float ao=mat==PALACE?.7+.245*smoothstep(40.,119.,p.y):skyVisibility(p,N);
     float beam=sunVisibility(pos,N);
     float rough=.88, metal=0., spec=.034, extra=0.;
     vec3 stone=mix(vec3(.56,.482,.37),vec3(.87,.826,.761),seed);
@@ -257,25 +263,39 @@ void main(){
         spec+=windows*.19;
         rough-=windows*.6;
         masonry=grid*vec2(2.,3.);
-    } else if(mat==PALACE) {
-        float a=atan(p.x,p.z);
-        uv=vec2(a*58.,p.y);
+    } else if(mat==PALACE || mat==MARBLE || mat==JAMB) {
         float h=p.y-36.;
-        vec2 slab=vec2(a*18.46197,h/6.7);
-        float joint=panel(slab,vec2(.006));
-        float ribs=unitLine(slab.x,.024,max(.001,fwidth(slab.x)));
+        vec2 coords=uv;
+        if(mat==PALACE) coords=vec2(abs(p.x)+(.6-p.z)*.14,p.y);
+        vec2 slab=coords/(mat==PALACE?vec2(41.7,53.43):vec2(7.8,4.1));
+        vec2 stonemill=mat==PALACE?coords/133.:coords/21.;
+        stonemill.x+=.065*floor(slab.y)+.37*step(0.,p.x);
+        vec3 rock=texture2D(marble,stonemill).rgb;
+        rock=rock*rock;
+        float scale=mat==PALACE?.65:.94;
+        float joints=panel(slab,mat==PALACE?vec2(.0005,.00123):vec2(.0041,.0045));
         float fleck=hash(floor(slab))*2.-1.;
-        color=vec3(.97,.925,.891)*(1.+fleck*.02-.17*joint-.046*ribs);
-        color*=mix(.78,1.,smoothstep(0.,38.,h));
-        color*=1.-.13*unitLine(h/46.75,.002,max(.00001,fwidth(h)/46.75));
-        // The lantern is pierced just under the bronze cap.
-        float slit=unitLine(slab.x,.194,max(.002,fwidth(slab.x)));
-        float lantern=smoothstep(398.,399.,p.y)*(1.-smoothstep(407.,408.,p.y));
-        color*=1.-.336*slit*lantern;
-        float seam=unitLine(slab.x*.125,.009,max(.0001,fwidth(slab.x)*.125));
-        color*=1.-.183*seam;
-        rough=.43; spec=.095;
-        masonry=slab;
+        color=vec3(.986,.947,.903)*mix(vec3(1.),rock*1.09,scale*marbleMix);
+        color*=1.+fleck*.021-.24*joints;
+        if(mat==JAMB)color*=.52;
+        if(mat==PALACE) {
+            float v=abs(p.x);
+            float inset=smoothstep(10.,34.,v);
+            color*=mix(.9,1.,inset);
+        }
+        if(mat==PALACE)color*=mix(.8,1.,smoothstep(0.,28.,h));
+        rough=mat==PALACE?.42:.27;
+        spec=.083;
+    } else if(mat==AMBER) {
+        vec2 q=vec2(p.x*.63,p.y*.57);
+        float caustic=grain(q*.41)+.55*grain(q*1.54);
+        float d=length(vec2(p.x,p.y-333.));
+        vec3 glow=mix(vec3(1.,.37,.058),vec3(1.,.89,.51),smoothstep(.15,1.07,caustic));
+        color=glow;
+        float att=1.-smoothstep(2.,21.,d);
+        extra=(.52+att*1.61)*(.82+caustic*caustic);
+        if(abs(p.y-333.)>26.) extra*=.77;
+        rough=.2;
     } else if(mat==BRASS || mat==GOLD || mat==BRONZE || mat==SEAL) {
         color=vec3(.83,.475,.142);
         rough=.31; metal=.75;
@@ -333,7 +353,11 @@ void main(){
     light+=vec3(.089,.058,.029)*ao*clearing;
     if(mat==PALACE){
         float side=pow(1.-max(0.,dot(-eye,N)),2.2);
-        light+=vec3(.115,.095,.088)+vec3(.39,.29,.18)*side;
+        light+=vec3(.064,.067,.101)+vec3(.2,.165,.16)*side;
+        light+=vec3(.47,.365,.22)*max(0.,N.x);
+    }else if(mat==MARBLE || mat==JAMB){
+        light+=vec3(.086,.067,.048);
+        if(mat==JAMB) light+=vec3(.254,.13,.052)*exp(-abs(p.z-38.)*.15)*max(0.,N.x*sign(-p.x));
     }
     vec3 outgoing=color*light*(1.-.62*metal)+color*extra;
     float fresnel=pow(1.-max(0.,dot(N,-eye)),5.);
