@@ -10,6 +10,8 @@ const relief = readFileSync(
     new URL("./doomstadt/assets/tatra.bin", import.meta.url)
 );
 const buildCity = (small) => model(small, relief);
+import { clearOfOutpost } from "./doomstadt/outposts.js";
+import { elevation, roadDistance } from "./doomstadt/valley.js";
 import { cell, size, span } from "./doomstadt/light.js";
 
 test("The palace and four avenues survive both geometry budgets", () => {
@@ -164,6 +166,12 @@ test("Every index on both mountain meshes lands on a vertex, with outward slopes
         assert.ok(indices.every((v) => v * 3 + 2 < positions.length));
         assert.ok(trees.length >= 10000 * 8);
         assert.ok(trees.every(Number.isFinite));
+        for (let i = 0; i < trees.length; i += 8) {
+            const x = trees[i],
+                z = trees[i + 2];
+            assert.ok(roadDistance(x, z) >= 11.99, "A tree crosses a pass");
+            assert.ok(clearOfOutpost(x, z), "A tree crosses a lodge");
+        }
         const exposures = trees
             .filter((v, i) => i % 8 === 7)
             .map((v) => 2 * Math.abs(v - 0.5));
@@ -356,4 +364,25 @@ test("The opening projection keeps the aerial silhouette and the palace centered
     assert.ok(Math.abs(crown.x) < 0.001);
     assert.ok(Math.abs((1 - crown.y) * 295 - 125) < 9);
     assert.ok(Math.abs((1 - plinth.y) * 295 - 348) < 9);
+});
+test("The 24 outlying courts have level foundations and keep the passes clear", () => {
+    const rows = plan().batches.block;
+    let count = 0;
+    for (let i = 0; i < rows.length; i += 8) {
+        const [x, y, z, a, w, h, d] = rows.subarray(i, i + 7);
+        if (Math.hypot(x, z) < RADIUS + 50 || w !== 49 || d !== 46) continue;
+        count++;
+        assert.ok(roadDistance(x, z) > 53);
+        const c = Math.cos(a),
+            s = Math.sin(a);
+        for (const dx of [-24, 0, 24])
+            for (const dz of [-23, 0, 23]) {
+                const ground = elevation(
+                    x + dx * c + dz * s,
+                    z + dz * c - dx * s
+                );
+                assert.ok(ground > y - h / 2 && ground < y + h / 2);
+            }
+    }
+    assert.equal(count, 24);
 });

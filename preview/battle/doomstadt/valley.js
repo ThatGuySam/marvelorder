@@ -1,12 +1,18 @@
-import { SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
+import { RADIUS, SUN_BEARING, SUN_SLOPE } from "./dimensions.js";
 import { highGround } from "./relief.js";
-import { RADIUS, randomStream } from "./plan.js";
+import { randomStream } from "./random.js";
+import { clearOfOutpost } from "./outposts.js";
 
 const { sin, cos, abs, floor, max, min, PI } = Math;
 const smooth = (t) => t * t * (3 - 2 * t);
 const step = (a, b, x) => smooth(min(1, max(0, (x - a) / (b - a))));
 const mix = (a, b, t) => a + (b - a) * t;
-const noise = (() => {
+let noiseField;
+function noise(x, z) {
+    noiseField ??= makeNoise();
+    return noiseField(x, z);
+}
+function makeNoise() {
     const random = randomStream(806);
     const cells = Float32Array.from(
         { length: 256 * 256 },
@@ -24,7 +30,7 @@ const noise = (() => {
             v
         );
     };
-})();
+}
 
 // Keep the four passes clear where they leave the wall. The same bends
 // are sampled by the terrain material and the forest scatter below.
@@ -144,6 +150,9 @@ export function valley(small, relief) {
         const x = r * sin(a),
             z = r * cos(a);
         if (roadDistance(x, z, r) < 19 - 7 * step(1030, 1840, r)) continue;
+        // Keep branches off the long piers of the major watchtowers.
+        if (r < RADIUS + 30 && abs(sin(a * 8)) < 0.418) continue;
+        if (!clearOfOutpost(x, z)) continue;
         const y = elevation(x, z, r);
         const stand = noise(x / 159, z / 184);
         const canopy = 1.02 + 0.16 * stand + 0.3 * noise(x / 48, z / 43);
