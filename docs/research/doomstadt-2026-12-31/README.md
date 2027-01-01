@@ -2,7 +2,11 @@
 
 ## Model views
 
-Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Tap once or press H to hide and restore the controls. Use W A S D to fly, R to rise and F to descend. Hold Shift for larger steps. Press play to circle any exterior point of interest. A tap, a camera change or the pause button gives you control again. The exterior lens keeps zooming once the camera gets within 65 metres, down to the framing of an 18-metre orbit. Share saves the camera and the light.
+Open [the city on Battleworld](https://marvelorder.com/battleworld/?city=skyline#doomstadt) or choose Doomstadt in Locations and enter through its card. The city contains spoilers for *Avengers: Doomsday*. Drag to orbit, pinch or scroll to zoom, or pan with two fingers, Shift-drag or the hand tool. Double-tap a building to move the center of rotation. Tap once or press H to hide and restore the controls. Use W A S D to fly, R to rise and F to descend. Hold Shift for larger steps. The exterior lens keeps zooming once the camera gets within 65 metres, down to the framing of an 18-metre orbit. Share saves the camera and the light.
+
+Try [Tower](https://marvelorder.com/battleworld/?city=tower#doomstadt) for the full facade or [Jewel at dusk](https://marvelorder.com/battleworld/?city=jewel&tower=dark#doomstadt) for the glasswork. The ten [camera presets](../../../preview/battle/doomstadt/camera.js) start with slow orbit enabled unless you prefer reduced motion. Exact camera links open still. The [view controls](../../../preview/battle/doomstadt/visit.js) keep your last choice highlighted as you move. Orbit resumes after each flight unless you paused it.
+
+Pause orbit to compare the two finishes from the same angle. The moon button moves the sun along a [reversible arc](../../../preview/battle/doomstadt/sunlight.js). The exterior light and shadows follow it. The throne room has its own lighting. See the [release checks](../../../preview/PROGRESS.md) for browser results and timing measurements.
 
 [![White tower and city at the far edge of a forest](render-skyline.webp)](render-skyline.webp)
 
@@ -70,7 +74,7 @@ Look at the chair in the sixth close reference, then the empty set in the sevent
 
 ### A comparison from the same viewpoint
 
-Open [the main facade in daylight](https://marvelorder.com/battleworld/?city=gate#doomstadt) or [the earlier finish at dusk](https://marvelorder.com/battleworld/?city=gate&tower=dark#doomstadt). The moon button keeps the geometry and camera fixed. Look at the green glass against the dark slabs, then switch back to see what changes when that same window casts a warmer light against veined stone. The evening study keeps the Battleworld city around the tower so the two silhouettes line up. It does not reconstruct the whole earlier city. The interior has only the white finish seen in the supplied views.
+Open [the main facade in daylight](https://marvelorder.com/battleworld/?city=gate#doomstadt) or [the earlier finish at dusk](https://marvelorder.com/battleworld/?city=gate&tower=dark#doomstadt). Look at the green glass against the dark slabs, then switch back to see what changes when that same window casts a warmer light against veined stone. The evening study keeps the Battleworld city around the tower so the two silhouettes line up. It does not reconstruct the whole earlier city. The interior has only the white finish seen in the supplied views.
 
 For the frontal comparison we projected the tower into the 640 × 797 source frame. With the top and terrace aligned, the roof edge, window center, sill, and the heads and feet of both pairs of statues land within five pixels of their measured positions. This checks the front projection only. There is no comparable view to measure the depth. The two nearer statues stand on projecting corner bays, so the rear pair remain visible. In the interactive view the camera leaves extra room for controls.
 
